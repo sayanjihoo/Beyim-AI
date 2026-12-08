@@ -5,7 +5,7 @@ import type { Lang } from "../lib/lesson/material";
 export function countingObjects(visual: string) {
   const glyphs = visual.match(/\p{Extended_Pictographic}\uFE0F?/gu) ?? [];
   return glyphs.length >= 1 &&
-    glyphs.length <= 5 &&
+    glyphs.length <= 10 &&
     glyphs.join("") === visual &&
     glyphs.every((g) => g === glyphs[0])
     ? glyphs

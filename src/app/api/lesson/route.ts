@@ -1,6 +1,7 @@
 import { db, allowed, fail } from "../../../lib/server";
 import { inputSchema, acceptable } from "../../../lib/lesson/material";
 import { nextAdaptation } from "../../../lib/adaptation/from-db";
+import { effectiveSkill } from "../../../lib/lesson/offline";
 import { generate } from "../../../lib/lesson/generate";
 import type { LessonView } from "../../../lib/lesson/session";
 import type { Prisma } from "@prisma/client";
@@ -8,7 +9,10 @@ export async function POST(req: Request) {
   if (!(await allowed(req))) return fail(401);
   const parsed = inputSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success || !acceptable(parsed.data.topic)) return fail(422);
-  const v = parsed.data;
+  const v = {
+    ...parsed.data,
+    skill: effectiveSkill(parsed.data.skill, parsed.data.topic),
+  };
   const existing = await db.lesson.findUnique({ where: { id: v.requestId } });
   if (existing) {
     if (
@@ -23,6 +27,7 @@ export async function POST(req: Request) {
     return fail(404);
   const { params } = await nextAdaptation(db, v.code, v.skill);
   const output = await generate(v, params);
+  if (!output.material.tasks.length) return fail(400);
   const saved = await db.$transaction(async (tx) => {
     const copy = await tx.lesson.findUnique({ where: { id: v.requestId } });
     if (copy) return copy.schedule;

@@ -1,0 +1,19 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> qadam-ai@1.1.0 test
+> vitest run
+
+
+ RUN  v3.2.6 /workspace/scratch/47e0ad5e2d9f/qadam-ai
+
+ ✓ tests/engine.test.ts (21 tests) 16ms
+ ✓ tests/material.test.ts (20 tests) 27ms
+ ✓ tests/server.test.ts (1 test) 1896ms
+ ✓ tests/flow.test.tsx (5 tests) 1034ms
+   ✓ complete bilingual demo and open the parent view for 'A-07'  476ms
+
+ Test Files  4 passed (4)
+      Tests  47 passed (47)
+   Start at  18:10:38
+   Duration  2.57s (transform 473ms, setup 0ms, collect 1.05s, tests 2.97s, environment 447ms, prepare 869ms)
+

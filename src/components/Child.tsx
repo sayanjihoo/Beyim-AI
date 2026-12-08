@@ -124,6 +124,9 @@ export function Child({
         ) : (
           <div className="visual">{task.visual[lang]}</div>
         )}
+        {lesson.skill==="CLASSIFY" && lesson.variant?.startsWith("group-") && task.options.length===0 && (
+          <p>{t("Топтар","Группы")}: {task.hint[lang]}</p>
+        )}
         {task.options.length > 0 ? (
           <div className="answers">
             {task.options.map((o) => (

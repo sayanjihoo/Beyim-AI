@@ -1,3 +1,4 @@
+import { ensureSqlite } from "../scripts/init-sqlite.mjs";
 import { beforeAll, afterAll, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -20,6 +21,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "file:" + join(directory, "test.db"));
   vi.stubEnv("TEACHER_SECRET", "synthetic-test-secret-more-than-24");
   vi.stubEnv("OPENAI_API_KEY", "");
+  ensureSqlite(process.env.DATABASE_URL);
   execFileSync(
     "node",
     ["node_modules/prisma/build/index.js", "migrate", "deploy"],
@@ -91,4 +93,41 @@ it("school API enforces login, persists all three lessons and isolates expiring 
   expect(await srv.db.parentCard.count()).toBe(3);
   expect((await login.DELETE(post({}))).status).toBe(200);
   expect((await login.GET()).status).toBe(401);
+});
+
+it("stores inferred addition separately and refuses unsupported demo topics before writing", async () => {
+  await login.POST(post({ password: process.env.TEACHER_SECRET }));
+  const input = {
+    code: "A-07",
+    topic: "Қосу: 2 + 3",
+    language: "kk",
+    skill: "COUNT",
+    mode: "demo",
+    requestId: crypto.randomUUID(),
+  };
+  const r = await lessons.POST(post(input));
+  expect(r.status).toBe(200);
+  const view = await r.json();
+  expect(view.skill).toBe("ADD");
+  expect(view.material.tasks[0].answer.ru).toBe("5");
+  expect(
+    (await srv.db.lesson.findUniqueOrThrow({ where: { id: view.id } })).skill,
+  ).toBe("ADD");
+  const path = (
+    await (
+      await finish.POST(
+        post({ id: view.id, marks: view.material.tasks.map(() => "ALONE") }),
+      )
+    ).json()
+  ).path;
+  expect(path).toMatch(/^\/home\//);
+  const id = crypto.randomUUID();
+  expect(
+    (
+      await lessons.POST(
+        post({ ...input, requestId: id, topic: "Архитектурный ансамбль" }),
+      )
+    ).status,
+  ).toBe(400);
+  expect(await srv.db.lesson.count({ where: { id } })).toBe(0);
 });

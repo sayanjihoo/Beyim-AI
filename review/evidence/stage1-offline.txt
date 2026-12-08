@@ -1,0 +1,4 @@
+READ kk: әке, шеше, бала
+ADD: 2+3; completed four tasks, saved marks, opened parent link in clean context
+CLASSIFY: fruits/vegetables; COUNT: ten apples; unknown topic: four suggestions and successful retry
+Mode: standalone HTML, network disabled

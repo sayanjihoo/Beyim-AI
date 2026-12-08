@@ -29,6 +29,7 @@ enum Outcome {
 
 enum Skill {
   COUNT
+  ADD
   READ
   CLASSIFY
 }

@@ -1,6 +1,6 @@
 {
   "name": "qadam-ai",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:setup": "prisma generate && prisma migrate deploy && node --env-file=.env --import tsx prisma/seed.ts",
+    "db:setup": "prisma generate && node --env-file=.env scripts/init-sqlite.mjs && prisma migrate deploy && node --env-file=.env --import tsx prisma/seed.ts",
     "demo": "node --env-file=.env --import tsx scripts/demo.ts",
     "dev": "next dev",
     "build": "next build",

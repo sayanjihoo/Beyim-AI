@@ -7,7 +7,8 @@ export const bi = z.object({ kk: z.string(), ru: z.string() }).strict();
 export type Bi = z.infer<typeof bi>;
 export const pair = (kk: string, ru: string): Bi => ({ kk, ru });
 export const skillNames = {
-  COUNT: pair("Беске дейін санау", "Счёт до пяти"),
+  COUNT: pair("Онға дейін санау", "Счёт до десяти"),
+  ADD: pair("Онға дейін қосу", "Сложение до десяти"),
   READ: pair("Сөздерді оқу", "Чтение слов"),
   CLASSIFY: pair("Заттарды топтау", "Группировка предметов"),
 };
@@ -154,7 +155,7 @@ const groups = [
   ["🌳", "🌲", "🚗"],
 ];
 export function template(
-  skill: Skill,
+  skill: Exclude<Skill, "ADD">,
   p: AdaptationParams,
   readingWords: number[] = [],
 ): Material {

@@ -1,0 +1,187 @@
+import { describe, it, expect, afterAll } from "vitest";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { bank, categories, recognize } from "../src/lib/lesson/bank";
+import {
+  parentCardFor,
+  cardTopic,
+  effectiveSkill,
+  localMaterial,
+  suggestions,
+} from "../src/lib/lesson/offline";
+import { adapt } from "../src/lib/adaptation/engine";
+import { profiles } from "../src/lib/fixtures";
+import { countingObjects } from "../src/components/CountingBoard";
+import { cases } from "./topic-cases";
+const p = adapt(profiles[0], "COUNT", []).params;
+const params = { ...p, answerFormat: "CHOOSE" as const };
+const records: unknown[] = [];
+describe("offline topic acceptance", () => {
+  for (const c of cases)
+    it(c.topic, () => {
+      const actual = effectiveSkill(c.input, c.topic);
+      expect(actual).toBe(c.wanted);
+      const r = localMaterial({ skill: c.input, topic: c.topic }, params);
+      const evidence = r.material.tasks.map((t) => ({
+        visual: t.visual[c.lang],
+        question: t.steps[0][c.lang],
+        answer: t.answer[c.lang],
+        options: t.options.map((o) => o[c.lang]),
+      }));
+      const shown = JSON.stringify(evidence);
+      for (const term of c.evidence) expect(shown).toContain(term);
+      expect(r.source).toBe(c.evidence.length ? "demo" : "fallback");
+      if (c.evidence.length === 0) {
+        expect(evidence).toHaveLength(0);
+        expect(r.material.summary[c.lang]).toBe(
+          c.lang === "kk" ? "Тақырып танылмады." : "Тема не распознана.",
+        );
+        expect(suggestions(actual, c.topic)).toHaveLength(4);
+      } else {
+        expect(r.material.tasks).toHaveLength(params.tasksPerLesson);
+        for (const t of r.material.tasks)
+          expect(t.options.map((o) => o.ru)).toContain(t.answer.ru);
+      }
+      records.push({
+        topic: c.topic,
+        language: c.lang,
+        skill: actual,
+        status: r.source,
+        expected: c.evidence,
+        observed: evidence,
+        notice: c.evidence.length ? undefined : r.material.summary,
+      });
+    });
+  afterAll(() => {
+    mkdirSync("review/evidence", { recursive: true });
+    writeFileSync(
+      "review/evidence/topic-report.json",
+      JSON.stringify(
+        {
+          expectedCases: cases.length,
+          passedCases: records.length,
+          cases: records,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+  });
+});
+const forms = [
+  ["алмаларды", "алма"],
+  ["алмасымен", "алма"],
+  ["әкесі", "әке"],
+  ["әкемнің", "әке"],
+  ["атамыз", "ата"],
+  ["әжесіне", "әже"],
+  ["балаларға", "бала"],
+  ["қояндардың", "қоян"],
+  ["мысығым", "мысық"],
+  ["кітабым", "кітап"],
+  ["дәптерлерде", "дәптер"],
+  ["қаламмен", "қалам"],
+  ["қарындаштар", "қарындаш"],
+  ["ұшағымен", "ұшақ"],
+  ["автобустардан", "автобус"],
+  ["сәбіздерді", "сәбіз"],
+  ["қиярмен", "қияр"],
+  ["қызанағы", "қызанақ"],
+  ["көйлектер", "көйлек"],
+  ["қолғабым", "қолғап"],
+  ["яблоками", "алма"],
+  ["грушах", "алмұрт"],
+  ["апельсины", "апельсин"],
+  ["морковью", "сәбіз"],
+  ["огурцами", "қияр"],
+  ["помидорами", "қызанақ"],
+  ["картофелем", "картоп"],
+  ["папой", "әке"],
+  ["мамы", "ана"],
+  ["бабушке", "әже"],
+  ["детей", "бала"],
+  ["книгами", "кітап"],
+  ["тетрадях", "дәптер"],
+  ["карандашей", "қарындаш"],
+  ["автобусах", "автобус"],
+  ["самолётом", "ұшақ"],
+  ["красные", "қызыл"],
+  ["белого", "ақ"],
+  ["зелёная", "жасыл"],
+  ["перчатками", "қолғап"],
+];
+it.each(forms)("recognizes %s as %s", (word, lemma) =>
+  expect(recognize(word).items.map((c) => c.kk)).toContain(lemma),
+);
+it("covers the eight categories and avoids substring and duplicate IDs", () => {
+  for (const k of Object.keys(categories))
+    expect(bank.filter((x) => x.category === k).length).toBeGreaterThanOrEqual(
+      15,
+    );
+  expect(new Set(bank.map((x) => x.id)).size).toBe(bank.length);
+  expect(recognize("көкөністер").groups).toContain("vegetable");
+  expect(recognize("фруктами").groups).toContain("fruit");
+  expect(recognize("китобой алмастыру архитектор").items).toEqual([]);
+});
+it("counts ten touch targets and clips answers to the requested range", () => {
+  const r = localMaterial(
+    { skill: "COUNT", topic: "Счёт яблок до 10" },
+    params,
+  );
+  expect(countingObjects(r.material.tasks.at(-1)!.visual.ru)).toHaveLength(10);
+  expect(
+    localMaterial({ skill: "COUNT", topic: "Счёт до 11" }, params).material
+      .tasks,
+  ).toHaveLength(0);
+});
+it("checks each arithmetic result including zero and rejects out-of-range sums", () => {
+  for (const topic of ["0 + 10", "10 + 0", "2 + 3"]) {
+    const r = localMaterial({ skill: "ADD", topic }, params);
+    for (const t of r.material.tasks) {
+      const parts = t.visual.ru
+        .split(" + ")
+        .map((s) =>
+          s === "0" ? 0 : (s.match(/\p{Extended_Pictographic}/gu) ?? []).length,
+        );
+      const total = parts[0] + parts[1];
+      expect(t.steps[0].ru).toContain(parts.join("+"));
+      expect(t.answer.ru).toBe(String(total));
+      expect(total).toBeLessThanOrEqual(10);
+    }
+    expect(r.material.home).toEqual(
+      localMaterial(
+        { skill: "ADD", topic: cardTopic("ADD", r.variant) },
+        params,
+      ).material.home,
+    );
+  }
+  expect(
+    localMaterial({ skill: "ADD", topic: "8 + 9" }, params).material.tasks,
+  ).toEqual([]);
+});
+it("preserves generated and shared home cards for all eight categories", () => {
+  for (const item of bank)
+    for (const skill of ["READ", "COUNT", "CLASSIFY"] as const) {
+      const r = localMaterial({ skill, topic: item.kk }, params);
+      expect(r.material.tasks.length).toBeGreaterThan(0);
+      const home = localMaterial(
+        { skill, topic: cardTopic(skill, r.variant) },
+        params,
+      );
+      expect(home.material.home).toEqual(r.material.home);
+    }
+});
+
+it("keeps the same summary and exercise on the second device for generic and multi-object lessons", () => {
+  for (const topic of [
+    "Жемістер",
+    "Онға дейін санау",
+    "Книги и карандаши",
+    "Алма, алмұрт",
+  ]) {
+    const r = localMaterial({ skill: "COUNT", topic }, params);
+    expect(parentCardFor("COUNT", r.variant, params)).toEqual({
+      home: r.material.home,
+      summary: r.material.summary,
+    });
+  }
+});

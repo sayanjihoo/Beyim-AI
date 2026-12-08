@@ -28,7 +28,11 @@ import {
 } from "recharts";
 import QRCode from "qrcode";
 import { Button } from "./ui/button";
-import { cardTopic, localMaterial } from "../lib/lesson/offline";
+import {
+  parentCardFor,
+  effectiveSkill,
+  suggestions,
+} from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
 import { workspace, api, start, finish } from "../lib/client";
@@ -51,7 +55,12 @@ import type {
 type Stage = "create" | "prepare" | "child" | "rate" | "result";
 const skills = Object.keys(skillNames) as Skill[];
 const outcomes = Object.keys(marksNames) as Mark["outcome"][];
-const skillIcons = { COUNT: CircleDot, READ: BookOpen, CLASSIFY: Shapes };
+const skillIcons = {
+  COUNT: CircleDot,
+  ADD: Layers3,
+  READ: BookOpen,
+  CLASSIFY: Shapes,
+};
 const readNames = {
   NONE: ["Оқуды енді бастады", "Начинает читать"],
   SYLLABLES: ["Буындап оқиды", "Читает по слогам"],
@@ -82,7 +91,7 @@ export function App({ offline = false }: { offline?: boolean }) {
     [pass, P] = useState("");
   const [code, C] = useState("A-07"),
     [skill, S] = useState<Skill>("COUNT"),
-    [topic, T] = useState("Беске дейін санау"),
+    [topic, T] = useState(skillNames.COUNT.kk),
     [mode, M] = useState<"demo" | "ai">("demo");
   const [calm, calmSet] = useState(true),
     [stage, G] = useState<Stage>("create"),
@@ -103,7 +112,15 @@ export function App({ offline = false }: { offline?: boolean }) {
   function showError(e: unknown) {
     const n = (e as Error).message;
     if (n === "401") login(true);
-    E(n === "422" ? "input" : n === "409" ? "conflict" : "network");
+    E(
+      n === "400"
+        ? "topic"
+        : n === "422"
+          ? "input"
+          : n === "409"
+            ? "conflict"
+            : "network",
+    );
   }
   async function action(f: () => Promise<void>) {
     if (lock.current) return;
@@ -122,18 +139,12 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     function readCard() {
       const match =
-        /^#home\/(COUNT|READ|CLASSIFY)\/(base|apple|spoon|word-\d{1,2})(?:\/(kk|ru))?$/.exec(
+        /^#home\/(COUNT|ADD|READ|CLASSIFY)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2})(?:\/(kk|ru))?$/.exec(
           location.hash,
         );
       if (offline && match) {
-        const m = localMaterial(
-          {
-            skill: match[1] as Skill,
-            topic: cardTopic(match[1] as Skill, match[2]),
-          },
-          adapt(profiles[0], match[1] as Skill, []).params,
-        ).material;
-        K({ summary: m.summary, home: m.home });
+        const skill = match[1] as Skill;
+        K(parentCardFor(skill, match[2], adapt(profiles[0], skill, []).params));
         L(match[3] === "ru" ? "ru" : "kk");
       } else K(null);
     }
@@ -178,6 +189,7 @@ export function App({ offline = false }: { offline?: boolean }) {
     requestId.current = "";
   }
   function choose(s: Skill) {
+    E("");
     S(s);
     T(skillNames[s][lang]);
     requestId.current = "";
@@ -205,6 +217,7 @@ export function App({ offline = false }: { offline?: boolean }) {
         mode,
         requestId: requestId.current,
       });
+      S(v.skill);
       A(v);
       B(v.material.tasks.map(() => null));
       G("prepare");
@@ -386,9 +399,11 @@ export function App({ offline = false }: { offline?: boolean }) {
                             <Icon />
                             {s === "COUNT"
                               ? t("Санау", "Счёт")
-                              : s === "READ"
-                                ? t("Оқу", "Чтение")
-                                : t("Топтау", "Группировка")}
+                              : s === "ADD"
+                                ? t("Қосу", "Сложение")
+                                : s === "READ"
+                                  ? t("Оқу", "Чтение")
+                                  : t("Топтау", "Группировка")}
                           </button>
                         );
                       })}
@@ -419,6 +434,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                     value={topic}
                     maxLength={1000}
                     onChange={(e) => {
+                      E("");
                       T(e.target.value);
                       requestId.current = "";
                     }}
@@ -434,6 +450,47 @@ export function App({ offline = false }: { offline?: boolean }) {
                           "Можно вставить фрагмент учебника. Используйте только учебный текст.",
                         )}
                   </p>
+                  {error === "topic" && (
+                    <section className="notice" role="alert">
+                      <strong>
+                        {t("Тақырып танылмады", "Тема не распознана")}
+                      </strong>
+                      <p>
+                        {t(
+                          "Тақырыпты өзгертіңіз немесе ұсынылған тақырыпты таңдаңыз.",
+                          "Измените тему или выберите пример из банка.",
+                        )}
+                      </p>
+                      <div className="answers">
+                        {suggestions(effectiveSkill(skill, topic), topic).map(
+                          (x) => (
+                            <Button
+                              key={x.kk}
+                              onClick={() => {
+                                S(effectiveSkill(skill, topic));
+                                T(x[lang]);
+                                requestId.current = "";
+                                E("");
+                              }}
+                            >
+                              {x[lang]}
+                            </Button>
+                          ),
+                        )}
+                      </div>
+                      {ws.ai && (
+                        <Button
+                          onClick={() => {
+                            M("ai");
+                            E("");
+                            requestId.current = "";
+                          }}
+                        >
+                          OpenAI
+                        </Button>
+                      )}
+                    </section>
+                  )}
                   <Button
                     variant="primary"
                     disabled={busy || topic.trim().length < 2}
@@ -774,7 +831,7 @@ export function App({ offline = false }: { offline?: boolean }) {
             )}
           </>
         )}
-        {error && (
+        {error && error !== "topic" && (
           <p role="alert" className="notice">
             {msg}
           </p>

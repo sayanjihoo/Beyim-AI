@@ -3,7 +3,7 @@ import type { Mark } from "./adaptation/types";
 import { profiles, outcomes } from "./fixtures";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
-import { localMaterial } from "./lesson/offline";
+import { effectiveSkill, localMaterial } from "./lesson/offline";
 import { points } from "./lesson/session";
 import type { LessonView, Result, Finish, Workspace } from "./lesson/session";
 
@@ -48,6 +48,7 @@ function load(): DemoState {
 export const workspace = (offline: boolean): Promise<Workspace> =>
   offline ? Promise.resolve({ profiles, ai: false }) : api("session");
 export async function start(offline: boolean, v: Input): Promise<LessonView> {
+  v = { ...v, skill: effectiveSkill(v.skill, v.topic) };
   if (!offline) return api("lesson", v);
   if (!acceptable(v.topic)) throw Error("422");
   const state = load();
@@ -55,6 +56,7 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
   const p = profiles.find((s) => s.code === v.code)!;
   const { params } = adapt(p, v.skill, state.history);
   const { material, source, variant } = localMaterial(v, params);
+  if (!material.tasks.length) throw Error("400");
   const sequence =
     1 +
     Math.max(

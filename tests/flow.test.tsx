@@ -102,3 +102,30 @@ it("opens a shared reading exercise without history or account", async () => {
   await screen.findByText("Бірге оқыңдар: «ай».");
   expect(screen.queryByText("A-07")).toBeNull();
 });
+
+it("blocks unrecognized topics and lets the teacher select a supported suggestion", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Русский" }));
+  fireEvent.change(screen.getByLabelText("Тема и цель"), {
+    target: { value: "Дни недели и календарь" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  const notice = await screen.findByRole("alert");
+  expect(notice.textContent).toContain("Тема не распознана");
+  expect(screen.queryByText("Открыть режим ребёнка")).toBeNull();
+  const options = within(notice).getAllByRole("button");
+  expect(options).toHaveLength(4);
+  fireEvent.click(options[1]);
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  expect(
+    await screen.findByRole("button", { name: "Открыть режим ребёнка" }),
+  ).toBeTruthy();
+});
+
+it("names both categories on the child screen for spoken classification",async()=>{
+  render(<App offline/>);await screen.findByLabelText("Оқушы");
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"),{target:{value:"Жемістер мен көкөністер"}});
+  fireEvent.click(screen.getByRole("button",{name:"Бейімдеу"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Оқушы режимін ашу"}));
+  await screen.findByText("Топтар: жеміс / көкөніс");
+});
