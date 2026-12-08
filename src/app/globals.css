@@ -549,7 +549,8 @@ input {
   }
 }
 .count-board{margin:1.35rem auto;padding:1rem;border-radius:1rem;background:#eff4ef}
-.count-board legend{font-size:1rem;color:#28483c}
+.count-board legend{float:left;width:100%;margin:0 0 .7rem;padding:0;font-size:1rem;color:#28483c}
+.count-board legend+*{clear:both}
 .counters{display:flex;flex-direction:column;align-items:center;gap:.55rem}
 .counter-row{display:flex;justify-content:center;gap:.55rem}
 .counters.frame .counter-row{display:grid;grid-template-columns:repeat(5,58px)}
@@ -564,7 +565,24 @@ input {
 .edit-field{border:1px solid #c9d3cc;border-radius:.7rem;padding:.5rem .7rem;display:grid;gap:.35rem}
 .edit-field legend{font-size:.9rem;font-weight:600}
 .edit-field label{display:grid;grid-template-columns:2.6rem 1fr;align-items:center;gap:.4rem;font-size:.85rem}
-.edit-field input{min-height:44px}
+.edit-field input{min-height:48px}
 .next-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:.8rem 0}
 .next-params dt{font-size:.85rem;color:#40584d}
 .next-params dd{font-weight:700;margin:0}
+.next-params>div{display:block;border:0;padding:0}
+.next-params dd{text-align:left}
+.classify{display:grid;gap:1rem;justify-items:center;margin:1.2rem 0}
+.itemcard{font-size:1.6em;padding:1rem 1.6rem;border-radius:18px;background:#fff;border:2px solid #8da297;min-width:9rem;text-align:center}
+.groupcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem;width:100%}
+.groupcard{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:96px;padding:.8rem;border-radius:16px;border:2px dashed #8da297;background:#f4f7f3;font-size:1.05em;font-weight:600;color:#1f3d30}
+button.groupcard{border-style:solid;cursor:pointer}
+button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
+.caption{font-size:.85em;color:#40584d}
+.feedback{display:flex;align-items:center;justify-content:center;gap:.4rem;border-radius:12px;padding:.6rem 1rem;font-weight:650}
+.feedback.ok{background:#e3efe2;color:#1f4a32}
+.feedback.again{background:#efeaf6;color:#3f2f63}
+.write{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
+.write input{max-width:16rem}
+.autocheck{color:#40584d;margin:.2rem 0 .5rem}
+.card-icon{font-size:3rem;line-height:1.2}
+.if-hard{border-left:4px solid #b5b0d0;padding:.4rem .8rem;background:#f5f3fa;color:#3f2f63;border-radius:6px}

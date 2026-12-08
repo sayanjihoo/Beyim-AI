@@ -2,6 +2,8 @@ import { db, allowed, fail, hash, token } from "../../../lib/server";
 import { finishSchema, points } from "../../../lib/lesson/session";
 import type { LessonView, Result } from "../../../lib/lesson/session";
 import { adapt } from "../../../lib/adaptation/engine";
+import { cardExtras } from "../../../lib/lesson/offline";
+import type { Prisma } from "@prisma/client";
 export async function POST(req: Request) {
   if (!(await allowed(req))) return fail(401);
   const parsed = finishSchema.safeParse(await req.json().catch(() => null));
@@ -14,30 +16,34 @@ export async function POST(req: Request) {
     });
     if (!lesson) return fail(404);
     if (lesson.tasks.length !== v.marks.length) return fail(422);
-    if (
-      lesson.completedAt &&
-      lesson.tasks.some((t, i) => t.outcome !== v.marks[i])
-    )
-      return fail(409);
+    if (v.checks && v.checks.length !== v.marks.length) return fail(422);
     const view = lesson.schedule as unknown as LessonView;
     if (!view.material) return fail(409);
+    const changed = lesson.tasks.some((t, i) => t.outcome !== v.marks[i]);
+    // Marks may be corrected until the next lesson of this skill is started.
+    const later = await tx.lesson.count({
+      where: {
+        studentCode: lesson.studentCode,
+        skill: lesson.skill,
+        sequence: { gt: lesson.sequence },
+        ...(lesson.completedAt ? {} : { completedAt: { not: null } }),
+      },
+    });
+    if (later && (!lesson.completedAt || changed)) return fail(409);
     const card = { summary: view.material.summary, home: view.material.home };
     const key = token("parent", lesson.id);
-    if (!lesson.completedAt) {
-      const newer = await tx.lesson.count({
-        where: {
-          studentCode: lesson.studentCode,
-          skill: lesson.skill,
-          sequence: { gt: lesson.sequence },
-          completedAt: { not: null },
-        },
-      });
-      if (newer) return fail(409);
+    if (!lesson.completedAt || changed)
       for (const [i, t] of lesson.tasks.entries())
         await tx.task.update({
           where: { id: t.id },
-          data: { outcome: v.marks[i] },
+          data: {
+            outcome: v.marks[i],
+            ...(v.checks && !lesson.completedAt
+              ? { autoCheck: v.checks[i] as unknown as Prisma.InputJsonValue }
+              : {}),
+          },
         });
+    if (!lesson.completedAt)
       await tx.lesson.update({
         where: { id: v.id },
         data: {
@@ -51,7 +57,6 @@ export async function POST(req: Request) {
           },
         },
       });
-    }
     const rows = await tx.lesson.findMany({
       where: {
         studentCode: lesson.studentCode,
@@ -80,7 +85,7 @@ export async function POST(req: Request) {
       params: a.params,
       decisions: a.decisions.filter((d) => d.sequence === lesson.sequence),
       points: points(history),
-      card,
+      card: { ...card, ...cardExtras(lesson.skill, view.variant) },
       path: "/home/" + key,
     };
     return Response.json(result);

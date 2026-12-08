@@ -169,3 +169,81 @@ it("shows the next-lesson change with its reason after three hinted tasks", asyn
   await screen.findByText(/Сабақтағы тапсырма саны: 3 → 2/);
   expect(screen.getByText("Бірден көрсетіледі")).toBeTruthy();
 });
+
+it("gives soft feedback, keeps only the service result and lets the teacher correct marks", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  fireEvent.change(screen.getByLabelText("Тема и цель"), { target: { value: "Считаем яблоки до 3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Открыть режим ребёнка" }));
+  // Task 1 has one apple: a wrong choice first, then the right one.
+  fireEvent.click(screen.getByRole("button", { name: "2" }));
+  const fb = () => document.querySelector(".feedback")!;
+  const again = fb();
+  expect(again.getAttribute("role")).toBe("status");
+  expect(again.textContent).toBe("Давай посмотрим ещё раз.");
+  expect(again.className).not.toMatch(/red|error/);
+  expect(screen.getByText("Считай по одному.")).toBeTruthy(); // hint appears
+  fireEvent.click(screen.getByRole("button", { name: "1" }));
+  expect(fb().textContent).toContain("Молодец!");
+  fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
+  fireEvent.click(screen.getByRole("button", { name: "2" }));
+  expect(fb().textContent).toContain("Молодец!");
+  fireEvent.click(screen.getByRole("button", { name: "Дальше" }));
+  fireEvent.click(screen.getByRole("button", { name: "Завершить" }));
+  expect(screen.getByText("С первой попытки неверно · попыток: 2. Отметку ставите вы.")).toBeTruthy();
+  expect(screen.getByText("Верно с первой попытки.")).toBeTruthy();
+  expect(screen.getByText("В режиме ученика ответ не проверялся.")).toBeTruthy();
+  for (const field of screen.getAllByRole("group"))
+    fireEvent.click(within(field).getByRole("button", { name: "Самостоятельно" }));
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить результат" }));
+  await screen.findByText(/Если трудно, считайте вместе/);
+  // Correction before the next lesson of this skill.
+  fireEvent.click(screen.getByRole("button", { name: "Исправить отметки" }));
+  for (const field of screen.getAllByRole("group"))
+    fireEvent.click(within(field).getByRole("button", { name: "С подсказкой" }));
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить исправление" }));
+  await screen.findByText(/3 задания подряд выполнены с подсказкой/);
+  const stored = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
+  const saved = Object.values(stored.results)[0] as { v: { checks: unknown[] } };
+  expect(saved.v.checks).toEqual([
+    { firstTry: false, attempts: 2 },
+    { firstTry: true, attempts: 1 },
+    { firstTry: null, attempts: 0 },
+  ]);
+  expect(JSON.stringify(stored)).not.toContain('"response"');
+  // After the next lesson of the skill has started, a correction is refused clearly.
+  fireEvent.click(screen.getByRole("button", { name: "Подготовить следующий урок" }));
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  await screen.findByRole("button", { name: "Открыть режим ребёнка" });
+});
+
+it("shows classification as large cards and a hard-moment line on the parent card", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
+  fireEvent.click(screen.getByRole("button", { name: "Топтау" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  expect(document.querySelector(".itemcard")?.textContent).toBe("🐇 қоян");
+  const cards = [...document.querySelectorAll("button.groupcard")].map((b) => b.textContent);
+  expect(cards).toEqual(["жабайы аңдар", "үй жануарлары"]);
+  cleanup();
+  location.hash = "home/CLASSIFY/group-wild-domestic/kk";
+  render(<App offline />);
+  await screen.findByText("Егер қиын болса, бір топтан ғана бастаңыз.");
+});
+
+it("refuses an offline correction with 409 once the next lesson of the skill exists", async () => {
+  const { start, finish } = await import("../src/lib/client");
+  const base = { code: "C-03", skill: "READ" as const, language: "ru" as const, mode: "demo" as const };
+  const a = await start(true, { ...base, topic: "Транспорт: поезд", requestId: crypto.randomUUID() });
+  const marks = a.material.tasks.map(() => "ALONE" as const);
+  await finish(true, { id: a.id, marks });
+  const fixed = await finish(true, { id: a.id, marks: marks.map(() => "WITH_HINT" as const) });
+  expect(fixed.points.at(-1)).toMatchObject({ alone: 0 });
+  await start(true, { ...base, topic: "Транспорт: автобус", requestId: crypto.randomUUID() });
+  await expect(finish(true, { id: a.id, marks })).rejects.toThrow("409");
+});

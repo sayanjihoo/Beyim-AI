@@ -83,6 +83,8 @@ model Task {
   position  Int
   content   Json
   outcome   Outcome?
+  // { firstTry: boolean | null, attempts: number } — a hint for the teacher's mark.
+  autoCheck Json?
 
   @@unique([lessonId, position])
 }

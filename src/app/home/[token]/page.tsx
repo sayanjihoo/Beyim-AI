@@ -1,6 +1,7 @@
 import { db, hash } from "../../../lib/server";
 import { Parent } from "../../../components/Parent";
-import type { Card } from "../../../lib/lesson/session";
+import type { Card, LessonView } from "../../../lib/lesson/session";
+import { cardExtras } from "../../../lib/lesson/offline";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -12,6 +13,7 @@ export default async function Page({
   const { token } = await params;
   const c = await db.parentCard.findFirst({
     where: { tokenHash: hash(token), expiresAt: { gt: new Date() } },
+    include: { lesson: { select: { skill: true, schedule: true } } },
   });
   if (!c)
     return (
@@ -22,7 +24,13 @@ export default async function Page({
     );
   return (
     <Parent
-      card={c.content as unknown as Card}
+      card={{
+        ...(c.content as unknown as Card),
+        ...cardExtras(
+          c.lesson.skill,
+          (c.lesson.schedule as unknown as LessonView).variant,
+        ),
+      }}
       initial={(await searchParams).lang === "ru" ? "ru" : "kk"}
     />
   );

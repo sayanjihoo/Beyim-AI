@@ -1,0 +1,215 @@
+[
+  {
+    "screen": "01-teacher-create",
+    "textChecked": 33,
+    "contrast": [],
+    "controls": 10,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "01-teacher-create",
+      "focused": 10,
+      "missing": []
+    }
+  },
+  {
+    "screen": "02-unknown-topic",
+    "textChecked": 39,
+    "contrast": [],
+    "controls": 14,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "02-unknown-topic",
+      "focused": 14,
+      "missing": []
+    }
+  },
+  {
+    "screen": "03-prepare-count",
+    "textChecked": 39,
+    "contrast": [],
+    "controls": 9,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "03-prepare-count",
+      "focused": 9,
+      "missing": []
+    }
+  },
+  {
+    "screen": "04-edit-task",
+    "textChecked": 58,
+    "contrast": [],
+    "controls": 26,
+    "disabled": 4,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "04-edit-task",
+      "focused": 22,
+      "missing": []
+    }
+  },
+  {
+    "screen": "05-child-count-frame",
+    "textChecked": 17,
+    "contrast": [],
+    "controls": 15,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "05-child-count-frame",
+      "focused": 15,
+      "missing": []
+    }
+  },
+  {
+    "screen": "06-child-classify",
+    "textChecked": 17,
+    "contrast": [],
+    "controls": 6,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "06-child-classify",
+      "focused": 6,
+      "missing": []
+    }
+  },
+  {
+    "screen": "07-prepare-read-note",
+    "textChecked": 39,
+    "contrast": [],
+    "controls": 8,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "07-prepare-read-note",
+      "focused": 8,
+      "missing": []
+    }
+  },
+  {
+    "screen": "08-child-read-feedback",
+    "textChecked": 16,
+    "contrast": [],
+    "controls": 9,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "08-child-read-feedback",
+      "focused": 9,
+      "missing": []
+    }
+  },
+  {
+    "screen": "09-rate",
+    "textChecked": 23,
+    "contrast": [],
+    "controls": 12,
+    "disabled": 1,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "09-rate",
+      "focused": 11,
+      "missing": []
+    }
+  },
+  {
+    "screen": "10-result-next-lesson",
+    "textChecked": 33,
+    "contrast": [],
+    "controls": 7,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "10-result-next-lesson",
+      "focused": 7,
+      "missing": []
+    }
+  },
+  {
+    "screen": "12-result-chart-two-lessons",
+    "textChecked": 33,
+    "contrast": [],
+    "controls": 7,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "12-result-chart-two-lessons",
+      "focused": 7,
+      "missing": []
+    }
+  },
+  {
+    "screen": "11-parent-card-phone",
+    "textChecked": 9,
+    "contrast": [],
+    "controls": 2,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "11-parent-card-phone",
+      "focused": 2,
+      "missing": []
+    }
+  },
+  {
+    "screen": "keyboard",
+    "keyboard": [
+      {
+        "what": "Tab → тема",
+        "ok": true
+      },
+      {
+        "what": "Tab → «Бейімдеу», Enter",
+        "ok": true
+      },
+      {
+        "what": "Tab → «Оқушы режимін ашу», Space",
+        "ok": true
+      },
+      {
+        "what": "Tab → вариант ответа, Space",
+        "ok": true
+      },
+      {
+        "what": "обратная связь появилась",
+        "ok": true
+      },
+      {
+        "what": "Tab → «Келесі», Enter",
+        "ok": true
+      },
+      {
+        "what": "перешли к 2 / 4",
+        "ok": true
+      }
+    ]
+  }
+]

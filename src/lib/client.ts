@@ -3,7 +3,7 @@ import type { Mark } from "./adaptation/types";
 import { profiles, outcomes } from "./fixtures";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
-import { effectiveSkill, localMaterial } from "./lesson/offline";
+import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
 import { points } from "./lesson/session";
 import { applyEdit } from "./lesson/session";
 import type { LessonView, Result, Finish, Workspace, Edit } from "./lesson/session";
@@ -86,23 +86,26 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
   const state = load(),
     lesson = state.lessons[v.id],
     saved = state.results[v.id];
-  if (saved) {
-    if (JSON.stringify(saved.v.marks) !== JSON.stringify(v.marks))
-      throw Error("409");
-    return saved.r;
-  }
   if (!lesson || v.marks.length !== lesson.material.tasks.length)
     throw Error("422");
-  if (
-    state.history.some(
-      (m) =>
-        m.studentCode === lesson.code &&
-        m.skill === lesson.skill &&
-        m.sequence > lesson.sequence,
-    )
-  )
-    throw Error("409");
+  const same = saved && JSON.stringify(saved.v.marks) === JSON.stringify(v.marks);
+  if (same) return saved.r;
+  // Marks may be corrected until the next lesson of this skill is started.
+  const later = saved
+    ? Object.values(state.lessons).some(
+        (l) => l.code === lesson.code && l.skill === lesson.skill && l.sequence > lesson.sequence,
+      )
+    : state.history.some(
+        (m) =>
+          m.studentCode === lesson.code &&
+          m.skill === lesson.skill &&
+          m.sequence > lesson.sequence,
+      );
+  if (later) throw Error("409");
   const p = profiles.find((s) => s.code === lesson.code)!;
+  state.history = state.history.filter(
+    (m) => !(m.studentCode === p.code && m.sequence === lesson.sequence),
+  );
   state.history.push(
     ...v.marks.map((outcome, j) => ({
       studentCode: p.code,
@@ -117,14 +120,18 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
     params: a.params,
     decisions: a.decisions.filter((d) => d.sequence === lesson.sequence),
     points: points(state.history.filter((m) => m.studentCode === p.code)),
-    card: { summary: lesson.material.summary, home: lesson.material.home },
+    card: {
+      summary: lesson.material.summary,
+      home: lesson.material.home,
+      ...cardExtras(lesson.skill, lesson.variant),
+    },
     path: "#home/" + lesson.skill + "/" + (lesson.variant ?? "base"),
   };
-  state.results[v.id] = { v, r };
+  // Keep the first service result of the child's attempts; marks belong to the teacher.
+  state.results[v.id] = { v: { ...v, checks: saved?.v.checks ?? v.checks }, r };
   localStorage.setItem(KEY, JSON.stringify(state));
   return r;
 }
-
 // Thrown when the validator rejects an edited task; `problems` are shown to the teacher.
 export class EditRejected extends Error {
   constructor(public problems: string[]) {

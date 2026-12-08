@@ -31,6 +31,7 @@ import QRCode from "qrcode";
 import { Button } from "./ui/button";
 import {
   parentCardFor,
+  cardExtras,
   effectiveSkill,
   suggestions,
 } from "../lib/lesson/offline";
@@ -53,6 +54,7 @@ import type {
   Result,
   Workspace,
   Card,
+  Check as TaskCheck,
 } from "../lib/lesson/session";
 type Stage = "create" | "prepare" | "child" | "rate" | "result";
 const skills = Object.keys(skillNames) as Skill[];
@@ -80,6 +82,18 @@ const themeNames = {
   SPACE: ["Ғарыш", "Космос"],
 };
 
+// The child's attempts are a hint for the teacher; the mark is the teacher's decision.
+function checkText(c: TaskCheck, lang: Lang) {
+  const kk = lang === "kk";
+  if (c.firstTry === null)
+    return kk ? "Оқушы режимінде жауап тексерілмеді." : "В режиме ученика ответ не проверялся.";
+  const n = c.attempts;
+  if (c.firstTry)
+    return kk ? "Бірінші әрекеттен дұрыс." : "Верно с первой попытки.";
+  return kk
+    ? "Бірінші әрекеттен дұрыс емес · әрекет саны: " + n + ". Белгіні өзіңіз қойыңыз."
+    : "С первой попытки неверно · попыток: " + n + ". Отметку ставите вы.";
+}
 function uid() {
   return (
     crypto.randomUUID?.() ??
@@ -109,6 +123,8 @@ export function App({ offline = false }: { offline?: boolean }) {
     [error, E] = useState(""),
     [qr, Q] = useState(""),
     [link, H] = useState("");
+  const [checks, setChecks] = useState<TaskCheck[]>([]),
+    [correcting, setCorrecting] = useState(false);
   const [editing, setEditing] = useState<number | null>(null),
     [editProblems, setEditProblems] = useState<string[]>([]);
   const [card, K] = useState<Card | null>(null),
@@ -153,7 +169,10 @@ export function App({ offline = false }: { offline?: boolean }) {
         );
       if (offline && match) {
         const skill = match[1] as Skill;
-        K(parentCardFor(skill, match[2], adapt(profiles[0], skill, []).params));
+        K({
+          ...parentCardFor(skill, match[2], adapt(profiles[0], skill, []).params),
+          ...cardExtras(skill, match[2]),
+        });
         L(match[3] === "ru" ? "ru" : "kk");
       } else K(null);
     }
@@ -208,6 +227,8 @@ export function App({ offline = false }: { offline?: boolean }) {
     L(l);
   }
   function reset() {
+    setChecks([]);
+    setCorrecting(false);
     setEditing(null);
     setEditProblems([]);
     A(null);
@@ -240,7 +261,9 @@ export function App({ offline = false }: { offline?: boolean }) {
       const r = await finish(offline, {
         id: lesson.id,
         marks: marks as Mark["outcome"][],
+        ...(checks.length === marks.length ? { checks } : {}),
       });
+      setCorrecting(false);
       R(r);
       F(skill);
       G("result");
@@ -252,7 +275,12 @@ export function App({ offline = false }: { offline?: boolean }) {
           "Жеке деректерді өшіріп, оқу тақырыбын енгізіңіз.",
           "Удалите личные данные и введите учебную тему.",
         )
-      : error === "conflict"
+      : error === "conflict" && correcting
+        ? t(
+            "Бұл дағды бойынша келесі сабақ басталып кетті, сондықтан бұл сабақтың белгілерін өзгерту мүмкін емес. Түзетуді келесі сабақтың белгілерінде ескеріңіз.",
+            "Следующий урок по этому навыку уже начат, поэтому отметки этого урока изменить нельзя. Учтите поправку в отметках следующего урока.",
+          )
+        : error === "conflict"
         ? t("Жаңа сабақ ашыңыз.", "Откройте новое занятие.")
         : t(
             "Әрекет орындалмады. Қайталап көріңіз.",
@@ -342,7 +370,10 @@ export function App({ offline = false }: { offline?: boolean }) {
             offline={offline}
             quiet={p.quietSound}
             onBack={() => G("prepare")}
-            onDone={() => G("rate")}
+            onDone={(c) => {
+              setChecks(c);
+              G("rate");
+            }}
           />
         ) : (
           <>
@@ -738,6 +769,11 @@ export function App({ offline = false }: { offline?: boolean }) {
                     <legend>
                       {i + 1}. {task.steps[0][lang]} {task.visual[lang]}
                     </legend>
+                    {checks[i] && (
+                      <p className="small autocheck">
+                        {checkText(checks[i], lang)}
+                      </p>
+                    )}
                     <div className="answers">
                       {outcomes.map((o) => (
                         <Button
@@ -758,7 +794,9 @@ export function App({ offline = false }: { offline?: boolean }) {
                   disabled={busy || marks.filter(Boolean).length !== count}
                   onClick={save}
                 >
-                  {t("Нәтижені сақтау", "Сохранить результат")}
+                  {correcting
+                    ? t("Түзетуді сақтау", "Сохранить исправление")
+                    : t("Нәтижені сақтау", "Сохранить результат")}
                 </Button>
               </div>
             )}
@@ -800,12 +838,23 @@ export function App({ offline = false }: { offline?: boolean }) {
                           <dd>{hintNames[result.params.hintLevel][k]}</dd>
                         </div>
                       </dl>
-                      <Button variant="primary" onClick={reset}>
-                        {t(
-                          "Келесі сабақты дайындау",
-                          "Подготовить следующий урок",
-                        )}
-                      </Button>
+                      <div className="toolbar">
+                        <Button variant="primary" onClick={reset}>
+                          {t(
+                            "Келесі сабақты дайындау",
+                            "Подготовить следующий урок",
+                          )}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setCorrecting(true);
+                            E("");
+                            G("rate");
+                          }}
+                        >
+                          {t("Белгілерді түзету", "Исправить отметки")}
+                        </Button>
+                      </div>
                     </div>
                     <div className="panel">
                       <h2>{t("Дағды динамикасы", "Динамика навыка")}</h2>
@@ -837,21 +886,31 @@ export function App({ offline = false }: { offline?: boolean }) {
                                   .filter((p) => p.skill === graphSkill)
                                   .map((p) => ({
                                     ...p,
+                                    label: t("Сабақ ", "Урок ") + p.sequence,
                                     pct: Math.round((100 * p.alone) / p.total),
                                   }))}
+                                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                                barCategoryGap="30%"
                               >
                                 <CartesianGrid
                                   strokeDasharray="3 3"
                                   vertical={false}
                                 />
-                                <XAxis dataKey="sequence" />
-                                <YAxis domain={[0, 100]} unit="%" />
+                                <XAxis
+                                  dataKey="label"
+                                  type="category"
+                                  interval={0}
+                                  padding={{ left: 0, right: 0 }}
+                                />
+                                <YAxis domain={[0, 100]} unit="%" width={48} />
                                 <Tooltip />
                                 <Bar
                                   name={t("Өздігінен, %", "Самостоятельно, %")}
                                   dataKey="pct"
                                   fill="#397460"
                                   radius={[5, 5, 0, 0]}
+                                  maxBarSize={56}
+                                  isAnimationActive={false}
                                 />
                               </BarChart>
                             </ResponsiveContainer>
@@ -884,7 +943,17 @@ export function App({ offline = false }: { offline?: boolean }) {
                     <h2>{t("Ата-анаға", "Родителю")}</h2>
                     <p>{result.card.summary[lang]}</p>
                     <h3>{t("Үйге тапсырма", "Дома")}</h3>
-                    <p>{result.card.home[lang]}</p>
+                    <p>
+                      {result.card.icon && (
+                        <span className="card-icon-inline" aria-hidden="true">
+                          {result.card.icon}{" "}
+                        </span>
+                      )}
+                      {result.card.home[lang]}
+                    </p>
+                    {result.card.ifHard && (
+                      <p className="if-hard">{result.card.ifHard[lang]}</p>
+                    )}
                     {link.startsWith("file:") && (
                       <p className="small">
                         {t(

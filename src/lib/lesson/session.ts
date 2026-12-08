@@ -54,16 +54,28 @@ export function applyEdit(
     },
   };
 }
+// Service result of one task in child mode. Only these two values are kept, never the answer.
+export const checkSchema = z
+  .object({
+    firstTry: z.boolean().nullable(),
+    attempts: z.number().int().min(0).max(50),
+  })
+  .strict();
+export type Check = z.infer<typeof checkSchema>;
 export const finishSchema = z
   .object({
     id: z.string().uuid(),
     marks: z.array(outcomeSchema).min(2).max(5),
+    checks: z.array(checkSchema).max(5).optional(),
   })
   .strict();
 export type Finish = z.infer<typeof finishSchema>;
 export interface Card {
   summary: Bi;
   home: Bi;
+  // Picture of the home exercise and a line "if it is hard…" (derived, not stored).
+  icon?: string;
+  ifHard?: Bi;
 }
 export interface Point {
   skill: Skill;

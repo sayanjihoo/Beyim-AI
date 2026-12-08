@@ -4,7 +4,7 @@ import { Volume2, Eye, Lightbulb, Check, ChevronLeft } from "lucide-react";
 import { Button } from "./ui/button";
 import { CountingBoard, countingObjects, rowsOfFive } from "./CountingBoard";
 import { formatNames, type Lang } from "../lib/lesson/material";
-import type { LessonView } from "../lib/lesson/session";
+import type { LessonView, Check as Result } from "../lib/lesson/session";
 
 export function Child({
   lesson,
@@ -18,9 +18,14 @@ export function Child({
   lang: Lang;
   offline: boolean;
   quiet: boolean;
-  onDone: () => void;
+  onDone: (checks: Result[]) => void;
   onBack: () => void;
 }) {
+  // Service result per task: correct on the first try and attempts. Never the answer itself.
+  const checks = useRef<Result[]>(
+    lesson.material.tasks.map(() => ({ firstTry: null, attempts: 0 })),
+  );
+  const [feedback, setFeedback] = useState<"" | "right" | "again">("");
   const [i, setI] = useState(0),
     [hint, setHint] = useState(false),
     [response, setResponse] = useState(""),
@@ -39,6 +44,7 @@ export function Child({
     setHint(false);
     setResponse("");
     setMessage("");
+    setFeedback("");
     return () => {
       serial.current++;
       window.speechSynthesis?.cancel();
@@ -49,6 +55,32 @@ export function Child({
       }
     };
   }, [i, lang]);
+  const plain = (x: string) =>
+    x.normalize("NFC").toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, "");
+  function answer(value: string, exact: boolean) {
+    setResponse(value);
+    const goal = task.answer[lang];
+    // Pictures cannot be typed: a written answer is checked only against letters or digits.
+    if (!exact && !plain(goal)) return;
+    const right = exact ? value === goal : plain(value) === plain(goal);
+    const c = checks.current[i];
+    c.attempts++;
+    if (c.attempts === 1) c.firstTry = right;
+    setFeedback(right ? "right" : "again");
+    if (right) chime(quiet);
+    else setHint(true);
+  }
+  const selectable = task.options.length > 0;
+  const groups =
+    lesson.skill !== "CLASSIFY"
+      ? []
+      : selectable
+        ? task.options.map((o) => o[lang])
+        : task.visual[lang].includes("·")
+          ? task.visual[lang].split("·")[1].split("/")
+          : task.hint[lang].split(/ \/ |\n/u);
+  const item =
+    lesson.skill === "CLASSIFY" ? task.visual[lang].split("·")[0] : "";
   async function speak() {
     const request = ++serial.current;
     window.speechSynthesis?.cancel();
@@ -114,7 +146,36 @@ export function Child({
         {task.steps.slice(1).map((s, j) => (
           <p key={j}>{s[lang]}</p>
         ))}
-        {objects.length ? (
+        {lesson.skill === "CLASSIFY" ? (
+          <div className="classify">
+            <div className="itemcard">{item}</div>
+            {lesson.variant?.startsWith("group-") && !selectable && (
+              <p className="lines caption">
+                {t("Топтар", "Группы")}: {task.hint[lang]}
+              </p>
+            )}
+            <div className="groupcards">
+              {groups.map((g) =>
+                selectable ? (
+                  <button
+                    type="button"
+                    className="groupcard"
+                    key={g}
+                    aria-pressed={response === g}
+                    onClick={() => answer(g, true)}
+                  >
+                    {g}
+                    {response === g && <Check aria-hidden="true" />}
+                  </button>
+                ) : (
+                  <div className="groupcard" key={g}>
+                    {g}
+                  </div>
+                ),
+              )}
+            </div>
+          </div>
+        ) : objects.length ? (
           <CountingBoard
             key={lesson.id + ":" + i}
             objects={objects}
@@ -129,16 +190,13 @@ export function Child({
         ) : (
           <div className="visual">{task.visual[lang]}</div>
         )}
-        {lesson.skill==="CLASSIFY" && lesson.variant?.startsWith("group-") && task.options.length===0 && (
-          <p className="lines">{t("Топтар","Группы")}: {task.hint[lang]}</p>
-        )}
-        {task.options.length > 0 ? (
+        {selectable && lesson.skill !== "CLASSIFY" ? (
           <div className="answers">
             {task.options.map((o) => (
               <Button
                 key={o[lang]}
                 aria-pressed={response === o[lang]}
-                onClick={() => setResponse(o[lang])}
+                onClick={() => answer(o[lang], true)}
               >
                 {o[lang]}
                 {response === o[lang] && <Check />}
@@ -146,13 +204,36 @@ export function Child({
             ))}
           </div>
         ) : task.format === "WRITE" ? (
-          <input
-            aria-label={t("Жауап", "Ответ")}
-            value={response}
-            onChange={(e) => setResponse(e.target.value)}
-            maxLength={100}
-          />
+          <form
+            className="write"
+            onSubmit={(e) => {
+              e.preventDefault();
+              answer(response, false);
+            }}
+          >
+            <input
+              aria-label={t("Жауап", "Ответ")}
+              value={response}
+              onChange={(e) => {
+                setResponse(e.target.value);
+                setFeedback("");
+              }}
+              maxLength={100}
+            />
+            <Button disabled={!response.trim()}>{t("Тексеру", "Проверить")}</Button>
+          </form>
         ) : null}
+        {feedback === "right" && (
+          <p role="status" className="feedback ok">
+            <Check aria-hidden="true" />
+            {t("Жарайсың!", "Молодец!")}
+          </p>
+        )}
+        {feedback === "again" && (
+          <p role="status" className="feedback again">
+            {t("Тағы қарайық.", "Давай посмотрим ещё раз.")}
+          </p>
+        )}
         <div className="childtools">
           <Button onClick={speak}>
             <Volume2 />
@@ -174,7 +255,9 @@ export function Child({
         <Button
           variant="primary"
           onClick={() =>
-            i + 1 === lesson.material.tasks.length ? onDone() : setI(i + 1)
+            i + 1 === lesson.material.tasks.length
+              ? onDone(checks.current.map((c) => ({ ...c })))
+              : setI(i + 1)
           }
         >
           {i + 1 === lesson.material.tasks.length
@@ -184,4 +267,26 @@ export function Child({
       </div>
     </section>
   );
+}
+
+// A short, soft two-note chime; silent for profiles with quiet sound.
+function chime(quiet: boolean) {
+  if (quiet || typeof window === "undefined") return;
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [523, 659].forEach((f, k) => {
+      const o = ctx.createOscillator(),
+        g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + k * 0.15);
+      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + k * 0.15 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + k * 0.15 + 0.3);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + k * 0.15);
+      o.stop(ctx.currentTime + k * 0.15 + 0.32);
+    });
+    setTimeout(() => void ctx.close(), 800);
+  } catch {}
 }

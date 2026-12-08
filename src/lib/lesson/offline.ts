@@ -17,6 +17,7 @@ import {
   skillNames,
   template,
   validateMaterial,
+  lessonWords,
   type Bi,
   type Input,
   type Material,
@@ -477,4 +478,36 @@ export function parentCardFor(
   }
   const m = localMaterial({ skill, topic: cardTopic(skill, variant) }, params).material;
   return { summary: m.summary, home: m.home };
+}
+
+// Parent card extras: a picture of the exercise and one line for a hard moment.
+const ifHard: Record<Skill, Bi> = {
+  COUNT: pair(
+    "Егер қиын болса, әр затты саусақпен түртіп, бірге санаңыз.",
+    "Если трудно, считайте вместе и касайтесь каждого предмета пальцем.",
+  ),
+  ADD: pair(
+    "Егер қиын болса, алдымен әр топты бөлек санаңыз.",
+    "Если трудно, сначала посчитайте каждую группу отдельно.",
+  ),
+  READ: pair(
+    "Егер қиын болса, сөзді бірге буындап айтыңыз.",
+    "Если трудно, произнесите слово вместе по слогам.",
+  ),
+  CLASSIFY: pair(
+    "Егер қиын болса, бір топтан ғана бастаңыз.",
+    "Если трудно, начните только с одной группы.",
+  ),
+};
+export function cardExtras(skill: Skill, variant = "base") {
+  const item = variant.startsWith("item-")
+    ? bank.find((c) => "item-" + c.id === variant)
+    : undefined;
+  const word = /^word-(\d+)$/.exec(variant);
+  const icon =
+    item?.emoji ??
+    (word ? lessonWords[Number(word[1])]?.[0] : undefined) ??
+    (variant === "apple" ? "🍎" : variant === "spoon" ? "🥄" : undefined) ??
+    { COUNT: "🔢", ADD: "➕", READ: "📖", CLASSIFY: "🗂️" }[skill];
+  return { icon, ifHard: ifHard[skill] };
 }

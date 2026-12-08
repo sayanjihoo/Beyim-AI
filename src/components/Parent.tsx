@@ -31,7 +31,13 @@ export function Parent({
       <div className="panel mint">
         <Home />
         <h2>{l === "kk" ? "Үйге бір тапсырма" : "Одно упражнение дома"}</h2>
-        <p>{card.home[l]}</p>
+        {card.icon && (
+          <div className="card-icon" aria-hidden="true">
+            {card.icon}
+          </div>
+        )}
+        <p className="home-task">{card.home[l]}</p>
+        {card.ifHard && <p className="if-hard">{card.ifHard[l]}</p>}
       </div>
       <Button onClick={() => print()}>
         <Printer />

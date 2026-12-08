@@ -76,6 +76,8 @@ it("school API enforces login, persists all three lessons and isolates expiring 
     expect(saved.card.home.ru).toBe("Посчитай два яблока.");
     expect(saved.points.length).toBe(2);
     expect(await (await finish.POST(post(body))).json()).toEqual(saved);
+    // 1.2 stage 4: marks can be corrected only until the next lesson of this skill starts.
+    await lessons.POST(post({ ...v, requestId: crypto.randomUUID() }));
     expect(
       (
         await finish.POST(
@@ -167,4 +169,35 @@ it("saves a validated teacher edit and refuses invalid or late edits", async () 
   );
   await finish.POST(post({ id: view.id, marks: view.material.tasks.map(() => "ALONE") }));
   expect((await edit.POST(post({ id: view.id, index: 0, task }))).status).toBe(409);
+});
+
+it("corrects marks before the next lesson, recalculates adaptation and keeps the service result", async () => {
+  await login.POST(post({ password: process.env.TEACHER_SECRET }));
+  const input = {
+    code: "B-12",
+    topic: "Жемістер мен көкөністер",
+    language: "kk",
+    skill: "CLASSIFY",
+    mode: "demo",
+    requestId: crypto.randomUUID(),
+  };
+  const view = await (await lessons.POST(post(input))).json();
+  const n = view.material.tasks.length;
+  const checks = view.material.tasks.map((_: unknown, i: number) => ({ firstTry: i === 0, attempts: i === 0 ? 1 : 2 }));
+  const first = await finish.POST(post({ id: view.id, marks: Array(n).fill("ALONE"), checks }));
+  expect(first.status).toBe(200);
+  const rows = await srv.db.task.findMany({ where: { lessonId: view.id }, orderBy: { position: "asc" } });
+  expect(rows.map((r) => r.autoCheck)).toEqual(checks);
+  const fixed = await finish.POST(post({ id: view.id, marks: Array(n).fill("WITH_HINT") }));
+  expect(fixed.status).toBe(200);
+  const r = await fixed.json();
+  expect(r.decisions.map((d: { rule: string }) => d.rule)).toContain("hints");
+  expect(r.card.ifHard.kk).toMatch(/^Егер қиын болса/);
+  expect(
+    (await srv.db.task.findMany({ where: { lessonId: view.id } })).every((t) => t.outcome === "WITH_HINT"),
+  ).toBe(true);
+  // The child's service result is not overwritten by the correction.
+  expect((await srv.db.task.findFirstOrThrow({ where: { lessonId: view.id, position: 1 } })).autoCheck).toEqual(checks[0]);
+  await lessons.POST(post({ ...input, requestId: crypto.randomUUID() }));
+  expect((await finish.POST(post({ id: view.id, marks: Array(n).fill("ALONE") }))).status).toBe(409);
 });
