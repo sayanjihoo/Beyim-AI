@@ -1,0 +1,8 @@
+Anonymous navigation HTTP 200: https://qadam-qoldau-lab.workspace-372394.chatgpt.site/
+COUNT: Үш тапсырманы қатарынан өздігінен орындады. Қадам саны: 2 → 3. Көмек деңгейі: 2 → 1. Жауап беру тәсілі: таңдау → айту. Сабақ 1 · 1 / 4
+Сабақ 2 · 3 / 4
+Anonymous navigation HTTP 200: https://qadam-qoldau-lab.workspace-372394.chatgpt.site/#home/COUNT/apple/kk
+Following lesson shows three steps and asks for a spoken answer.
+Anonymous navigation HTTP 200: https://qadam-qoldau-lab.workspace-372394.chatgpt.site/
+Anonymous navigation HTTP 200: https://qadam-qoldau-lab.workspace-372394.chatgpt.site/#home/READ/word-11/kk
+READ: extracted three words; mobile layout fits; public home exercise verified in kk and ru.

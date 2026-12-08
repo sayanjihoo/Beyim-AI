@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Reading {
+  NONE
+  SYLLABLES
+  WORDS
+  TEXT
+}
+
+enum Answer {
+  POINT
+  CHOOSE
+  SAY
+  WRITE
+}
+
+enum Outcome {
+  ALONE
+  WITH_HINT
+  UNCOMPLETED
+}
+
+enum Skill {
+  COUNT
+  READ
+  CLASSIFY
+}
+
+enum Language {
+  kk
+  ru
+}
+
+enum Theme {
+  ANIMALS
+  SPACE
+  NATURE
+}
+
+model Student {
+  code             String   @id
+  reading          Reading
+  visualSupport    Boolean
+  attentionMinutes Int
+  answerFormat     Answer
+  quietSound       Boolean
+  calmColors       Boolean
+  interestTheme    Theme
+  language         Language @default(kk)
+  lessons          Lesson[]
+}
+
+model Lesson {
+  id           String   @id @default(cuid())
+  studentCode  String
+  student      Student  @relation(fields: [studentCode], references: [code], onDelete: Cascade)
+  sequence     Int
+  skill        Skill
+  topic        String
+  language     Language
+  params       Json
+  schedule     Json
+  createdAt    DateTime @default(now())
+  completedAt  DateTime?
+  tasks        Task[]
+  parentCard   ParentCard?
+
+  @@unique([studentCode, sequence])
+}
+
+model Task {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  position  Int
+  content   Json
+  outcome   Outcome?
+
+  @@unique([lessonId, position])
+}
+
+model ParentCard {
+  id        String   @id @default(cuid())
+  lessonId  String   @unique
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  content   Json
+}
