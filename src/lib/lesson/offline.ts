@@ -1,0 +1,513 @@
+import {
+  bank,
+  categories,
+  recognize,
+  members,
+  inGroup,
+  groupLabel,
+  siblings,
+  isSubgroup,
+  type Category,
+  type Concept,
+  type Group,
+} from "./bank";
+import { legacyMaterial, legacyCardTopic } from "./legacy";
+import {
+  pair,
+  skillNames,
+  template,
+  validateMaterial,
+  lessonWords,
+  type Bi,
+  type Input,
+  type Material,
+} from "./material";
+import type { AdaptationParams, Skill } from "../adaptation/types";
+
+type Topic = Pick<Input, "skill" | "topic">;
+// "Other" is the second group when the teacher names only one group without a natural pair.
+type Side = Group | "other";
+export interface Local {
+  material: Material;
+  source: "demo" | "fallback";
+  variant: string;
+  // Shown to the teacher only: what was recognised and what was filled in.
+  notice?: Bi;
+}
+const defaultItem = bank.find((c) => c.kk === "алма")!;
+const numbers = (digits: number[]) =>
+  digits.map((n) => pair(String(n), String(n)));
+
+// Addition: "N + M", "N плюс M", "N қосу M", objects may stand between the numbers.
+const operator =
+  /(\d+)\s*(?:[\p{L}]+\s+){0,2}?(?:\+|плюс|қосу|қосқанда|прибавить|прибавь)\s*(\d+)/iu;
+// "N и M", "N және M" mean addition only in an addition context.
+const conjunction =
+  /(\d+)\s*(?:[\p{L}]+\s+){0,2}?(?:и|және|мен|пен|бен)\s+(\d+)/iu;
+const additionWords =
+  /қосу|қос(?=[\s:.,!?]|$)|сложени|слож|прибав|есеп|задач|барлығы|всего|сумм/iu;
+export function parseSum(topic: string, skill: Skill): [number, number] | null {
+  const m =
+    topic.match(operator) ??
+    (skill === "ADD" || additionWords.test(topic)
+      ? topic.match(conjunction)
+      : null);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+const countWords = /сана|сч[еиё]|посчит/iu;
+export function effectiveSkill(skill: Skill, topic: string): Skill {
+  if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
+    return "ADD";
+  if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";
+  if (/^(?:қосу|сложение)(?:\s|:|$)/iu.test(topic)) return "ADD";
+  if (/^(?:ана тілі|чтение|оқу)(?:\s|:|$)/iu.test(topic)) return "READ";
+  if (
+    /(?:топтастыр|сұрыпта|классификац|группиров|раздели на группы|сортир)/iu.test(
+      topic,
+    )
+  )
+    return "CLASSIFY";
+  if (skill === "COUNT" && !countWords.test(topic)) {
+    const r = recognize(topic);
+    if (r.groups.includes("fruit") && r.groups.includes("vegetable"))
+      return "CLASSIFY";
+    if (r.named.some((g) => siblings[g] && r.named.includes(siblings[g]!)))
+      return "CLASSIFY";
+  }
+  return skill;
+}
+const defaults: Record<Skill, Category> = {
+  COUNT: "fruit",
+  READ: "family",
+  ADD: "fruit",
+  CLASSIFY: "vegetable",
+};
+// Distinct neighbours n−1 and n+1 inside [low, high]; never zero unless it is the answer.
+function choices(n: number, low: number, high: number, i: number) {
+  const extra = [n - 1, n + 1, n - 2, n + 2]
+    .filter((x) => x >= low && x <= high && x !== n)
+    .slice(0, 2);
+  if (!extra.length) extra.push(n + 1);
+  const values = [n, ...extra].sort((a, b) => a - b);
+  const r = i % values.length;
+  return numbers([...values.slice(r), ...values.slice(0, r)]);
+}
+function unknown(): Local {
+  // No child task is offered until the teacher selects a supported alternative.
+  const message = pair("Тақырып танылмады.", "Тема не распознана.");
+  return {
+    source: "fallback",
+    variant: "unknown",
+    material: { tasks: [], schedule: [], summary: message, home: message },
+  };
+}
+const named = (c: Concept) => pair(c.emoji + " " + c.kk, c.emoji + " " + c.ru);
+const label = (g: Side) =>
+  g === "other" ? pair("басқа", "другое") : pair(...groupLabel(g));
+const quote = (b: Bi) => pair("«" + b.kk + "»", "«" + b.ru + "»");
+const list = (cs: Concept[]) =>
+  pair(cs.map((c) => c.kk).join(", "), cs.map((c) => c.ru).join(", "));
+// Words that carry the task, not the object ("санау", "до", numerals).
+const functionExact = new Set(
+  "до и в на по с мен пен бен және плюс ға ге қа ке ер он онға беске".split(" "),
+);
+const functionStems =
+  /^(?:сана|сан|счет|счит|посчит|сосчит|дейін|дейин|шейін|қосу|қос|сложен|слож|прибав|есеп|задач|барлы|всего|скольк|нешеу|неше|қанша|числ|цифр|зат|предмет|урок|сабақ|тақырып|тема|учим|үйрен|один|одн|два|две|три|четыр|пят|шест|сем|восем|девят|десят|бір|екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз)/u;
+function unknownObject(leftovers: string[]) {
+  return leftovers.find(
+    (w) =>
+      w.length >= 3 &&
+      !functionExact.has(w.toLowerCase()) &&
+      !functionStems.test(w.toLowerCase()),
+  );
+}
+const unique = (cs: Concept[]) =>
+  cs.filter(
+    (c, i) =>
+      cs.findIndex((d) => d === c || d.kk === c.kk || d.ru === c.ru) === i,
+  );
+// The group a lesson's words come from: the first named group, else the most frequent one.
+function mainGroup(items: Concept[], namedGroups: Group[]): Group | undefined {
+  if (namedGroups.length) return namedGroups[0];
+  if (!items.length) return undefined;
+  const subs = new Set(items.map((c) => c.sub));
+  if (subs.size === 1 && items[0].sub) return items[0].sub;
+  const counts = new Map<Category, number>();
+  for (const c of items) counts.set(c.category, (counts.get(c.category) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+// Two groups for a grouping lesson, both taken from the topic.
+function pairOf(items: Concept[], namedGroups: Group[]): [Side, Side] | null {
+  const animalSubs = [
+    ...new Set(items.map((c) => c.sub).filter((s) => s !== undefined)),
+  ];
+  let list: Group[] = [];
+  for (const g of [...namedGroups, ...items.map((c) => c.sub ?? c.category)])
+    if (g === "animal") list.push(...(animalSubs.length ? animalSubs : ["animal" as const]));
+    else list.push(g);
+  list = [...new Set(list)];
+  if (list.some(isSubgroup)) list = list.filter((g) => g !== "animal");
+  if (list.length >= 2) return [list[0], list[1]];
+  if (list.length === 1) {
+    const g = list[0];
+    if (g === "animal") return ["domestic", "wild"];
+    return [g, siblings[g] ?? "other"];
+  }
+  return null;
+}
+// Objects that clearly belong to neither named group.
+function otherPool(first: Side): Concept[] {
+  const from: Category =
+    first === "fruit" || first === "vegetable" || first === "food"
+      ? "clothing"
+      : "fruit";
+  return members(from);
+}
+const legacyDefault = (v: Topic) =>
+  v.topic.trim() === "Беске дейін санау" || v.topic.trim() === "Счёт до пяти";
+function sayOnce(m: Material, skill: Skill, p: AdaptationParams) {
+  // Reading aloud already is the spoken answer; no extra "say the answer" step.
+  if (skill === "READ" && p.answerFormat === "SAY")
+    for (const t of m.tasks)
+      if (t.steps[0].kk === "Сөзді оқы.")
+        t.steps = t.steps.filter((s) => s.kk !== "Жауапты айт.");
+  return m;
+}
+export function localMaterial(v: Topic, p: AdaptationParams): Local {
+  const skill = effectiveSkill(v.skill, v.topic);
+  const parsed = recognize(v.topic);
+  const sum = parseSum(v.topic, skill);
+  const invalidSum =
+    sum &&
+    (sum[0] + sum[1] > 10 || /[-−]\s*\d|\d[.,]\d|\+.*\+/.test(v.topic));
+  if (skill === "ADD" && invalidSum) return unknown();
+  const range = v.topic.match(
+    /(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu,
+  );
+  const max = range ? Number(range[1] ?? range[2]) : legacyDefault(v) ? 5 : 10;
+  if (skill === "COUNT" && (max > 10 || max < 1)) return unknown();
+  const generic =
+    Object.values(skillNames[skill]).includes(v.topic.trim()) ||
+    legacyDefault(v);
+  const spoons = /қасық|ложк/iu.test(v.topic);
+  if (skill === "READ" && !parsed.groups.length) {
+    const old = legacyMaterial({ ...v, skill }, p);
+    if (old.variant.startsWith("word-"))
+      return { ...old, material: sayOnce(old.material, skill, p) };
+  }
+  if (
+    !parsed.groups.length &&
+    !generic &&
+    !(skill === "ADD" && (sum || /қосу|сложени/iu.test(v.topic))) &&
+    !(
+      skill === "COUNT" &&
+      (range || spoons || /сч[её]т до десяти|онға дейін санау/iu.test(v.topic))
+    )
+  )
+    return unknown();
+  const namedGroups = parsed.named;
+  // When the teacher names a group, words from other groups are incidental.
+  const focus = namedGroups.length
+    ? parsed.items.filter((c) => namedGroups.some((g) => inGroup(c, g)))
+    : parsed.items;
+  const group = mainGroup(focus, namedGroups) ?? defaults[skill];
+  const base = template(skill === "ADD" ? "COUNT" : skill, p);
+  const selectable = ["CHOOSE", "POINT"].includes(p.answerFormat);
+  const source = "demo" as const;
+  let notice: Bi | undefined;
+  let variant = "";
+  const missing = () => {
+    const word = unknownObject(parsed.leftovers);
+    return word
+      ? pair(
+          "«" + word + "» сөзі банкте жоқ — " + defaultItem.emoji + " " + defaultItem.kk + " көрсетілді.",
+          "Слова «" + word + "» нет в банке — показано: " + defaultItem.emoji + " " + defaultItem.ru + ".",
+        )
+      : undefined;
+  };
+  if (skill === "COUNT" || skill === "ADD") {
+    // One object for the whole lesson: the one the teacher named.
+    const subject =
+      focus[0] ?? (namedGroups.length ? members(group)[0] : undefined);
+    if (!subject && !spoons) notice = missing();
+    else if (!focus.length && subject)
+      notice = pair(
+        "Тақырыптан танылды: «" + groupLabel(group)[0] + "» тобы; " + subject.emoji + " " + subject.kk + " көрсетілді.",
+        "Из темы распознана группа «" + groupLabel(group)[1] + "»; показано: " + subject.emoji + " " + subject.ru + ".",
+      );
+    const icon = spoons ? "🥄" : (subject ?? defaultItem).emoji;
+    if (skill === "COUNT") {
+      variant = spoons
+        ? "spoon"
+        : focus.length === 1 && subject?.kk === "алма"
+          ? "apple"
+          : "item-" + (subject ?? defaultItem).id;
+      // With an explicit upper limit the final activity reaches it; the old five-object demo keeps its sequence.
+      const bounded = !!range || /десяти|онға/iu.test(v.topic);
+      base.tasks.forEach((task, i) => {
+        const n = bounded
+          ? Math.max(1, Math.round(1 + (i * (max - 1)) / (base.tasks.length - 1)))
+          : Math.min(i + 1, max);
+        task.visual = pair(icon.repeat(n), icon.repeat(n));
+        task.answer = numbers([n])[0];
+        task.options = selectable ? choices(n, 1, Math.max(max, 2), i) : [];
+      });
+    } else {
+      const [a, b] = sum ?? [2, 3];
+      variant = "sum-" + a + "-" + b;
+      const sums = additionPlan(a, b, base.tasks.length);
+      base.tasks.forEach((task, i) => {
+        const [x, y] = sums[i];
+        const show = (n: number) => (n ? icon.repeat(n) : "0");
+        const visual = show(x) + " + " + show(y);
+        task.visual = pair(visual, visual);
+        task.answer = numbers([x + y])[0];
+        task.steps[0] = pair(
+          x + "+" + y + ". Барлығы нешеу?",
+          x + "+" + y + ". Сколько всего?",
+        );
+        task.hint = pair("Екі топты қос.", "Соедини обе группы.");
+        task.options = selectable
+          ? choices(x + y, x + y === 0 ? 0 : 1, 10, i)
+          : [];
+      });
+    }
+  } else if (skill === "READ") {
+    // The child sees the teacher's words first; a shortage is filled from the same group.
+    const own = unique(focus);
+    const fill = unique([...own, ...members(group)]).slice(own.length);
+    const words = [...own, ...fill];
+    // Each word at most twice per lesson.
+    for (let k = 0; words.length < base.tasks.length && k < own.length; k++)
+      words.push(own[k]);
+    const shown = words.slice(0, base.tasks.length);
+    const first = shown[0];
+    variant = "item-" + first.id;
+    if (own.length < base.tasks.length) {
+      const g = quote(pair(...groupLabel(group)));
+      notice = own.length
+        ? pair(
+            "Тақырыптан танылды: " + list(own).kk + "; қалғаны " + g.kk + " тобынан.",
+            "Из темы распознано: " + list(own).ru + "; остальное — из группы " + g.ru + ".",
+          )
+        : pair(
+            "Тақырыптан танылды: " + g.kk + " тобы.",
+            "Из темы распознана группа " + g.ru + ".",
+          );
+    }
+    base.tasks.forEach((task, i) => {
+      const item = shown[i];
+      const focusWord = pair(item.kk, item.ru);
+      task.visual = focusWord;
+      task.steps[0] =
+        p.maxSentenceWords === 3
+          ? pair("Тыңда: " + item.kk + ".", "Послушай: " + item.ru + ".")
+          : pair("Сөзді оқы.", "Прочитай слово.");
+      task.answer = selectable ? named(item) : focusWord;
+      task.hint = pair(item.emoji, item.emoji);
+      const near = item.sub && isSubgroup(group) ? members(item.sub) : members(item.category);
+      // Distractors differ from the answer and from each other by word and by picture.
+      const extras = unique([item, ...near])
+        .filter((c, k, all) => all.findIndex((d) => d.emoji === c.emoji) === k)
+        .filter((c) => c !== item)
+        .slice(0, 2)
+        .map(named);
+      task.options = selectable
+        ? i % 2
+          ? [named(item), ...extras]
+          : [...extras, named(item)]
+        : [];
+    });
+    if (first.kk.includes(" ") || first.ru.includes(" "))
+      base.home = pair("Оқы: «" + first.kk + "».", "Прочитай: «" + first.ru + "».");
+    else
+      base.home = pair(
+        "Бірге оқыңдар: «" + first.kk + "».",
+        "Прочитайте вместе: «" + first.ru + "».",
+      );
+  } else {
+    const sides =
+      pairOf(focus, namedGroups) ??
+      (generic ? (["vegetable", "fruit"] as [Side, Side]) : null);
+    if (!sides) return unknown();
+    const [primary, secondary] = sides;
+    variant = "group-" + primary + "-" + secondary;
+    const pools = sides.map((g) => {
+      if (g === "other") return otherPool(primary);
+      const own = focus.filter((c) => inGroup(c, g));
+      return unique([...own, ...members(g)]);
+    });
+    base.tasks.forEach((task, i) => {
+      const side = i % 2;
+      const pool = pools[side];
+      task.visual = named(pool[Math.floor(i / 2) % pool.length]);
+      task.steps[0] = pair("Қай топқа жатады?", "К какой группе?");
+      // Long group names go on two lines so each line fits the sentence limit.
+      const join = (a: string, b: string) =>
+        (a + " / " + b).split(" ").length <= p.maxSentenceWords
+          ? a + " / " + b
+          : a + "\n" + b;
+      task.hint = pair(
+        join(label(primary).kk, label(secondary).kk),
+        join(label(primary).ru, label(secondary).ru),
+      );
+      task.answer = label(sides[side]);
+      task.options = selectable ? [label(primary), label(secondary)] : [];
+    });
+    const head = members(primary === "other" ? "fruit" : primary)[0];
+    base.summary = pair("Заттарды топтадық.", "Мы группировали предметы.");
+    base.home = pair("Тобын ата: " + head.kk + ".", "Назови группу: " + head.ru + ".");
+  }
+  if (skill === "COUNT") {
+    if (variant === "apple" || variant === "spoon") {
+      const m = legacyMaterial(
+        { skill, topic: variant === "apple" ? "алма" : "қасық" },
+        p,
+      ).material;
+      base.home = m.home;
+      base.summary = m.summary;
+    } else {
+      const c = bank.find((c) => "item-" + c.id === variant) ?? defaultItem;
+      base.home = pair(
+        "Сана: " + c.emoji.repeat(2) + ".",
+        "Посчитай: " + c.emoji.repeat(2) + ".",
+      );
+    }
+  }
+  if (skill === "ADD") {
+    const [a, b] = sum ?? [2, 3];
+    base.summary = pair("Сандарды қостық.", "Мы складывали числа.");
+    base.home = pair("Қос: " + a + "+" + b + ".", "Сложи: " + a + "+" + b + ".");
+  }
+  return {
+    material: validateMaterial(sayOnce(base, skill, p), p),
+    source,
+    variant,
+    ...(notice ? { notice } : {}),
+  };
+}
+// The teacher's example first, then nearby sums within 10 without "+0".
+export function additionPlan(a: number, b: number, n: number) {
+  const out: [number, number][] = [[a, b]];
+  const ok = (x: number, y: number) =>
+    x >= 1 && y >= 1 && x + y <= 10 && !out.some(([p, q]) => p === x && q === y);
+  const steps = [
+    [1, 0], [0, 1], [-1, 0], [0, -1], [1, -1], [-1, 1],
+    [2, 0], [0, 2], [-2, 0], [0, -2], [1, 1], [-1, -1],
+  ];
+  for (const [dx, dy] of steps) {
+    if (out.length >= n) break;
+    if (ok(a + dx, b + dy)) out.push([a + dx, b + dy]);
+  }
+  for (let d = 1; out.length < n && d < 20; d++)
+    for (let x = 1; x <= 9 && out.length < n; x++)
+      for (let y = 1; x + y <= 10 && out.length < n; y++)
+        if (Math.abs(x - a) + Math.abs(y - b) === d && ok(x, y)) out.push([x, y]);
+  return out;
+}
+export function cardTopic(skill: Skill, variant: string) {
+  if (variant.startsWith("item-"))
+    return bank.find((c) => c.id === variant.slice(5))?.kk ?? "";
+  if (/^sum-\d+-\d+$/.test(variant)) return variant.slice(4).replace("-", "+");
+  if (variant.startsWith("group-")) {
+    const keys = variant.slice(6).split("-");
+    return keys
+      .filter((k) => k === "other" || Object.hasOwn(categories, k) || isSubgroup(k))
+      .map((k) => label(k as Side).kk)
+      .join(" / ");
+  }
+  return skill === "ADD" ? "2+3" : legacyCardTopic(skill, variant);
+}
+const classifyPairs: [Group, Group][] = [
+  ["fruit", "vegetable"],
+  ["domestic", "wild"],
+  ["clothing", "toy"],
+  ["school", "food"],
+];
+export function suggestions(skill: Skill, topic: string) {
+  const order: Category[] = ["family", "fruit", "school", "transport"];
+  const tokens = topic.toLowerCase().match(/[\p{L}]{3,}/gu) ?? [];
+  const related = bank
+    .filter((c) =>
+      tokens.some((w) => [c.kk, c.ru].some((s) => s.startsWith(w.slice(0, 3)))),
+    )
+    .map((c) => c.category);
+  const groups = [...new Set([...related, ...order])].slice(0, 4);
+  if (skill === "CLASSIFY") {
+    const pairs = [
+      ...related.map((g): [Group, Group] => [g, siblings[g] ?? (g === "fruit" ? "vegetable" : "fruit")]),
+      ...classifyPairs,
+    ];
+    const seen = new Set<string>();
+    return pairs
+      .filter(([a, b]) => a !== b && !seen.has(a + b) && !!seen.add(a + b))
+      .slice(0, 4)
+      .map(([a, b]) =>
+        pair(groupLabel(a)[0] + " / " + groupLabel(b)[0], groupLabel(a)[1] + " / " + groupLabel(b)[1]),
+      );
+  }
+  return groups.map((g, i) =>
+    skill === "ADD"
+      ? pair(i + 1 + " + 2", i + 1 + " + 2")
+      : pair(categories[g][0], categories[g][1]),
+  );
+}
+
+export function parentCardFor(
+  skill: Skill,
+  variant: string,
+  params: AdaptationParams,
+) {
+  if (skill !== "ADD" && /^(base|spoon|apple|word-\d+)$/.test(variant)) {
+    const legacy = legacyMaterial(
+      { skill, topic: legacyCardTopic(skill, variant) },
+      params,
+    ).material;
+    return { summary: legacy.summary, home: legacy.home };
+  }
+  if (skill === "COUNT" && variant.startsWith("item-")) {
+    const c = bank.find((c) => "item-" + c.id === variant);
+    if (c)
+      return {
+        summary: pair("Заттарды санадық.", "Мы считали предметы."),
+        home: pair(
+          "Сана: " + c.emoji.repeat(2) + ".",
+          "Посчитай: " + c.emoji.repeat(2) + ".",
+        ),
+      };
+  }
+  const m = localMaterial({ skill, topic: cardTopic(skill, variant) }, params).material;
+  return { summary: m.summary, home: m.home };
+}
+
+// Parent card extras: a picture of the exercise and one line for a hard moment.
+const ifHard: Record<Skill, Bi> = {
+  COUNT: pair(
+    "Егер қиын болса, әр затты саусақпен түртіп, бірге санаңыз.",
+    "Если трудно, считайте вместе и касайтесь каждого предмета пальцем.",
+  ),
+  ADD: pair(
+    "Егер қиын болса, алдымен әр топты бөлек санаңыз.",
+    "Если трудно, сначала посчитайте каждую группу отдельно.",
+  ),
+  READ: pair(
+    "Егер қиын болса, сөзді бірге буындап айтыңыз.",
+    "Если трудно, произнесите слово вместе по слогам.",
+  ),
+  CLASSIFY: pair(
+    "Егер қиын болса, бір топтан ғана бастаңыз.",
+    "Если трудно, начните только с одной группы.",
+  ),
+};
+export function cardExtras(skill: Skill, variant = "base") {
+  const item = variant.startsWith("item-")
+    ? bank.find((c) => "item-" + c.id === variant)
+    : undefined;
+  const word = /^word-(\d+)$/.exec(variant);
+  const icon =
+    item?.emoji ??
+    (word ? lessonWords[Number(word[1])]?.[0] : undefined) ??
+    (variant === "apple" ? "🍎" : variant === "spoon" ? "🥄" : undefined) ??
+    { COUNT: "🔢", ADD: "➕", READ: "📖", CLASSIFY: "🗂️" }[skill];
+  return { icon, ifHard: ifHard[skill] };
+}

@@ -1,0 +1,144 @@
+// node review/screens.mjs [outDir] — fresh screenshots of every screen of dist/index.html, offline.
+import { chromium } from "playwright-core";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { audit, focusWalk } from "./a11y-audit.mjs";
+
+const out = process.argv[2] ?? "review/evidence/screens";
+mkdirSync(out, { recursive: true });
+const url = pathToFileURL(resolve("dist/index.html")).href;
+const browser = await chromium.launch({ executablePath: process.env.QADAM_CHROMIUM || undefined });
+const report = [];
+const shot = async (page, name) => {
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
+  const a = await audit(page, name);
+  const f = await focusWalk(page, name);
+  report.push({ ...a, focus: f });
+  console.log(name);
+};
+try {
+  const ctx = await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.goto(url);
+  const press = (name) => page.getByRole("button", { name, exact: true }).first().click();
+  const lesson = async (topic) => {
+    await page.getByLabel("Тақырып және мақсат").fill(topic);
+    await press("Бейімдеу");
+    await page.getByRole("button", { name: "Оқушы режимін ашу" }).waitFor();
+  };
+  await page.getByLabel("Оқушы").waitFor();
+  await shot(page, "01-teacher-create");
+  await page.getByLabel("Тақырып және мақсат").fill("Архитектурный ансамбль");
+  await press("Бейімдеу");
+  await page.getByRole("alert").waitFor();
+  await shot(page, "02-unknown-topic");
+  await lesson("Шарларды 7-ге дейін санау");
+  await shot(page, "03-prepare-count");
+  await page.getByRole("button", { name: "Өңдеу" }).first().click();
+  await shot(page, "04-edit-task");
+  await press("Болдырмау");
+  await press("Оқушы режимін ашу");
+  for (let i = 0; i < 3; i++) await press("Келесі");
+  await shot(page, "05-child-count-frame");
+  await press("Сабаққа");
+  await press("Жаңа сабақ");
+  await press("Топтау");
+  await lesson("Жабайы және үй жануарлары");
+  await press("Оқушы режимін ашу");
+  await shot(page, "06-child-classify");
+  await press("Сабаққа");
+  await press("Жаңа сабақ");
+  await page.getByLabel("Оқушы").selectOption("B-12");
+  await press("Оқу");
+  await lesson("Апам мен атам ауылда тұрады");
+  await shot(page, "07-prepare-read-note");
+  await press("Оқушы режимін ашу");
+  const opt = page.locator(".answers button").first();
+  await opt.click();
+  await shot(page, "08-child-read-feedback");
+  for (let i = 0; i < 3; i++) await press(i === 2 ? "Аяқтау" : "Келесі");
+  await shot(page, "09-rate");
+  for (const field of await page.getByRole("group").all())
+    await field.getByRole("button", { name: "Көмекпен", exact: true }).click();
+  await press("Нәтижені сақтау");
+  await page.getByRole("img", { name: "Карточканың QR-коды" }).waitFor();
+  await shot(page, "10-result-next-lesson");
+  const link = await page.getByRole("link", { name: "Карточканы ашу" }).getAttribute("href");
+  await press("Келесі сабақты дайындау");
+  await page.getByLabel("Оқушы").selectOption("A-07");
+  await press("Санау");
+  await lesson("Алмаларды санау");
+  await press("Оқушы режимін ашу");
+  for (let i = 0; i < 4; i++) await press(i === 3 ? "Аяқтау" : "Келесі");
+  for (const field of await page.getByRole("group").all())
+    await field.getByRole("button", { name: "Өздігінен", exact: true }).click();
+  await press("Нәтижені сақтау");
+  await page.getByRole("img", { name: "Карточканың QR-коды" }).waitFor();
+  await shot(page, "12-result-chart-two-lessons");
+  const parent = await (await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+  await parent.goto(link);
+  await parent.getByRole("heading", { level: 1 }).waitFor();
+  await shot(parent, "11-parent-card-phone");
+  // Keyboard only: Tab to controls, Space on an answer, Enter on "next", Enter on a group card.
+  const kb = await (await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 } })).newPage();
+  await kb.goto(url);
+  const tabTo = async (pred, max = 60) => {
+    for (let i = 0; i < max; i++) {
+      await kb.keyboard.press("Tab");
+      if (await kb.evaluate(pred)) return true;
+    }
+    return false;
+  };
+  const keyboard = [];
+  const step = (what, ok) => { keyboard.push({ what, ok: Boolean(ok) }); };
+  step("Tab → тема", await tabTo(() => document.activeElement?.id === "topic" || document.activeElement?.tagName === "TEXTAREA"));
+  await kb.keyboard.type("Шарларды 7-ге дейін санау");
+  step("Tab → «Бейімдеу», Enter", await tabTo(() => document.activeElement?.textContent?.trim() === "Бейімдеу"));
+  await kb.keyboard.press("Enter");
+  await kb.getByRole("button", { name: "Оқушы режимін ашу" }).waitFor();
+  step("Tab → «Оқушы режимін ашу», Space", await tabTo(() => document.activeElement?.textContent?.includes("Оқушы режимін ашу")));
+  await kb.keyboard.press("Space");
+  await kb.getByText("1 / 4").waitFor();
+  step("Tab → вариант ответа, Space", await tabTo(() => document.activeElement?.closest(".answers") !== null));
+  await kb.keyboard.press("Space");
+  step("обратная связь появилась", await kb.locator(".feedback").count());
+  step("Tab → «Келесі», Enter", await tabTo(() => document.activeElement?.textContent?.trim() === "Келесі"));
+  await kb.keyboard.press("Enter");
+  step("перешли к 2 / 4", await kb.getByText("2 / 4").count());
+  report.push({ screen: "keyboard", keyboard });
+  writeFileSync(process.env.QADAM_A11Y_JSON || "review/evidence/a11y.json", JSON.stringify(report, null, 2) + "\n");
+  const screens = report.filter((r) => r.screen !== "keyboard");
+  const mark = (ok) => (ok ? "[x]" : "[ ]");
+  const sum = (f) => screens.reduce((n, r) => n + f(r), 0);
+  const contrastBad = screens.flatMap((r) => r.contrast.map((c) => `${r.screen}: ${c}`));
+  const smallBad = screens.flatMap((r) => r.small.map((c) => `${r.screen}: ${c}`));
+  const focusBad = screens.flatMap((r) => r.focus.missing.map((c) => `${r.screen}: ${c}`));
+  const reach = screens.filter((r) => r.focus.focused !== r.controls - r.disabled).map((r) => `${r.screen}: ${r.focus.focused} из ${r.controls - r.disabled}`);
+  const native = screens.flatMap((r) => [...r.nonNative, ...r.clickDivs].map((c) => `${r.screen}: ${c}`));
+  const lines = [
+    "Қадам AI 1.2 — доступность (dist/index.html, Chromium без сети, автоматическая проверка review/screens.mjs)",
+    `Экранов: ${screens.length}; скриншоты: review/evidence/screens/*.png; сырые данные: review/evidence/a11y.json`,
+    "",
+    `${mark(!contrastBad.length)} Контраст текста WCAG AA (4.5:1, крупный 3:1): проверено ${sum((r) => r.textChecked)} текстовых элементов, нарушений ${contrastBad.length}`,
+    ...contrastBad.map((x) => "    " + x),
+    `${mark(!smallBad.length)} Кнопки, ссылки и поля не меньше 48×48 px: проверено ${sum((r) => r.controls)} элементов, меньше нормы ${smallBad.length}`,
+    ...smallBad.map((x) => "    " + x),
+    `${mark(!focusBad.length)} Видимый фокус (:focus-visible, обводка ≥2px) у каждого элемента при Tab: ${sum((r) => r.focus.focused)} переходов, без обводки ${focusBad.length}`,
+    ...focusBad.map((x) => "    " + x),
+    `${mark(!reach.length)} Все активные элементы достижимы с клавиатуры (Tab), неактивные (disabled) пропускаются`,
+    ...reach.map((x) => "    " + x),
+    `${mark(!native.length)} Только родные button/a/input/select/textarea — Enter и пробел работают без своих обработчиков`,
+    ...native.map((x) => "    " + x),
+    "    Сценарий только с клавиатуры:",
+    ...report.find((r) => r.screen === "keyboard").keyboard.map((k) => `    ${mark(k.ok)} ${k.what}`),
+    "",
+    "Вручную (не автоматизировано): озвучка экранным диктором не проверялась; [ЗАПОЛНИТЬ КОМАНДЕ: проверка с NVDA/TalkBack, если будет время].",
+  ];
+  writeFileSync("review/evidence/a11y.txt", lines.join("\n") + "\n");
+  if ([contrastBad, smallBad, focusBad, reach, native].some((x) => x.length) || report.at(-1).keyboard.some((k) => !k.ok)) process.exitCode = 1;
+} finally {
+  await browser.close();
+}

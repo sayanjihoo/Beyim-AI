@@ -1,0 +1,38 @@
+
+> qadam-ai@1.2.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+   - Experiments (use with caution):
+     · cpus: 1
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.2s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/8) ...
+   Generating static pages (2/8) 
+   Generating static pages (4/8) 
+   Generating static pages (6/8) 
+ ✓ Generating static pages (8/8)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                     165 kB         268 kB
+├ ○ /_not-found                            999 B         103 kB
+├ ƒ /api/complete                          137 B         103 kB
+├ ƒ /api/lesson                            137 B         103 kB
+├ ƒ /api/session                           137 B         103 kB
+├ ƒ /api/speech                            137 B         103 kB
+├ ƒ /api/task                              137 B         103 kB
+└ ƒ /home/[token]                         3.8 kB         106 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/255-d1a5c4d6b601e986.js       46.3 kB
+  ├ chunks/4bd1b696-409494caf8c83275.js  54.2 kB
+  └ other shared chunks (total)          1.98 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

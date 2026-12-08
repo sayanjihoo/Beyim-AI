@@ -1,0 +1,10 @@
+READ kk: әке, шеше, бала
+READ kk: апа, ата (not әпке); teacher note shows what was recognised
+Teacher edit: rejected 8-word sentence, saved valid text, child sees it
+ADD: 2+3; four tasks, marks saved, parent link opened in a clean context
+ADD from words: 3 алма қосу 4 алма → 3+4
+CLASSIFY: fruit/vegetable; wild/domestic without unrelated groups
+COUNT: ten apples; seven balloons in a 5+2 frame
+Unknown topic: four suggestions and a successful retry
+No page errors.
+Mode: standalone HTML, network disabled

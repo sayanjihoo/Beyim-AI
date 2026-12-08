@@ -1,0 +1,1087 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  BookOpen,
+  NotebookPen,
+  UserRound,
+  Layers3,
+  Printer,
+  Volume2,
+  Sprout,
+  MousePointer2,
+  Shapes,
+  Home,
+  Check,
+  Leaf,
+  ScanLine,
+  CircleDot,
+  Landmark,
+  PencilLine,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  LabelList,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
+import QRCode from "qrcode";
+import { Button } from "./ui/button";
+import {
+  parentCardFor,
+  cardExtras,
+  effectiveSkill,
+  suggestions,
+} from "../lib/lesson/offline";
+import { Child } from "./Child";
+import { Parent } from "./Parent";
+import { workspace, api, start, finish, editTask, EditRejected } from "../lib/client";
+import { TaskEditor } from "./TaskEditor";
+import { adapt } from "../lib/adaptation/engine";
+import { profiles } from "../lib/fixtures";
+import {
+  skillNames,
+  marksNames,
+  formatNames,
+  template,
+  type Lang,
+} from "../lib/lesson/material";
+import type { Profile, Mark, Skill } from "../lib/adaptation/types";
+import type {
+  LessonView,
+  Result,
+  Workspace,
+  Card,
+  Check as TaskCheck,
+} from "../lib/lesson/session";
+type Stage = "create" | "prepare" | "child" | "rate" | "result";
+const skills = Object.keys(skillNames) as Skill[];
+const outcomes = Object.keys(marksNames) as Mark["outcome"][];
+const skillIcons = {
+  COUNT: CircleDot,
+  ADD: Layers3,
+  READ: BookOpen,
+  CLASSIFY: Shapes,
+};
+const readNames = {
+  NONE: ["Оқуды енді бастады", "Начинает читать"],
+  SYLLABLES: ["Буындап оқиды", "Читает по слогам"],
+  WORDS: ["Сөздерді оқиды", "Читает слова"],
+  TEXT: ["Мәтінді оқиды", "Читает текст"],
+};
+const hintNames = {
+  0: ["Батырма арқылы", "По кнопке"],
+  1: ["Сұраса", "По запросу"],
+  2: ["Бірден көрсетіледі", "Показана сразу"],
+};
+const themeNames = {
+  ANIMALS: ["Жануарлар", "Животные"],
+  NATURE: ["Табиғат", "Природа"],
+  SPACE: ["Ғарыш", "Космос"],
+};
+
+// The child's attempts are a hint for the teacher; the mark is the teacher's decision.
+function checkText(c: TaskCheck, lang: Lang) {
+  const kk = lang === "kk";
+  if (c.firstTry === null)
+    return kk ? "Оқушы режимінде жауап тексерілмеді." : "В режиме ученика ответ не проверялся.";
+  const n = c.attempts;
+  if (c.firstTry)
+    return kk ? "Бірінші әрекеттен дұрыс." : "Верно с первой попытки.";
+  return kk
+    ? "Бірінші әрекеттен дұрыс емес · әрекет саны: " + n + ". Белгіні өзіңіз қойыңыз."
+    : "С первой попытки неверно · попыток: " + n + ". Отметку ставите вы.";
+}
+function uid() {
+  return (
+    crypto.randomUUID?.() ??
+    "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+      (
+        Number(c) ^
+        (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))
+      ).toString(16),
+    )
+  );
+}
+export function App({ offline = false }: { offline?: boolean }) {
+  const [lang, L] = useState<Lang>("kk"),
+    [ws, W] = useState<Workspace | null>(null),
+    [needLogin, login] = useState(false),
+    [pass, P] = useState("");
+  const [code, C] = useState("A-07"),
+    [skill, S] = useState<Skill>("COUNT"),
+    [topic, T] = useState(skillNames.COUNT.kk),
+    [mode, M] = useState<"demo" | "ai">("demo");
+  const [calm, calmSet] = useState(true),
+    [stage, G] = useState<Stage>("create"),
+    [lesson, A] = useState<LessonView | null>(null),
+    [result, R] = useState<Result | null>(null);
+  const [marks, B] = useState<(Mark["outcome"] | null)[]>([]),
+    [busy, U] = useState(false),
+    [error, E] = useState(""),
+    [qr, Q] = useState(""),
+    [link, H] = useState("");
+  const [checks, setChecks] = useState<TaskCheck[]>([]),
+    [correcting, setCorrecting] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null),
+    [editProblems, setEditProblems] = useState<string[]>([]);
+  const [card, K] = useState<Card | null>(null),
+    [graphSkill, F] = useState<Skill>("COUNT");
+  const requestId = useRef(""),
+    lock = useRef(false);
+  const p = ws?.profiles.find((p) => p.code === code) ?? profiles[0],
+    k = lang === "kk" ? 0 : 1;
+  const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
+  function showError(e: unknown) {
+    const n = (e as Error).message;
+    if (n === "401") login(true);
+    E(
+      n === "400"
+        ? "topic"
+        : n === "422"
+          ? "input"
+          : n === "409"
+            ? "conflict"
+            : "network",
+    );
+  }
+  async function action(f: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    U(true);
+    E("");
+    try {
+      await f();
+    } catch (e) {
+      showError(e);
+    } finally {
+      lock.current = false;
+      U(false);
+    }
+  }
+  useEffect(() => {
+    function readCard() {
+      const match =
+        /^#home\/(COUNT|ADD|READ|CLASSIFY)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2})(?:\/(kk|ru))?$/.exec(
+          location.hash,
+        );
+      if (offline && match) {
+        const skill = match[1] as Skill;
+        K({
+          ...parentCardFor(skill, match[2], adapt(profiles[0], skill, []).params),
+          ...cardExtras(skill, match[2]),
+        });
+        L(match[3] === "ru" ? "ru" : "kk");
+      } else K(null);
+    }
+    readCard();
+    window.addEventListener("hashchange", readCard);
+    workspace(offline).then(W).catch(showError);
+    return () => window.removeEventListener("hashchange", readCard);
+  }, [offline]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    if (!result) return;
+    let active = true;
+    const base = new URL(location.href);
+    base.hash = "";
+    base.search = "";
+    const address = offline
+      ? base.toString() + result.path + "/" + lang
+      : new URL(result.path + "?lang=" + lang, base.origin).href;
+    H(address);
+    Q("");
+    QRCode.toDataURL(
+      base.protocol === "file:"
+        ? result.card.summary[lang] + " " + result.card.home[lang]
+        : address,
+      { width: 208, margin: 4 },
+    )
+      .then((data) => {
+        if (active) Q(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [result, lang, offline]);
+  function pick(p: Profile) {
+    C(p.code);
+    L(p.language);
+    T(skillNames[skill][p.language]);
+    calmSet(p.calmColors);
+    requestId.current = "";
+  }
+  function choose(s: Skill) {
+    E("");
+    S(s);
+    T(skillNames[s][lang]);
+    requestId.current = "";
+  }
+  function changeLang(l: Lang) {
+    if (topic === skillNames[skill][lang]) T(skillNames[skill][l]);
+    L(l);
+  }
+  function reset() {
+    setChecks([]);
+    setCorrecting(false);
+    setEditing(null);
+    setEditProblems([]);
+    A(null);
+    R(null);
+    B([]);
+    G("create");
+    E("");
+    requestId.current = "";
+  }
+  async function make() {
+    await action(async () => {
+      requestId.current ||= uid();
+      const v = await start(offline, {
+        code,
+        skill,
+        language: lang,
+        topic,
+        mode,
+        requestId: requestId.current,
+      });
+      S(v.skill);
+      A(v);
+      B(v.material.tasks.map(() => null));
+      G("prepare");
+    });
+  }
+  async function save() {
+    if (!lesson || marks.some((m) => !m)) return;
+    await action(async () => {
+      const r = await finish(offline, {
+        id: lesson.id,
+        marks: marks as Mark["outcome"][],
+        ...(checks.length === marks.length ? { checks } : {}),
+      });
+      setCorrecting(false);
+      R(r);
+      F(skill);
+      G("result");
+    });
+  }
+  const msg =
+    error === "input"
+      ? t(
+          "Жеке деректерді өшіріп, оқу тақырыбын енгізіңіз.",
+          "Удалите личные данные и введите учебную тему.",
+        )
+      : error === "conflict" && correcting
+        ? t(
+            "Бұл дағды бойынша келесі сабақ басталып кетті, сондықтан бұл сабақтың белгілерін өзгерту мүмкін емес. Түзетуді келесі сабақтың белгілерінде ескеріңіз.",
+            "Следующий урок по этому навыку уже начат, поэтому отметки этого урока изменить нельзя. Учтите поправку в отметках следующего урока.",
+          )
+        : error === "conflict"
+        ? t("Жаңа сабақ ашыңыз.", "Откройте новое занятие.")
+        : t(
+            "Әрекет орындалмады. Қайталап көріңіз.",
+            "Не удалось выполнить действие. Попробуйте ещё раз.",
+          );
+  if (card) return <Parent card={card} initial={lang} />;
+  const count = lesson?.material.tasks.length ?? 0;
+  return (
+    <div className={calm ? "shell calm" : "shell"} lang={lang}>
+      <header>
+        <div className="bar">
+          <div className="brand">
+            <span className="brandmark">
+              <Sprout size={26} />
+            </span>
+            Қадам <em>AI</em>
+          </div>
+          <div className="barEnd">
+            <div className="langs" aria-label={t("Тіл", "Язык")}>
+              {(["kk", "ru"] as const).map((l) => (
+                <button
+                  aria-label={l === "kk" ? "Қазақша" : "Русский"}
+                  key={l}
+                  aria-pressed={l === lang}
+                  onClick={() => changeLang(l)}
+                >
+                  {l === "kk" ? "ҚАЗ" : "РУС"}
+                </button>
+              ))}
+            </div>
+            {ws && !offline && (
+              <Button
+                variant="plain"
+                onClick={() =>
+                  action(async () => {
+                    const r = await fetch("/api/session", { method: "DELETE" });
+                    if (!r.ok) throw Error();
+                    W(null);
+                    reset();
+                    login(true);
+                  })
+                }
+              >
+                {t("Шығу", "Выйти")}
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+      <main>
+        {needLogin ? (
+          <section className="panel login">
+            <Landmark />
+            <h1>{t("Педагог кабинеті", "Кабинет педагога")}</h1>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void action(async () => {
+                  await api("session", { password: pass });
+                  W(await workspace(false));
+                  login(false);
+                  P("");
+                });
+              }}
+            >
+              <label>
+                {t("Педагог құпиясөзі", "Пароль педагога")}
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={pass}
+                  onChange={(e) => P(e.target.value)}
+                  required
+                />
+              </label>
+              <Button variant="primary" disabled={busy}>
+                {t("Кіру", "Войти")}
+              </Button>
+            </form>
+          </section>
+        ) : !ws ? (
+          <p role="status">{t("Жүктелуде…", "Загрузка…")}</p>
+        ) : stage === "child" && lesson ? (
+          <Child
+            lesson={lesson}
+            lang={lang}
+            offline={offline}
+            quiet={p.quietSound}
+            onBack={() => G("prepare")}
+            onDone={(c) => {
+              setChecks(c);
+              G("rate");
+            }}
+          />
+        ) : (
+          <>
+            <div className="heading">
+              <div className="eyebrow">
+                <span className="dot" />
+                {offline || mode === "demo"
+                  ? t("Демо режимі", "Деморежим")
+                  : t("Педагог кабинеті", "Кабинет педагога")}
+              </div>
+              <h1>
+                {stage === "create"
+                  ? t("Сабақ шеберханасы", "Мастерская урока")
+                  : stage === "prepare"
+                    ? t("Сабақ дайын", "Занятие готово")
+                    : stage === "rate"
+                      ? t("Сабақ қалай өтті?", "Как прошло занятие?")
+                      : t("Сабақ қорытындысы", "Итоги занятия")}
+              </h1>
+              <p>
+                {stage === "create"
+                  ? t(
+                      "Оқушыны таңдап, тапсырмаларды бейімдеңіз.",
+                      "Выберите ученика и адаптируйте задания.",
+                    )
+                  : t("Оқушы", "Ученик") +
+                    " " +
+                    code +
+                    " · " +
+                    skillNames[skill][lang]}
+              </p>
+            </div>
+            {stage === "create" && (
+              <div className="layout">
+                <div className="panel compose">
+                  <div className="sectiontitle">
+                    <span className="icon lavender">
+                      <NotebookPen />
+                    </span>
+                    <h2>{t("Жаңа сабақ", "Новое занятие")}</h2>
+                  </div>
+                  <label htmlFor="student">{t("Оқушы", "Ученик")}</label>
+                  <select
+                    id="student"
+                    value={code}
+                    onChange={(e) =>
+                      pick(ws.profiles.find((p) => p.code === e.target.value)!)
+                    }
+                  >
+                    {ws.profiles.map((p) => (
+                      <option key={p.code}>{p.code}</option>
+                    ))}
+                  </select>
+                  <fieldset>
+                    <legend>{t("Сабақ дағдысы", "Навык занятия")}</legend>
+                    <div className="skills">
+                      {skills.map((s) => {
+                        const Icon = skillIcons[s];
+                        return (
+                          <button
+                            key={s}
+                            aria-pressed={skill === s}
+                            onClick={() => choose(s)}
+                          >
+                            <Icon />
+                            {s === "COUNT"
+                              ? t("Санау", "Счёт")
+                              : s === "ADD"
+                                ? t("Қосу", "Сложение")
+                                : s === "READ"
+                                  ? t("Оқу", "Чтение")
+                                  : t("Топтау", "Группировка")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                  {ws.ai && (
+                    <label>
+                      {t("Материал көзі", "Источник материала")}
+                      <select
+                        value={mode}
+                        onChange={(e) => {
+                          M(e.target.value as typeof mode);
+                          requestId.current = "";
+                        }}
+                      >
+                        <option value="demo">
+                          {t("Сақталған үлгі", "Сохранённый пример")}
+                        </option>
+                        <option value="ai">OpenAI</option>
+                      </select>
+                    </label>
+                  )}
+                  <label htmlFor="topic">
+                    {t("Тақырып және мақсат", "Тема и цель")}
+                  </label>
+                  <textarea
+                    id="topic"
+                    value={topic}
+                    maxLength={1000}
+                    onChange={(e) => {
+                      E("");
+                      T(e.target.value);
+                      requestId.current = "";
+                    }}
+                  />
+                  <p className="small">
+                    {mode === "demo"
+                      ? t(
+                          "Санау: «Алмаларды санау». Оқу: «Ай мен күн. Аспанда жұлдыз бар». Таныс сөздер тапсырмаға кіреді.",
+                          "Счёт: «Считаем яблоки». Чтение: «Луна и звезда. В небе ракета». Знакомые слова попадут в задания.",
+                        )
+                      : t(
+                          "Оқулық мәтінін де енгізуге болады. Жеке деректерді жазбаңыз.",
+                          "Можно вставить фрагмент учебника. Используйте только учебный текст.",
+                        )}
+                  </p>
+                  {error === "topic" && (
+                    <section className="notice" role="alert">
+                      <strong>
+                        {t("Тақырып танылмады", "Тема не распознана")}
+                      </strong>
+                      <p>
+                        {t(
+                          "Тақырыпты өзгертіңіз немесе ұсынылған тақырыпты таңдаңыз.",
+                          "Измените тему или выберите пример из банка.",
+                        )}
+                      </p>
+                      <div className="answers">
+                        {suggestions(effectiveSkill(skill, topic), topic).map(
+                          (x) => (
+                            <Button
+                              key={x.kk}
+                              onClick={() => {
+                                S(effectiveSkill(skill, topic));
+                                T(x[lang]);
+                                requestId.current = "";
+                                E("");
+                              }}
+                            >
+                              {x[lang]}
+                            </Button>
+                          ),
+                        )}
+                      </div>
+                      {ws.ai && (
+                        <Button
+                          onClick={() => {
+                            M("ai");
+                            E("");
+                            requestId.current = "";
+                          }}
+                        >
+                          OpenAI
+                        </Button>
+                      )}
+                    </section>
+                  )}
+                  <Button
+                    variant="primary"
+                    disabled={busy || topic.trim().length < 2}
+                    onClick={make}
+                  >
+                    <Layers3 />
+                    {busy
+                      ? t("Дайындалуда…", "Готовим…")
+                      : t("Бейімдеу", "Адаптировать")}
+                  </Button>
+                </div>
+                <aside className="panel profile">
+                  <div className="profileArt" aria-hidden="true">
+                    <div className="artstep a1" />
+                    <div className="artstep a2" />
+                    <div className="artstep a3" />
+                    <div className="sun" />
+                    <Sprout className="artleaf" />
+                  </div>
+                  <div className="profileBody">
+                    <div className="eyebrow">
+                      {t("Оқушы профилі", "Профиль ученика")}
+                    </div>
+                    <h2>
+                      {t("Оқушы", "Ученик")} {code}
+                    </h2>
+                    <dl>
+                      {[
+                        [t("Оқу", "Чтение"), readNames[p.reading][k]],
+                        [
+                          t("Зейін", "Внимание"),
+                          p.attentionMinutes + " " + t("минут", "мин"),
+                        ],
+                        [
+                          t("Жауап", "Ответ"),
+                          formatNames[p.answerFormat][lang],
+                        ],
+                        [
+                          t("Қызығушылығы", "Интерес"),
+                          themeNames[p.interestTheme][k],
+                        ],
+                        [
+                          t("Көрнекі тірек", "Визуальная опора"),
+                          p.visualSupport
+                            ? t("Қажет", "Нужна")
+                            : t("Таңдау бойынша", "По выбору"),
+                        ],
+                        [
+                          t("Дыбыс", "Звук"),
+                          p.quietSound
+                            ? t("Бәсең", "Тихий")
+                            : t("Қалыпты", "Обычный"),
+                        ],
+                      ].map(([a, b]) => (
+                        <div key={a}>
+                          <dt>{a}</dt>
+                          <dd>{b}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <Button aria-pressed={calm} onClick={() => calmSet(!calm)}>
+                      <Leaf />
+                      {t("Тынық түстер", "Спокойные цвета")}
+                      {calm && <Check />}
+                    </Button>
+                  </div>
+                </aside>
+              </div>
+            )}
+            {stage === "prepare" && lesson && (
+              <>
+                <div className="toolbar">
+                  <Button
+                    variant="primary"
+                    disabled={editing !== null}
+                    onClick={() => G("child")}
+                  >
+                    <MousePointer2 />
+                    {t("Оқушы режимін ашу", "Открыть режим ребёнка")}
+                  </Button>
+                  <Button onClick={() => print()}>
+                    <Printer />
+                    {t("Басып шығару", "Распечатать")}
+                  </Button>
+                  <Button variant="plain" onClick={reset}>
+                    {t("Жаңа сабақ", "Новое занятие")}
+                  </Button>
+                </div>
+                {lesson.source === "fallback" && (
+                  <p className="notice">
+                    {t(
+                      "Таңдалған дағды бойынша жергілікті үлгі қолданылды.",
+                      "Использован локальный пример по выбранному навыку.",
+                    )}
+                  </p>
+                )}
+                {lesson.source === "ai" && !!lesson.repairs && (
+                  <p className="notice" role="note">
+                    {t(
+                      "AI жауабы тексерушінің ескертулері бойынша " + lesson.repairs + " рет түзетілді.",
+                      "Ответ AI исправлен по замечаниям проверки: " + lesson.repairs + " раз.",
+                    )}
+                  </p>
+                )}
+                {lesson.notice && (
+                  <p className="notice" role="note">
+                    {lesson.notice[lang]}
+                  </p>
+                )}
+                <div
+                  className="panel lesson-settings"
+                  aria-label={t("Сабақ параметрлері", "Параметры занятия")}
+                >
+                  <h2>
+                    {t("Сабақ қалай бейімделді?", "Как адаптировано занятие")}
+                  </h2>
+                  <dl>
+                    <div>
+                      <dt>{t("Тапсырма саны", "Заданий")}</dt>
+                      <dd>{lesson.material.tasks.length}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {t(
+                          "Бір тапсырмадағы қадам шегі",
+                          "До скольких шагов в задании",
+                        )}
+                      </dt>
+                      <dd>{lesson.params.stepsPerTask}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Жауап беру тәсілі", "Способ ответа")}</dt>
+                      <dd>{formatNames[lesson.params.answerFormat][lang]}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("Көмек", "Подсказка")}</dt>
+                      <dd>{hintNames[lesson.params.hintLevel][k]}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="panel">
+                  <h2>{t("Сабақ реті", "Расписание занятия")}</h2>
+                  <div className="schedule">
+                    {lesson.material.schedule.map((s, i) => (
+                      <span key={i}>
+                        {
+                          [
+                            <ScanLine key="s" />,
+                            <NotebookPen key="n" />,
+                            <Check key="c" />,
+                          ][i % 3]
+                        }
+                        {s[lang]}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="taskgrid">
+                  {lesson.material.tasks.map((s, i) => (
+                    <article className="panel task" key={i}>
+                      <div className="eyebrow">
+                        {t("Тапсырма", "Задание")} {i + 1}
+                        {lesson.edited?.includes(i) &&
+                          " · " + t("педагог өзгертті", "изменено педагогом")}
+                      </div>
+                      {editing === i ? (
+                        <TaskEditor
+                          task={s}
+                          index={i}
+                          lang={lang}
+                          busy={busy}
+                          problems={editProblems}
+                          onCancel={() => {
+                            setEditing(null);
+                            setEditProblems([]);
+                          }}
+                          onSave={(task) =>
+                            void action(async () => {
+                              try {
+                                const v = await editTask(offline, {
+                                  id: lesson.id,
+                                  index: i,
+                                  task,
+                                });
+                                A(v);
+                                setEditing(null);
+                                setEditProblems([]);
+                              } catch (e) {
+                                if (e instanceof EditRejected)
+                                  setEditProblems(
+                                    e.problems.length ? e.problems : ["?"],
+                                  );
+                                else throw e;
+                              }
+                            })
+                          }
+                        />
+                      ) : (
+                        <>
+                          <div className="taskvis">{s.visual[lang]}</div>
+                          <h3>{s.steps.map((v) => v[lang]).join(" ")}</h3>
+                          <p>
+                            {s.options.map((v) => v[lang]).join(" · ") ||
+                              formatNames[s.format][lang]}
+                          </p>
+                          <Button
+                            variant="plain"
+                            disabled={editing !== null}
+                            onClick={() => {
+                              setEditProblems([]);
+                              setEditing(i);
+                            }}
+                          >
+                            <PencilLine />
+                            {t("Өңдеу", "Изменить")}
+                          </Button>
+                        </>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+            {stage === "rate" && lesson && (
+              <div className="panel">
+                <p>
+                  {t(
+                    "Әр тапсырмаға бір белгі қойыңыз.",
+                    "Поставьте одну отметку для каждого задания.",
+                  )}
+                </p>
+                {lesson.material.tasks.map((task, i) => (
+                  <fieldset key={i}>
+                    <legend>
+                      {i + 1}. {task.steps[0][lang]} {task.visual[lang]}
+                    </legend>
+                    {checks[i] && (
+                      <p className="small autocheck">
+                        {checkText(checks[i], lang)}
+                      </p>
+                    )}
+                    <div className="answers">
+                      {outcomes.map((o) => (
+                        <Button
+                          key={o}
+                          aria-pressed={marks[i] === o}
+                          onClick={() =>
+                            B(marks.map((v, j) => (j === i ? o : v)))
+                          }
+                        >
+                          {marksNames[o][lang]}
+                        </Button>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
+                <Button
+                  variant="primary"
+                  disabled={busy || marks.filter(Boolean).length !== count}
+                  onClick={save}
+                >
+                  {correcting
+                    ? t("Түзетуді сақтау", "Сохранить исправление")
+                    : t("Нәтижені сақтау", "Сохранить результат")}
+                </Button>
+              </div>
+            )}
+            {stage === "result" && result && (
+              <>
+                <div className="layout">
+                  <div>
+                    <div className="panel">
+                      <h2>{t("Келесі сабақ", "Следующее занятие")}</h2>
+                      {(() => {
+                        // One row per changed parameter: first "before", last "after".
+                        const order = [
+                          "stepsPerTask",
+                          "hintLevel",
+                          "answerFormat",
+                          "tasksPerLesson",
+                        ] as const;
+                        const label = {
+                          stepsPerTask: t("Қадам саны", "Шагов в задании"),
+                          hintLevel: t("Көмек", "Подсказка"),
+                          answerFormat: t("Жауап беру тәсілі", "Способ ответа"),
+                          tasksPerLesson: t("Тапсырма саны", "Заданий"),
+                        };
+                        const show = (f: (typeof order)[number], v: number | string) =>
+                          f === "answerFormat"
+                            ? formatNames[v as keyof typeof formatNames][lang]
+                            : f === "hintLevel"
+                              ? hintNames[v as 0 | 1 | 2][k]
+                              : String(v);
+                        const span = new Map<string, { before: number | string; after: number | string }>();
+                        for (const d of result.decisions)
+                          for (const c of d.changes) {
+                            const prev = span.get(c.field);
+                            span.set(c.field, { before: prev ? prev.before : c.before, after: c.after });
+                          }
+                        const rows = order.filter((f) => {
+                          const s = span.get(f);
+                          return s && s.before !== s.after;
+                        });
+                        return rows.length ? (
+                          <ul
+                            className="diff"
+                            aria-label={t("Өзгерістер", "Изменения")}
+                          >
+                            {rows.map((f) => {
+                              const s = span.get(f)!;
+                              return (
+                                <li key={f}>
+                                  <span className="diff-k">{label[f]}</span>
+                                  <span className="diff-v">
+                                    <span className="chip was">{show(f, s.before)}</span>
+                                    <span className="diff-arrow" aria-label={t("енді", "теперь")}>
+                                      →
+                                    </span>
+                                    <span className="chip now">{show(f, s.after)}</span>
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null;
+                      })()}
+                      {result.decisions.length ? (
+                        <div className="why">
+                          <h3>{t("Неге?", "Почему?")}</h3>
+                          {result.decisions.map((d, i) => (
+                            <p className="notice" key={i}>
+                              {d.explanation[lang]}
+                            </p>
+                          ))}
+                        </div>
+                      ) : (
+                        <p>
+                          {t(
+                            "Параметрлер сақталды. Өзгертуге жеткілікті қатарлас белгі жоқ немесе шекке жетті.",
+                            "Параметры сохранены. Серия отметок ещё не набрана или достигнут предел.",
+                          )}
+                        </p>
+                      )}
+                      {(() => {
+                        // Changed parameters are shown above as "before → after"; here only the rest.
+                        const net = new Map<string, number | string>();
+                        const first = new Map<string, number | string>();
+                        for (const d of result.decisions)
+                          for (const c of d.changes) {
+                            if (!first.has(c.field)) first.set(c.field, c.before);
+                            net.set(c.field, c.after);
+                          }
+                        const changed = (f: string) => first.has(f) && first.get(f) !== net.get(f);
+                        const items = [
+                          ["tasksPerLesson", t("Тапсырма саны", "Заданий"), String(result.params.tasksPerLesson)],
+                          ["stepsPerTask", t("Қадам саны", "Шагов в задании"), String(result.params.stepsPerTask)],
+                          ["answerFormat", t("Жауап беру тәсілі", "Способ ответа"), formatNames[result.params.answerFormat][lang]],
+                          ["hintLevel", t("Көмек", "Подсказка"), hintNames[result.params.hintLevel][k]],
+                        ].filter(([f]) => !changed(f));
+                        return items.length ? (
+                          <>
+                            {items.length < 4 && (
+                              <p className="small">{t("Өзгеріссіз:", "Без изменений:")}</p>
+                            )}
+                            <dl className="next-params">
+                              {items.map(([f, dt, dd]) => (
+                                <div key={f}>
+                                  <dt>{dt}</dt>
+                                  <dd>{dd}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </>
+                        ) : null;
+                      })()}
+                      <div className="toolbar">
+                        <Button variant="primary" onClick={reset}>
+                          {t(
+                            "Келесі сабақты дайындау",
+                            "Подготовить следующий урок",
+                          )}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setCorrecting(true);
+                            E("");
+                            G("rate");
+                          }}
+                        >
+                          {t("Белгілерді түзету", "Исправить отметки")}
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="panel">
+                      <h2>{t("Дағды динамикасы", "Динамика навыка")}</h2>
+                      <label>
+                        {t("Дағды", "Навык")}
+                        <select
+                          value={graphSkill}
+                          onChange={(e) => F(e.target.value as Skill)}
+                        >
+                          {skills.map((s) => (
+                            <option key={s} value={s}>
+                              {skillNames[s][lang]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <p>
+                        {t(
+                          "Өздігінен орындалған тапсырмалар",
+                          "Самостоятельно выполненные задания",
+                        )}
+                      </p>
+                      {result.points.some((p) => p.skill === graphSkill) ? (
+                        <>
+                          <div className="chart">
+                            <ResponsiveContainer width="100%" height={180}>
+                              <BarChart
+                                data={result.points
+                                  .filter((p) => p.skill === graphSkill)
+                                  .map((p) => ({
+                                    ...p,
+                                    label: t("Сабақ ", "Урок ") + p.sequence,
+                                    pct: Math.round((100 * p.alone) / p.total),
+                                  }))}
+                                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                                barCategoryGap="30%"
+                              >
+                                <CartesianGrid
+                                  strokeDasharray="3 3"
+                                  vertical={false}
+                                />
+                                <XAxis
+                                  dataKey="label"
+                                  type="category"
+                                  interval={0}
+                                  padding={{ left: 0, right: 0 }}
+                                />
+                                <YAxis domain={[0, 100]} unit="%" width={48} />
+                                <Tooltip />
+                                <Bar
+                                  name={t("Өздігінен, %", "Самостоятельно, %")}
+                                  dataKey="pct"
+                                  fill="#397460"
+                                  radius={[5, 5, 0, 0]}
+                                  maxBarSize={56}
+                                  minPointSize={4}
+                                  isAnimationActive={false}
+                                >
+                                  <LabelList
+                                    dataKey="pct"
+                                    position="top"
+                                    formatter={(v: unknown) => `${v}%`}
+                                    fill="#294a36"
+                                    fontWeight={700}
+                                  />
+                                </Bar>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <ul>
+                            {result.points
+                              .filter((p) => p.skill === graphSkill)
+                              .map((p) => (
+                                <li key={p.sequence}>
+                                  {t("Сабақ", "Занятие")} {p.sequence} ·{" "}
+                                  {p.alone} / {p.total}
+                                </li>
+                              ))}
+                          </ul>
+                        </>
+                      ) : (
+                        <p>
+                          {t(
+                            "Бұл дағды бойынша сабақ әлі жоқ.",
+                            "По этому навыку занятий пока нет.",
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <aside className="panel parentCard">
+                    <span className="icon lavender">
+                      <Home />
+                    </span>
+                    <h2>{t("Ата-анаға", "Родителю")}</h2>
+                    <p>{result.card.summary[lang]}</p>
+                    <h3>{t("Үйге тапсырма", "Дома")}</h3>
+                    <p>
+                      {result.card.icon && (
+                        <span className="card-icon-inline" aria-hidden="true">
+                          {result.card.icon}{" "}
+                        </span>
+                      )}
+                      {result.card.home[lang]}
+                    </p>
+                    {result.card.ifHard && (
+                      <p className="if-hard">{result.card.ifHard[lang]}</p>
+                    )}
+                    {link.startsWith("file:") && (
+                      <p className="small">
+                        {t(
+                          "QR-кодта жаттығудың мәтіні бар.",
+                          "В QR-коде текст упражнения для телефона.",
+                        )}
+                      </p>
+                    )}
+                    {qr && (
+                      <img
+                        src={qr}
+                        alt={t("Карточканың QR-коды", "QR-код карточки")}
+                        width={172}
+                        height={172}
+                      />
+                    )}
+                    {link && (
+                      <a
+                        className="btn secondary"
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t("Карточканы ашу", "Открыть карточку")}
+                      </a>
+                    )}
+                    {link && !link.startsWith("file:") && (
+                      <label>
+                        {t("Карточка сілтемесі", "Ссылка на карточку")}
+                        <input
+                          readOnly
+                          value={link}
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </label>
+                    )}
+                  </aside>
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {error && error !== "topic" && (
+          <p role="alert" className="notice">
+            {msg}
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}

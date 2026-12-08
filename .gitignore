@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.db
+*.db-*
+.next/
+coverage/
+*.tsbuildinfo
+deliverables/
+site/

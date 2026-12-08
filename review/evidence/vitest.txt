@@ -1,0 +1,27 @@
+
+ RUN  v3.2.6 /home/claude/qadam
+
+ ✓ tests/topics.test.ts (70 tests) 3039ms
+   ✓ preserves generated and shared home cards for all eight categories  2727ms
+ ✓ tests/accuracy.test.ts (172 tests) 1478ms
+   ✓ stage 1-FIX rules > shows a word at most twice per lesson for every profile  1170ms
+ ✓ tests/server.test.ts (4 tests) 2170ms
+stdout | tests/ai.test.ts > AI evaluation script > writes 'не запускался' and no numbers without a key
+AI eval не запускался (нет OPENAI_API_KEY) → /tmp/qadam-eval-2x0VVg/ai-eval.json
+
+ ✓ tests/ai.test.ts (8 tests) 108ms
+ ✓ tests/material.test.ts (20 tests) 122ms
+ ✓ tests/engine.test.ts (21 tests) 13ms
+ ✓ tests/adaptation.test.ts (22 tests) 22ms
+ ✓ tests/sqlite-init.test.ts (1 test) 6ms
+ ✓ tests/flow.test.tsx (12 tests) 2606ms
+   ✓ complete bilingual demo and open the parent view for 'A-07'  633ms
+   ✓ complete bilingual demo and open the parent view for 'B-12'  326ms
+   ✓ complete bilingual demo and open the parent view for 'C-03'  342ms
+   ✓ gives soft feedback, keeps only the service result and lets the teacher correct marks  377ms
+
+ Test Files  9 passed (9)
+      Tests  330 passed (330)
+   Start at  23:57:10
+   Duration  13.68s (transform 673ms, setup 0ms, collect 1.63s, tests 9.57s, environment 423ms, prepare 749ms)
+
