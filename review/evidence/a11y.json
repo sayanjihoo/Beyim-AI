@@ -136,31 +136,31 @@
   },
   {
     "screen": "10-result-next-lesson",
-    "textChecked": 33,
+    "textChecked": 36,
     "contrast": [],
-    "controls": 7,
+    "controls": 6,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "10-result-next-lesson",
-      "focused": 7,
+      "focused": 6,
       "missing": []
     }
   },
   {
     "screen": "12-result-chart-two-lessons",
-    "textChecked": 33,
+    "textChecked": 37,
     "contrast": [],
-    "controls": 7,
+    "controls": 6,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "12-result-chart-two-lessons",
-      "focused": 7,
+      "focused": 6,
       "missing": []
     }
   },

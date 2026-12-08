@@ -586,3 +586,22 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .autocheck{color:#40584d;margin:.2rem 0 .5rem}
 .card-icon{font-size:3rem;line-height:1.2}
 .if-hard{border-left:4px solid #b5b0d0;padding:.4rem .8rem;background:#f5f3fa;color:#3f2f63;border-radius:6px}
+
+/* 1.3 · «Келесі сабақ»: изменения крупно, «было → стало» */
+.diff{list-style:none;margin:1rem 0 1.1rem;padding:0;display:grid;gap:.6rem}
+.diff li{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.85rem 1rem;border-radius:14px;background:#f3f7f2;border:1px solid #d6e3d8}
+.diff-k{font-weight:650;color:#294a36}
+.diff-v{display:inline-flex;align-items:center;gap:.6rem;font-size:1.15rem}
+.diff .chip{display:inline-block;min-width:2.6rem;text-align:center;padding:.3rem .75rem;border-radius:999px;font-weight:700;line-height:1.3}
+.diff .chip.was{background:#fff;color:#4f6158;border:1px solid #c5d2c8;text-decoration:line-through;text-decoration-color:#8a9a90;text-decoration-thickness:2px}
+.diff .chip.now{background:var(--green,#315f50);color:#fff}
+.diff-arrow{font-weight:700;color:#4f6158}
+.why h3{font-size:1rem;margin:0 0 .5rem;color:#294a36}
+.why .notice{margin:.4rem 0}
+@media (prefers-reduced-motion:no-preference){
+  .diff li{animation:diff-in .45s ease-out both}
+  .diff li:nth-child(2){animation-delay:.08s}
+  .diff li:nth-child(3){animation-delay:.16s}
+  .diff li:nth-child(4){animation-delay:.24s}
+  @keyframes diff-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}

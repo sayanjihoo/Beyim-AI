@@ -21,6 +21,7 @@ import {
 import {
   ResponsiveContainer,
   BarChart,
+  LabelList,
   Bar,
   XAxis,
   YAxis,
@@ -806,12 +807,68 @@ export function App({ offline = false }: { offline?: boolean }) {
                   <div>
                     <div className="panel">
                       <h2>{t("Келесі сабақ", "Следующее занятие")}</h2>
+                      {(() => {
+                        // One row per changed parameter: first "before", last "after".
+                        const order = [
+                          "stepsPerTask",
+                          "hintLevel",
+                          "answerFormat",
+                          "tasksPerLesson",
+                        ] as const;
+                        const label = {
+                          stepsPerTask: t("Қадам саны", "Шагов в задании"),
+                          hintLevel: t("Көмек", "Подсказка"),
+                          answerFormat: t("Жауап беру тәсілі", "Способ ответа"),
+                          tasksPerLesson: t("Тапсырма саны", "Заданий"),
+                        };
+                        const show = (f: (typeof order)[number], v: number | string) =>
+                          f === "answerFormat"
+                            ? formatNames[v as keyof typeof formatNames][lang]
+                            : f === "hintLevel"
+                              ? hintNames[v as 0 | 1 | 2][k]
+                              : String(v);
+                        const span = new Map<string, { before: number | string; after: number | string }>();
+                        for (const d of result.decisions)
+                          for (const c of d.changes) {
+                            const prev = span.get(c.field);
+                            span.set(c.field, { before: prev ? prev.before : c.before, after: c.after });
+                          }
+                        const rows = order.filter((f) => {
+                          const s = span.get(f);
+                          return s && s.before !== s.after;
+                        });
+                        return rows.length ? (
+                          <ul
+                            className="diff"
+                            aria-label={t("Өзгерістер", "Изменения")}
+                          >
+                            {rows.map((f) => {
+                              const s = span.get(f)!;
+                              return (
+                                <li key={f}>
+                                  <span className="diff-k">{label[f]}</span>
+                                  <span className="diff-v">
+                                    <span className="chip was">{show(f, s.before)}</span>
+                                    <span className="diff-arrow" aria-label={t("енді", "теперь")}>
+                                      →
+                                    </span>
+                                    <span className="chip now">{show(f, s.after)}</span>
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null;
+                      })()}
                       {result.decisions.length ? (
-                        result.decisions.map((d, i) => (
-                          <p className="notice" key={i}>
-                            {d.explanation[lang]}
-                          </p>
-                        ))
+                        <div className="why">
+                          <h3>{t("Неге?", "Почему?")}</h3>
+                          {result.decisions.map((d, i) => (
+                            <p className="notice" key={i}>
+                              {d.explanation[lang]}
+                            </p>
+                          ))}
+                        </div>
                       ) : (
                         <p>
                           {t(
@@ -820,24 +877,38 @@ export function App({ offline = false }: { offline?: boolean }) {
                           )}
                         </p>
                       )}
-                      <dl className="next-params">
-                        <div>
-                          <dt>{t("Тапсырма саны", "Заданий")}</dt>
-                          <dd>{result.params.tasksPerLesson}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("Қадам саны", "Шагов в задании")}</dt>
-                          <dd>{result.params.stepsPerTask}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("Жауап беру тәсілі", "Способ ответа")}</dt>
-                          <dd>{formatNames[result.params.answerFormat][lang]}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("Көмек", "Подсказка")}</dt>
-                          <dd>{hintNames[result.params.hintLevel][k]}</dd>
-                        </div>
-                      </dl>
+                      {(() => {
+                        // Changed parameters are shown above as "before → after"; here only the rest.
+                        const net = new Map<string, number | string>();
+                        const first = new Map<string, number | string>();
+                        for (const d of result.decisions)
+                          for (const c of d.changes) {
+                            if (!first.has(c.field)) first.set(c.field, c.before);
+                            net.set(c.field, c.after);
+                          }
+                        const changed = (f: string) => first.has(f) && first.get(f) !== net.get(f);
+                        const items = [
+                          ["tasksPerLesson", t("Тапсырма саны", "Заданий"), String(result.params.tasksPerLesson)],
+                          ["stepsPerTask", t("Қадам саны", "Шагов в задании"), String(result.params.stepsPerTask)],
+                          ["answerFormat", t("Жауап беру тәсілі", "Способ ответа"), formatNames[result.params.answerFormat][lang]],
+                          ["hintLevel", t("Көмек", "Подсказка"), hintNames[result.params.hintLevel][k]],
+                        ].filter(([f]) => !changed(f));
+                        return items.length ? (
+                          <>
+                            {items.length < 4 && (
+                              <p className="small">{t("Өзгеріссіз:", "Без изменений:")}</p>
+                            )}
+                            <dl className="next-params">
+                              {items.map(([f, dt, dd]) => (
+                                <div key={f}>
+                                  <dt>{dt}</dt>
+                                  <dd>{dd}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </>
+                        ) : null;
+                      })()}
                       <div className="toolbar">
                         <Button variant="primary" onClick={reset}>
                           {t(
@@ -910,8 +981,17 @@ export function App({ offline = false }: { offline?: boolean }) {
                                   fill="#397460"
                                   radius={[5, 5, 0, 0]}
                                   maxBarSize={56}
+                                  minPointSize={4}
                                   isAnimationActive={false}
-                                />
+                                >
+                                  <LabelList
+                                    dataKey="pct"
+                                    position="top"
+                                    formatter={(v: unknown) => `${v}%`}
+                                    fill="#294a36"
+                                    fontWeight={700}
+                                  />
+                                </Bar>
                               </BarChart>
                             </ResponsiveContainer>
                           </div>
@@ -980,14 +1060,16 @@ export function App({ offline = false }: { offline?: boolean }) {
                         {t("Карточканы ашу", "Открыть карточку")}
                       </a>
                     )}
-                    <label>
-                      {t("Карточка сілтемесі", "Ссылка на карточку")}
-                      <input
-                        readOnly
-                        value={link}
-                        onFocus={(e) => e.target.select()}
-                      />
-                    </label>
+                    {link && !link.startsWith("file:") && (
+                      <label>
+                        {t("Карточка сілтемесі", "Ссылка на карточку")}
+                        <input
+                          readOnly
+                          value={link}
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </label>
+                    )}
                   </aside>
                 </div>
               </>
