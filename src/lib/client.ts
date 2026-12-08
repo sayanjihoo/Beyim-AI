@@ -55,7 +55,7 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
   if (state.lessons[v.requestId]) return state.lessons[v.requestId];
   const p = profiles.find((s) => s.code === v.code)!;
   const { params } = adapt(p, v.skill, state.history);
-  const { material, source, variant } = localMaterial(v, params);
+  const { material, source, variant, notice } = localMaterial(v, params);
   if (!material.tasks.length) throw Error("400");
   const sequence =
     1 +
@@ -74,6 +74,7 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
     source,
     variant,
     sequence,
+    ...(notice ? { notice } : {}),
   };
   state.lessons[lesson.id] = lesson;
   localStorage.setItem(KEY, JSON.stringify(state));

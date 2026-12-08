@@ -1,6 +1,11 @@
-// Within each category keep entry order stable: the category and row identify shared demo cards.
+// Offline vocabulary bank for grade-1 topics.
+// Within each category keep entry order stable and append new rows at the end:
+// the category and row index identify shared demo cards (item-<category>-<row>).
+//
+// categories: key → [kk label, ru label, "alias|alias"] — aliases name the whole group.
+// A multi-word alias ("ауа рай") is matched as a phrase.
 export const categories = {
-  family: ["отбасы", "семья", "отбас|семья|семьи|семью|семьёй|семейн"],
+  family: ["отбасы", "семья", "отбас|семья|семьи|семью|семьёй|семейн|туыс|родствен"],
   fruit: ["жеміс", "фрукты", "жеміс|фрукт"],
   vegetable: ["көкөніс", "овощи", "көкөніс|овощ"],
   animal: ["жануар", "животные", "жануар|аң|животн|звер"],
@@ -8,17 +13,50 @@ export const categories = {
   clothing: ["киім", "одежда", "киім|одежд"],
   school: ["мектеп", "школа", "мектеп|школ|школьн"],
   transport: ["көлік", "транспорт", "көлік|транспорт"],
+  toy: ["ойыншық", "игрушки", "ойыншық|игрушк|игруш"],
+  home: ["үй", "дом", "үй|дом|жилищ|квартир|пәтер"],
+  job: ["мамандық", "профессии", "мамандық|кәсіп|професси"],
+  season: ["жыл мезгілі", "времена года", "мезгіл|сезон|время год|времена год|месяц"],
+  weather: ["ауа райы", "погода", "ауа рай|погод"],
+  body: ["дене мүшелері", "части тела", "дене мүше|мүше|части тел|тело|тела"],
+  food: ["тағам", "еда", "тағам|тамақ|продукт|еда|еды|пищ|завтрак|обед|ужин|таңғы ас|түскі ас|кешкі ас"],
 } as const;
 export type Category = keyof typeof categories;
+
+// Subgroups refine one category. A modifier names the subgroup only when a head word of
+// the parent category follows within three words.
+export const subgroups = {
+  domestic: {
+    parent: "animal",
+    label: ["үй жануарлары", "домашние животные"],
+    modifiers: ["үй", "домашн"],
+  },
+  wild: {
+    parent: "animal",
+    label: ["жабайы аңдар", "дикие животные"],
+    modifiers: ["жабайы", "дик", "орман", "лесн"],
+  },
+} as const;
+export type Subgroup = keyof typeof subgroups;
+export type Group = Category | Subgroup;
+// Pairs that a teacher contrasts in one grouping task.
+export const siblings: Partial<Record<Group, Group>> = {
+  fruit: "vegetable",
+  vegetable: "fruit",
+  domestic: "wild",
+  wild: "domestic",
+};
+
+// emoji|kk|ru|stems for other forms (comma separated)|subgroup (d = domestic, w = wild)
 const rows: Record<Category, string> = {
-  family: `👨|әке|папа|отец,отца,пап
+  family: `👨|әке|папа|пап
 👩|ана|мама|мам
 👩|шеше|мать|матер
 👦|бала|ребёнок|ребенк,дети,детей
 👴|ата|дедушка|дедушк
 👵|әже|бабушка|бабушк
-👨|аға|старший брат|брат
-👩|әпке|старшая сестра|апа,сестр
+👨|аға|старший брат
+👩|әпке|старшая сестра
 👦|іні|младший брат
 👧|сіңлі|младшая сестра
 👶|сәби|младенец|младенц
@@ -26,7 +64,11 @@ const rows: Record<Category, string> = {
 👦|ұл|сын
 👶|немере|внук
 👫|егіз|близнецы|близнец
-👩|тәте|тётя|тет`,
+👩|тәте|тётя|тет
+👵|апа|апа
+👨|әке|отец|отц
+👦|бауыр|брат
+👧|қарындас|сестрёнка|сестренк`,
   fruit: `🍎|алма|яблоко|яблок
 🍐|алмұрт|груша|груш
 🍌|банан|банан
@@ -59,22 +101,39 @@ const rows: Record<Category, string> = {
 🥬|қызылша|свёкла|свекл
 🥬|шалқан|репа|реп
 🥬|шпинат|шпинат`,
-  animal: `🐈|мысық|кот|мысығ,кошк
-🐕|ит|пёс|собак,пес
-🐇|қоян|заяц|зайц
-🐎|ат|конь|жылқы,коня,лошад
-🐐|ешкі|коза|коз
-🐄|сиыр|корова|коров
-🐑|қой|овца|овц
-🐪|түйе|верблюд
-🦊|түлкі|лиса|лис
-🐻|аю|медведь|медвед
-🐺|қасқыр|волк
-🐘|піл|слон
-🦁|арыстан|лев|льв
-🐅|жолбарыс|тигр
-🦔|кірпі|ёж|еж
-🦒|керік|жираф|керіг`,
+  animal: `🐈|мысық|кот|мысығ|d
+🐕|ит|собака|собак,пес,пёс|d
+🐇|қоян|заяц|зайц|w
+🐎|ат|конь|коня|d
+🐐|ешкі|коза|коз|d
+🐄|сиыр|корова|коров|d
+🐑|қой|овца|овц|d
+🐪|түйе|верблюд||d
+🦊|түлкі|лиса|лис|w
+🐻|аю|медведь|медвед|w
+🐺|қасқыр|волк||w
+🐘|піл|слон||w
+🦁|арыстан|лев|льв|w
+🐅|жолбарыс|тигр||w
+🦔|кірпі|ёж|еж|w
+🦒|керік|жираф|керіг|w
+🐔|тауық|курица|куриц,тауығ|d
+🐓|әтеш|петух||d
+🦆|үйрек|утка|утк,уток|d
+🪿|қаз|гусь|гус|d
+🫏|есек|осёл|осл,есег|d
+🐶|күшік|щенок|щенк,күшіг|d
+🐑|қозы|ягнёнок|ягненк|d
+🐎|жылқы|лошадь|лошад|d
+🐈|мысық|кошка|кошк|d
+🐮|бұзау|телёнок|теленк|d
+🐿️|тиін|белка|белк|w
+🐒|маймыл|обезьяна|обезьян|w
+🦓|зебра|зебра||w
+🦌|бұғы|олень|олен|w
+🐢|тасбақа|черепаха|черепах,тасбағ|w
+🐆|барыс|барс||w
+🐍|жылан|змея|зме||w`,
   color: `🔴|қызыл|красный|красн
 🔵|көк|синий|син
 🟢|жасыл|зелёный|зелен
@@ -123,7 +182,7 @@ const rows: Record<Category, string> = {
 🖌️|қылқалам|кисть|кист
 🔔|қоңырау|звонок|звонк
 🗺️|карта|карта|карт`,
-  transport: `🚗|көлік|автомобиль|машин,автомобил
+  transport: `🚗|көлік|автомобиль|автомобил
 🚌|автобус|автобус
 🚂|пойыз|поезд
 🚲|велосипед|велосипед
@@ -138,11 +197,124 @@ const rows: Record<Category, string> = {
 🛶|қайық|лодка|қайығ,лодк
 🚇|метро|метро
 🚎|троллейбус|троллейбус
-🚚|жүк көлігі|грузовик`,
+🚚|жүк көлігі|грузовик
+🚗|машина|машина|машин`,
+  toy: `⚽|доп|мяч|добы
+🪆|қуыршақ|кукла|қуыршағ,кукл
+🎈|шар|шарик|шарик
+🧱|текше|кубик|кубик
+🧸|қонжық|мишка|мишк,қонжығ
+🚗|ойыншық көлік|машинка|машинк
+🥁|барабан|барабан
+🧩|пазл|пазл
+🪁|батпырауық|воздушный змей|батпырауығ
+🤖|робот|робот
+🔺|пирамида|пирамидка|пирамидк,пирамид
+🦴|асық|асык|асығ
+🪢|секіртпе|скакалка|скакалк
+🪇|сылдырмақ|погремушка|погремушк,сылдырмағ
+🛷|шана|санки|шанағ,санк`,
+  home: `🏠|үй|дом
+🏠|бөлме|комната|комнат
+🪟|терезе|окно|окн,окон
+🚪|есік|дверь|двер,есіг
+🛏️|төсек|кровать|кроват,төсег
+🛋️|диван|диван
+🍽️|үстел|стол
+💡|шам|лампа|ламп
+🪞|айна|зеркало|зеркал
+🍳|ас үй|кухня|кухн
+🛁|ванна|ванна|ванн
+🔑|кілт|ключ
+🏠|шатыр|крыша|крыш
+🪜|баспалдақ|лестница|лестниц,баспалдағ
+🧱|қабырға|стена|стен
+🧊|тоңазытқыш|холодильник`,
+  job: `👩‍🏫|мұғалім|учитель|учител,учительниц
+👨‍⚕️|дәрігер|врач
+👨‍🍳|аспаз|повар
+👨‍✈️|ұшқыш|лётчик|летчик,пилот
+👨‍🚒|өрт сөндіруші|пожарный|пожарн
+👮|полицей|полицейский|полицейск
+👷|құрылысшы|строитель|строител
+👨‍🌾|фермер|фермер
+👩‍🎨|суретші|художник|художниц
+🎤|әнші|певец|певц,певиц
+🛒|сатушы|продавец|продавц
+👩‍🚀|ғарышкер|космонавт
+🚖|жүргізуші|водитель|водител
+💇|шаштараз|парикмахер
+🧵|тігінші|швея|шве
+🔬|ғалым|учёный|учен
+🎣|балықшы|рыбак`,
+  season: `🌱|көктем|весна|весн
+☀️|жаз|лето|летом
+🍂|күз|осень|осен
+❄️|қыс|зима|зим
+❄️|қаңтар|январь|январ
+❄️|ақпан|февраль|феврал
+🌱|наурыз|март
+🌱|сәуір|апрель|апрел
+🌱|мамыр|май|мая,мае
+☀️|маусым|июнь|июн
+☀️|шілде|июль|июл
+☀️|тамыз|август
+🍂|қыркүйек|сентябрь|сентябр
+🍂|қазан|октябрь|октябр
+🍂|қараша|ноябрь|ноябр
+❄️|желтоқсан|декабрь|декабр`,
+  weather: `🌧️|жаңбыр|дождь|дожд
+❄️|қар|снег
+💨|жел|ветер|ветр
+☁️|бұлт|облако|облак
+⚡|найзағай|молния|молни
+⛈️|күн күркіреуі|гром
+🌫️|тұман|туман
+🌈|кемпірқосақ|радуга|радуг,кемпірқосағ
+🥶|аяз|мороз
+🌨️|боран|метель|метел
+🧊|мұз|лёд|лед,льд
+💧|тамшы|капля|капл,капел
+🌧️|нөсер|ливень|ливн
+❄️|қырау|иней|инея,инеем
+🌪️|дауыл|буря|бури,бурю,бурей
+💧|көлшік|лужа|луж`,
+  body: `🙂|бас|голова|голов
+✋|қол|рука|рук
+🦶|аяқ|нога|ног,аяғ
+👁️|көз|глаз
+👂|құлақ|ухо|уш,құлағ
+👃|мұрын|нос
+👄|ауыз|рот|рт
+🦷|тіс|зуб
+💇|шаш|волосы|волос
+☝️|саусақ|палец|пальц,саусағ
+🦵|тізе|колено|колен
+💪|иық|плечо|плеч,иығ
+🧍|арқа|спина|спин
+🤨|қас|бровь|бров
+🙂|маңдай|лоб|лб
+🧣|мойын|шея|шеи,шею`,
+  food: `🍞|нан|хлеб
+🥛|сүт|молоко|молок
+🧀|ірімшік|сыр|ірімшіг
+🥩|ет|мясо|мяс
+🐟|балық|рыба|рыб,балығ
+🥚|жұмыртқа|яйцо|яйц,яиц
+🥣|ботқа|каша|каш
+🍵|шай|чай
+🧃|шырын|сок
+🍯|бал|мёд|мед
+🍲|сорпа|суп
+🍚|күріш|рис
+🍛|палау|плов
+🍩|бауырсақ|баурсак|бауырсағ
+🎂|торт|торт
+🍪|печенье|печенье|печень`,
 };
 export const bank = Object.entries(rows).flatMap(([key, data]) =>
   data.split("\n").map((line, i) => {
-    const [emoji, kk, ru, aliases = ""] = line.split("|");
+    const [emoji, kk, ru, aliases = "", sub = ""] = line.split("|");
     return {
       id: key + "-" + i,
       category: key as Category,
@@ -150,11 +322,29 @@ export const bank = Object.entries(rows).flatMap(([key, data]) =>
       kk,
       ru,
       aliases: aliases.split(",").filter(Boolean),
+      sub: (sub === "d" ? "domestic" : sub === "w" ? "wild" : undefined) as
+        | Subgroup
+        | undefined,
     };
   }),
 );
 export type Concept = (typeof bank)[number];
-const normalize = (s: string) =>
+
+export const isSubgroup = (g: string): g is Subgroup =>
+  Object.hasOwn(subgroups, g);
+export function members(g: Group): Concept[] {
+  return isSubgroup(g)
+    ? bank.filter((c) => c.sub === g)
+    : bank.filter((c) => c.category === g);
+}
+export const inGroup = (c: Concept, g: Group) =>
+  c.category === g || c.sub === g;
+export function groupLabel(g: Group): [string, string] {
+  if (isSubgroup(g)) return [...subgroups[g].label];
+  return [categories[g][0], categories[g][1]];
+}
+
+export const normalize = (s: string) =>
   s.normalize("NFC").toLowerCase().replaceAll("ё", "е");
 const kkEnd =
   /^(?:лар|лер|дар|дер|тар|тер)?(?:ымыз|іміз|мыз|міз|ыңыз|іңіз|сы|сі|ым|ім|ың|ің|сың|сің|м|ң|ы|і)?(?:ның|нің|дың|дің|тың|тің|ны|ні|ды|ді|ты|ті|на|не|ға|ге|қа|ке|да|де|та|те|нан|нен|дан|ден|тан|тен|мен|пен|бен|нда|нде|н)?$/u;
@@ -167,43 +357,150 @@ function matches(word: string, base: string) {
   const suffix = word.slice(root.length);
   return kkEnd.test(suffix) || ruEnd.test(suffix);
 }
-export function recognize(text: string) {
-  const words =
-    normalize(text)
-      .replace(/ана тілі/gu, " ")
-      .match(/[\p{L}]+/gu) ?? [];
-  const items = new Set<Concept>(),
-    groups = new Set<Category>();
+// Common words whose spelling collides with a bank stem ("басқа" = other, not "бас" + dative).
+const stop = new Set([
+  "басқа",
+  "басқалар",
+  "басқасы",
+  "аяқта",
+  "аты",
+  "атын",
+  "атауы",
+  "қасында",
+  "қасына",
+  "қысқа",
+  "қысқаша",
+]);
+export interface Token {
+  raw: string;
+  word: string;
+}
+export function tokens(text: string): Token[] {
+  return (text.normalize("NFC").match(/[\p{L}]+/gu) ?? []).map((raw) => ({
+    raw,
+    word: normalize(raw),
+  }));
+}
+// "word word ... last": every word but the last must be exact, the last may be inflected.
+function phraseAt(words: string[], i: number, phrase: string) {
+  const parts = phrase.split(" ");
+  return parts.every((w, j) =>
+    j === parts.length - 1
+      ? matches(words[i + j] ?? "", w)
+      : words[i + j] === normalize(w),
+  )
+    ? parts.length
+    : 0;
+}
+export interface Recognition {
+  items: Concept[];
+  // Categories met in the text (by item or by name); kept for compatibility.
+  groups: Category[];
+  // Groups the teacher named explicitly, in order of appearance.
+  named: Group[];
+  // Words that matched nothing (original spelling).
+  leftovers: string[];
+}
+export function recognize(text: string): Recognition {
+  const list = tokens(text);
+  const words = list.map((t) => t.word);
+  const skip = new Set<number>();
   for (let i = 0; i < words.length; i++) {
-    const token = words[i];
-    for (const [key, [, , aliases]] of Object.entries(categories)) {
-      if (aliases.split("|").some((a) => matches(token, a)))
-        groups.add(key as Category);
-    }
-    const phrase = (s: string) =>
-      s
-        .split(" ")
-        .every((w, j, ws) =>
-          j === ws.length - 1
-            ? matches(words[i + j] ?? "", w)
-            : words[i + j] === normalize(w),
-        );
-    const found = bank
-      .map((item) => ({
-        item,
-        forms: [item.kk, item.ru, ...item.aliases].filter(phrase),
-      }))
-      .filter((m) => m.forms.length)
-      .sort(
-        (a, b) =>
-          Math.max(...b.forms.map((x) => x.length)) -
-          Math.max(...a.forms.map((x) => x.length)),
-      )[0];
-    if (found) {
-      items.add(found.item);
-      groups.add(found.item.category);
-      i += Math.max(...found.forms.map((f) => f.split(" ").length)) - 1;
+    // The school subject "Ана тілі" is not the word "ана" (mother).
+    if (words[i] === "ана" && words[i + 1]?.startsWith("тіл"))
+      skip.add(i).add(i + 1);
+    // Audience, not content: "балаларға арналған …", "… для детей".
+    if (words[i + 1] === "арналған" || words[i + 1] === "арналган")
+      skip.add(i).add(i + 1);
+    if (words[i] === "для") skip.add(i).add(i + 1);
+    if (stop.has(words[i])) skip.add(i);
+  }
+  const named: Group[] = [];
+  const name = (g: Group) => {
+    if (!named.includes(g)) named.push(g);
+  };
+  const header = new Set<number>();
+  // Subgroup modifiers bound to a head word of the parent category.
+  const heads = new Set<number>();
+  for (let i = 0; i < words.length; i++) {
+    if (skip.has(i)) continue;
+    for (const [key, sub] of Object.entries(subgroups) as [
+      Subgroup,
+      (typeof subgroups)[Subgroup],
+    ][]) {
+      if (!sub.modifiers.some((m) => matches(words[i], m))) continue;
+      const parent = categories[sub.parent][2].split("|");
+      const head = [1, 2, 3]
+        .map((d) => i + d)
+        .find((j) => parent.some((a) => phraseAt(words, j, a)));
+      if (head === undefined) continue;
+      name(key);
+      skip.add(i);
+      heads.add(head);
     }
   }
-  return { items: [...items], groups: [...groups] };
+  const found: { item: Concept; at: number; span: number }[] = [];
+  const leftovers: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    if (skip.has(i)) continue;
+    if (heads.has(i)) {
+      skip.add(i);
+      continue;
+    }
+    let matched = false;
+    for (const [key, [, , aliases]] of Object.entries(categories)) {
+      if (aliases.split("|").some((a) => phraseAt(words, i, a))) {
+        name(key as Category);
+        header.add(i);
+        matched = true;
+      }
+    }
+    const best = bank
+      .map((item) => ({
+        item,
+        size: Math.max(
+          0,
+          ...[item.kk, item.ru, ...item.aliases].map((f) =>
+            phraseAt(words, i, f) ? f.length : 0,
+          ),
+        ),
+        span: Math.max(
+          0,
+          ...[item.kk, item.ru, ...item.aliases].map((f) =>
+            phraseAt(words, i, f),
+          ),
+        ),
+      }))
+      .filter((m) => m.size > 0)
+      .sort((a, b) => b.size - a.size)[0];
+    if (best) {
+      found.push({ item: best.item, at: i, span: best.span });
+      i += best.span - 1;
+      matched = true;
+    }
+    if (!matched) leftovers.push(list[i].raw);
+  }
+  // A group name that is also an item ("үй", "көлік") is a heading when the topic lists
+  // other items of that group.
+  const items: Concept[] = [];
+  for (const f of found) {
+    const others = found.some(
+      (o) => o !== f && o.item.category === f.item.category && !header.has(o.at),
+    );
+    if (header.has(f.at) && f.span === 1 && others) continue;
+    if (!items.includes(f.item)) items.push(f.item);
+  }
+  const groups = [
+    ...new Set<Category>([
+      ...named.map((g) =>
+        isSubgroup(g) ? (subgroups[g].parent as Category) : g,
+      ),
+      ...items.map((c) => c.category),
+    ]),
+  ];
+  // Keep the order of first appearance in the text for items' groups first.
+  const ordered = [
+    ...new Set<Category>([...items.map((c) => c.category), ...groups]),
+  ];
+  return { items, groups: ordered, named, leftovers };
 }

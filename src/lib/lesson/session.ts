@@ -17,6 +17,8 @@ export interface LessonView {
   variant?: string;
   source: "demo" | "fallback" | "ai";
   sequence: number;
+  // Teacher-only note on how the topic was recognised.
+  notice?: Bi;
 }
 export const finishSchema = z
   .object({

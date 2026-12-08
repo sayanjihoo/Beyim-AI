@@ -583,6 +583,11 @@ export function App({ offline = false }: { offline?: boolean }) {
                     )}
                   </p>
                 )}
+                {lesson.notice && (
+                  <p className="notice" role="note">
+                    {lesson.notice[lang]}
+                  </p>
+                )}
                 <div
                   className="panel lesson-settings"
                   aria-label={t("Сабақ параметрлері", "Параметры занятия")}

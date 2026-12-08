@@ -1,4 +1,9 @@
 READ kk: әке, шеше, бала
-ADD: 2+3; completed four tasks, saved marks, opened parent link in clean context
-CLASSIFY: fruits/vegetables; COUNT: ten apples; unknown topic: four suggestions and successful retry
+READ kk: апа, ата (not әпке); teacher note shows what was recognised
+ADD: 2+3; four tasks, marks saved, parent link opened in a clean context
+ADD from words: 3 алма қосу 4 алма → 3+4
+CLASSIFY: fruit/vegetable; wild/domestic without unrelated groups
+COUNT: ten apples; seven balloons in a 5+2 frame
+Unknown topic: four suggestions and a successful retry
+No page errors.
 Mode: standalone HTML, network disabled

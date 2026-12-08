@@ -29,6 +29,7 @@ describe("offline topic acceptance", () => {
       }));
       const shown = JSON.stringify(evidence);
       for (const term of c.evidence) expect(shown).toContain(term);
+      for (const term of c.forbid ?? []) expect(shown).not.toContain(term);
       expect(r.source).toBe(c.evidence.length ? "demo" : "fallback");
       if (c.evidence.length === 0) {
         expect(evidence).toHaveLength(0);

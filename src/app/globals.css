@@ -550,8 +550,13 @@ input {
 }
 .count-board{margin:1.35rem auto;padding:1rem;border-radius:1rem;background:#eff4ef}
 .count-board legend{font-size:1rem;color:#28483c}
-.counters{display:flex;justify-content:center;flex-wrap:wrap;gap:.55rem}
+.counters{display:flex;flex-direction:column;align-items:center;gap:.55rem}
+.counter-row{display:flex;justify-content:center;gap:.55rem}
+.counters.frame .counter-row{display:grid;grid-template-columns:repeat(5,58px)}
+.visual-rows{display:flex;flex-direction:column;align-items:center;gap:.2rem}
 .counters button{position:relative;min-width:58px;min-height:58px;border:2px solid #8da297;border-radius:14px;background:white;font-size:1.45em;line-height:1}
 .counters button[aria-pressed=true]{border-color:#305a45;background:#dce9da}
 .counters strong{position:absolute;bottom:1px;right:4px;font-size:14px;color:#214634}
 .count-board output{display:block;font-size:1rem;margin-top:.65rem}
+
+.lines{white-space:pre-line}

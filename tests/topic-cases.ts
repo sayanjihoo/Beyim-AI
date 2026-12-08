@@ -5,6 +5,8 @@ export interface Case {
   input: Skill;
   wanted: Skill;
   evidence: string[];
+  // Must not appear anywhere in the shown lesson.
+  forbid?: string[];
 }
 export const cases: Case[] = [
   {
@@ -75,7 +77,8 @@ export const cases: Case[] = [
     topic: "Жыл мезгілдері: қыс пен жаз",
     input: "READ",
     wanted: "READ",
-    evidence: [],
+    // 1.2 stage 1-FIX added the seasons group; this topic is now recognised.
+    evidence: ["қыс", "жаз"],
   },
   {
     lang: "ru",
@@ -146,5 +149,45 @@ export const cases: Case[] = [
     input: "READ",
     wanted: "READ",
     evidence: [],
+  },
+  // Five topics on which the jury found confident errors (stage 1-FIX).
+  {
+    lang: "kk",
+    topic: "Апам мен атам ауылда тұрады",
+    input: "READ",
+    wanted: "READ",
+    evidence: ["апа", "ата"],
+    forbid: ["әпке"],
+  },
+  {
+    lang: "kk",
+    topic: "Балаларға арналған ойыншықтар: доп, қуыршақ",
+    input: "READ",
+    wanted: "READ",
+    evidence: ["доп", "қуыршақ"],
+    forbid: ["бала"],
+  },
+  {
+    lang: "kk",
+    topic: "Шарларды 7-ге дейін санау",
+    input: "COUNT",
+    wanted: "COUNT",
+    evidence: ["🎈🎈🎈🎈🎈🎈🎈"],
+    forbid: ["🍎"],
+  },
+  {
+    lang: "kk",
+    topic: "Есептер: 3 алма қосу 4 алма",
+    input: "COUNT",
+    wanted: "ADD",
+    evidence: ["3+4", "🍎🍎🍎 + 🍎🍎🍎🍎"],
+  },
+  {
+    lang: "kk",
+    topic: "Жабайы және үй жануарлары",
+    input: "CLASSIFY",
+    wanted: "CLASSIFY",
+    evidence: ["жабайы аңдар", "үй жануарлары"],
+    forbid: ["кітап", "мектеп"],
   },
 ];

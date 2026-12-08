@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, Eye, Lightbulb, Check, ChevronLeft } from "lucide-react";
 import { Button } from "./ui/button";
-import { CountingBoard, countingObjects } from "./CountingBoard";
+import { CountingBoard, countingObjects, rowsOfFive } from "./CountingBoard";
 import { formatNames, type Lang } from "../lib/lesson/material";
 import type { LessonView } from "../lib/lesson/session";
 
@@ -31,10 +31,9 @@ export function Child({
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   const task = lesson.material.tasks[i],
     text = task.steps.map((s) => s[lang]).join(" ");
-  const objects =
-    lesson.skill === "COUNT" && lesson.params.usePictograms
-      ? countingObjects(task.visual[lang])
-      : [];
+  const strip =
+    lesson.skill === "COUNT" ? countingObjects(task.visual[lang]) : [];
+  const objects = lesson.params.usePictograms ? strip : [];
   useEffect(() => {
     heading.current?.focus();
     setHint(false);
@@ -121,11 +120,17 @@ export function Child({
             objects={objects}
             lang={lang}
           />
+        ) : strip.length > 5 ? (
+          <div className="visual visual-rows">
+            {rowsOfFive(strip).map((row, r) => (
+              <span key={r}>{row.join("")}</span>
+            ))}
+          </div>
         ) : (
           <div className="visual">{task.visual[lang]}</div>
         )}
         {lesson.skill==="CLASSIFY" && lesson.variant?.startsWith("group-") && task.options.length===0 && (
-          <p>{t("Топтар","Группы")}: {task.hint[lang]}</p>
+          <p className="lines">{t("Топтар","Группы")}: {task.hint[lang]}</p>
         )}
         {task.options.length > 0 ? (
           <div className="answers">
@@ -163,7 +168,7 @@ export function Child({
           )}
         </div>
         {(hint || lesson.params.hintLevel === 2) && (
-          <p className="notice">{task.hint[lang]}</p>
+          <p className="notice lines">{task.hint[lang]}</p>
         )}
         {message && <p role="status">{message}</p>}
         <Button
