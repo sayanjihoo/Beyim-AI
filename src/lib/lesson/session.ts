@@ -57,7 +57,7 @@ export function applyEdit(
 export const finishSchema = z
   .object({
     id: z.string().uuid(),
-    marks: z.array(outcomeSchema).min(3).max(5),
+    marks: z.array(outcomeSchema).min(2).max(5),
   })
   .strict();
 export type Finish = z.infer<typeof finishSchema>;

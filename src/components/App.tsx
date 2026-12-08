@@ -69,6 +69,11 @@ const readNames = {
   WORDS: ["Сөздерді оқиды", "Читает слова"],
   TEXT: ["Мәтінді оқиды", "Читает текст"],
 };
+const hintNames = {
+  0: ["Батырма арқылы", "По кнопке"],
+  1: ["Сұраса", "По запросу"],
+  2: ["Бірден көрсетіледі", "Показана сразу"],
+};
 const themeNames = {
   ANIMALS: ["Жануарлар", "Животные"],
   NATURE: ["Табиғат", "Природа"],
@@ -631,6 +636,10 @@ export function App({ offline = false }: { offline?: boolean }) {
                       <dt>{t("Жауап беру тәсілі", "Способ ответа")}</dt>
                       <dd>{formatNames[lesson.params.answerFormat][lang]}</dd>
                     </div>
+                    <div>
+                      <dt>{t("Көмек", "Подсказка")}</dt>
+                      <dd>{hintNames[lesson.params.hintLevel][k]}</dd>
+                    </div>
                   </dl>
                 </div>
                 <div className="panel">
@@ -773,11 +782,24 @@ export function App({ offline = false }: { offline?: boolean }) {
                           )}
                         </p>
                       )}
-                      <p>
-                        {t("Қадам саны", "Шагов в задании")}:{" "}
-                        <b>{result.params.stepsPerTask}</b> ·{" "}
-                        {formatNames[result.params.answerFormat][lang]}
-                      </p>
+                      <dl className="next-params">
+                        <div>
+                          <dt>{t("Тапсырма саны", "Заданий")}</dt>
+                          <dd>{result.params.tasksPerLesson}</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Қадам саны", "Шагов в задании")}</dt>
+                          <dd>{result.params.stepsPerTask}</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Жауап беру тәсілі", "Способ ответа")}</dt>
+                          <dd>{formatNames[result.params.answerFormat][lang]}</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Көмек", "Подсказка")}</dt>
+                          <dd>{hintNames[result.params.hintLevel][k]}</dd>
+                        </div>
+                      </dl>
                       <Button variant="primary" onClick={reset}>
                         {t(
                           "Келесі сабақты дайындау",

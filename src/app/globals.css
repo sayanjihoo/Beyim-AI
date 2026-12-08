@@ -565,3 +565,6 @@ input {
 .edit-field legend{font-size:.9rem;font-weight:600}
 .edit-field label{display:grid;grid-template-columns:2.6rem 1fr;align-items:center;gap:.4rem;font-size:.85rem}
 .edit-field input{min-height:44px}
+.next-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:.8rem 0}
+.next-params dt{font-size:.85rem;color:#40584d}
+.next-params dd{font-weight:700;margin:0}

@@ -35,7 +35,8 @@ export const profiles: Profile[] = [
   },
 ];
 export const outcomes: Mark["outcome"][][] = [
-  ["ALONE", "WITH_HINT", "UNCOMPLETED", "UNCOMPLETED"],
+  // Synthetic demo history (not real children). A-07 shows the "two difficulties" rule.
+  ["ALONE", "ALONE", "UNCOMPLETED", "UNCOMPLETED"],
   ["WITH_HINT", "ALONE", "WITH_HINT"],
   ["WITH_HINT", "WITH_HINT", "ALONE", "ALONE", "ALONE"],
 ];

@@ -151,3 +151,21 @@ it("lets the teacher edit a task, re-validates it and shows the edit to the chil
   fireEvent.click(screen.getByRole("button", { name: "Открыть режим ребёнка" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Сосчитай яблоки.");
 });
+
+it("shows the next-lesson change with its reason after three hinted tasks", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), {
+    target: { value: "Алмаларды санау" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  for (let i = 0; i < 3; i++)
+    fireEvent.click(screen.getByRole("button", { name: i === 2 ? "Аяқтау" : "Келесі" }));
+  for (const field of screen.getAllByRole("group"))
+    fireEvent.click(within(field).getByRole("button", { name: "Көмекпен" }));
+  fireEvent.click(screen.getByRole("button", { name: "Нәтижені сақтау" }));
+  await screen.findByText(/Қатарынан 3 тапсырма көмекпен орындалды/);
+  await screen.findByText(/Сабақтағы тапсырма саны: 3 → 2/);
+  expect(screen.getByText("Бірден көрсетіледі")).toBeTruthy();
+});
