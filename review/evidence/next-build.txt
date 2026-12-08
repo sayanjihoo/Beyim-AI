@@ -7,24 +7,25 @@
      · cpus: 1
 
    Creating an optimized production build ...
- ✓ Compiled successfully in 5.6s
+ ✓ Compiled successfully in 6.3s
    Linting and checking validity of types ...
    Collecting page data ...
-   Generating static pages (0/7) ...
-   Generating static pages (1/7) 
-   Generating static pages (3/7) 
-   Generating static pages (5/7) 
- ✓ Generating static pages (7/7)
+   Generating static pages (0/8) ...
+   Generating static pages (2/8) 
+   Generating static pages (4/8) 
+   Generating static pages (6/8) 
+ ✓ Generating static pages (8/8)
    Finalizing page optimization ...
    Collecting build traces ...
 
 Route (app)                                 Size  First Load JS
-┌ ○ /                                     160 kB         262 kB
+┌ ○ /                                     162 kB         265 kB
 ├ ○ /_not-found                            999 B         103 kB
-├ ƒ /api/complete                          134 B         103 kB
-├ ƒ /api/lesson                            134 B         103 kB
-├ ƒ /api/session                           134 B         103 kB
-├ ƒ /api/speech                            134 B         103 kB
+├ ƒ /api/complete                          137 B         103 kB
+├ ƒ /api/lesson                            137 B         103 kB
+├ ƒ /api/session                           137 B         103 kB
+├ ƒ /api/speech                            137 B         103 kB
+├ ƒ /api/task                              137 B         103 kB
 └ ƒ /home/[token]                        3.73 kB         106 kB
 + First Load JS shared by all             102 kB
   ├ chunks/255-d1a5c4d6b601e986.js       46.3 kB

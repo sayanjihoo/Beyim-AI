@@ -51,6 +51,19 @@ try {
   assert.ok(!(await visuals()).includes("әпке"));
   await page.getByRole("note").getByText("Тақырыптан танылды: апа, ата").waitFor();
   log("READ kk: апа, ата (not әпке); teacher note shows what was recognised");
+  await page.getByRole("button", { name: "Өңдеу" }).first().click();
+  const form = page.getByRole("form", { name: "Тапсырманы өңдеу 1" });
+  const step = form.getByRole("group", { name: "Қадам 1" }).getByLabel("Қаз");
+  await step.fill("бір екі үш төрт бес алты жеті сегіз");
+  await form.getByRole("button", { name: "Тексеріп сақтау" }).click();
+  await form.getByRole("alert").getByText("сөйлемде 8 сөз").waitFor();
+  await step.fill("Сөзді дауыстап оқы.");
+  await form.getByRole("button", { name: "Тексеріп сақтау" }).click();
+  await page.getByText("педагог өзгертті").waitFor();
+  await press("Оқушы режимін ашу");
+  assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Сөзді дауыстап оқы.");
+  await press("Сабаққа");
+  log("Teacher edit: rejected 8-word sentence, saved valid text, child sees it");
   await press("Жаңа сабақ");
 
   await lesson("Қосу: 2 + 3");

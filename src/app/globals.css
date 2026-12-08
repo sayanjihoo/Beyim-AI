@@ -560,3 +560,8 @@ input {
 .count-board output{display:block;font-size:1rem;margin-top:.65rem}
 
 .lines{white-space:pre-line}
+.task-editor{display:grid;gap:.6rem;margin-top:.5rem}
+.edit-field{border:1px solid #c9d3cc;border-radius:.7rem;padding:.5rem .7rem;display:grid;gap:.35rem}
+.edit-field legend{font-size:.9rem;font-weight:600}
+.edit-field label{display:grid;grid-template-columns:2.6rem 1fr;align-items:center;gap:.4rem;font-size:.85rem}
+.edit-field input{min-height:44px}

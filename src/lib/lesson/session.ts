@@ -7,6 +7,7 @@ import type {
   Mark,
 } from "../adaptation/types";
 import type { Decision } from "../adaptation/engine";
+import { taskSchema, materialProblems } from "./material";
 import type { Material, Bi } from "./material";
 export interface LessonView {
   id: string;
@@ -19,6 +20,39 @@ export interface LessonView {
   sequence: number;
   // Teacher-only note on how the topic was recognised.
   notice?: Bi;
+  // AI mode: provider calls spent on repairs.
+  repairs?: number;
+  // Positions (0-based) of tasks the teacher edited.
+  edited?: number[];
+}
+export const editSchema = z
+  .object({
+    id: z.string().uuid(),
+    index: z.number().int().min(0).max(4),
+    task: taskSchema,
+  })
+  .strict();
+export type Edit = z.infer<typeof editSchema>;
+// Replace one task and validate the whole lesson again with the lesson's own parameters.
+export function applyEdit(
+  view: LessonView,
+  index: number,
+  task: Material["tasks"][number],
+): { view: LessonView } | { problems: string[] } {
+  if (!view.material.tasks[index]) return { problems: ["task " + (index + 1) + ": not found"] };
+  const material = {
+    ...view.material,
+    tasks: view.material.tasks.map((t, i) => (i === index ? task : t)),
+  };
+  const problems = materialProblems(material, view.params);
+  if (problems.length) return { problems };
+  return {
+    view: {
+      ...view,
+      material,
+      edited: [...new Set([...(view.edited ?? []), index])].sort(),
+    },
+  };
 }
 export const finishSchema = z
   .object({

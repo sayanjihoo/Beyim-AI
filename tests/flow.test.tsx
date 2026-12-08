@@ -129,3 +129,25 @@ it("names both categories on the child screen for spoken classification",async()
   fireEvent.click(await screen.findByRole("button",{name:"Оқушы режимін ашу"}));
   await screen.findByText("Топтар: жеміс / көкөніс");
 });
+
+it("lets the teacher edit a task, re-validates it and shows the edit to the child", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Русский" }));
+  fireEvent.change(screen.getByLabelText("Тема и цель"), {
+    target: { value: "Считаем яблоки" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  await screen.findByRole("button", { name: "Открыть режим ребёнка" });
+  fireEvent.click(screen.getAllByRole("button", { name: "Изменить" })[0]);
+  const form = screen.getByRole("form", { name: "Редактирование задания 1" });
+  const stepRu = within(within(form).getByRole("group", { name: "Шаг 1" })).getByLabelText("Рус");
+  fireEvent.change(stepRu, { target: { value: "раз два три четыре пять шесть семь восемь" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Проверить и сохранить" }));
+  const alert = await within(form).findByRole("alert");
+  expect(alert.textContent).toContain("Задание 1, шаг 1 (рус.): в предложении 8 слов, предел 6");
+  fireEvent.change(stepRu, { target: { value: "Сосчитай яблоки." } });
+  fireEvent.click(within(form).getByRole("button", { name: "Проверить и сохранить" }));
+  await screen.findByText(/изменено педагогом/);
+  fireEvent.click(screen.getByRole("button", { name: "Открыть режим ребёнка" }));
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Сосчитай яблоки.");
+});

@@ -16,6 +16,7 @@ import {
   ScanLine,
   CircleDot,
   Landmark,
+  PencilLine,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -35,7 +36,8 @@ import {
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
-import { workspace, api, start, finish } from "../lib/client";
+import { workspace, api, start, finish, editTask, EditRejected } from "../lib/client";
+import { TaskEditor } from "./TaskEditor";
 import { adapt } from "../lib/adaptation/engine";
 import { profiles } from "../lib/fixtures";
 import {
@@ -102,6 +104,8 @@ export function App({ offline = false }: { offline?: boolean }) {
     [error, E] = useState(""),
     [qr, Q] = useState(""),
     [link, H] = useState("");
+  const [editing, setEditing] = useState<number | null>(null),
+    [editProblems, setEditProblems] = useState<string[]>([]);
   const [card, K] = useState<Card | null>(null),
     [graphSkill, F] = useState<Skill>("COUNT");
   const requestId = useRef(""),
@@ -199,6 +203,8 @@ export function App({ offline = false }: { offline?: boolean }) {
     L(l);
   }
   function reset() {
+    setEditing(null);
+    setEditProblems([]);
     A(null);
     R(null);
     B([]);
@@ -563,7 +569,11 @@ export function App({ offline = false }: { offline?: boolean }) {
             {stage === "prepare" && lesson && (
               <>
                 <div className="toolbar">
-                  <Button variant="primary" onClick={() => G("child")}>
+                  <Button
+                    variant="primary"
+                    disabled={editing !== null}
+                    onClick={() => G("child")}
+                  >
                     <MousePointer2 />
                     {t("Оқушы режимін ашу", "Открыть режим ребёнка")}
                   </Button>
@@ -580,6 +590,14 @@ export function App({ offline = false }: { offline?: boolean }) {
                     {t(
                       "Таңдалған дағды бойынша жергілікті үлгі қолданылды.",
                       "Использован локальный пример по выбранному навыку.",
+                    )}
+                  </p>
+                )}
+                {lesson.source === "ai" && !!lesson.repairs && (
+                  <p className="notice" role="note">
+                    {t(
+                      "AI жауабы тексерушінің ескертулері бойынша " + lesson.repairs + " рет түзетілді.",
+                      "Ответ AI исправлен по замечаниям проверки: " + lesson.repairs + " раз.",
                     )}
                   </p>
                 )}
@@ -637,13 +655,62 @@ export function App({ offline = false }: { offline?: boolean }) {
                     <article className="panel task" key={i}>
                       <div className="eyebrow">
                         {t("Тапсырма", "Задание")} {i + 1}
+                        {lesson.edited?.includes(i) &&
+                          " · " + t("педагог өзгертті", "изменено педагогом")}
                       </div>
-                      <div className="taskvis">{s.visual[lang]}</div>
-                      <h3>{s.steps.map((v) => v[lang]).join(" ")}</h3>
-                      <p>
-                        {s.options.map((v) => v[lang]).join(" · ") ||
-                          formatNames[s.format][lang]}
-                      </p>
+                      {editing === i ? (
+                        <TaskEditor
+                          task={s}
+                          index={i}
+                          lang={lang}
+                          busy={busy}
+                          problems={editProblems}
+                          onCancel={() => {
+                            setEditing(null);
+                            setEditProblems([]);
+                          }}
+                          onSave={(task) =>
+                            void action(async () => {
+                              try {
+                                const v = await editTask(offline, {
+                                  id: lesson.id,
+                                  index: i,
+                                  task,
+                                });
+                                A(v);
+                                setEditing(null);
+                                setEditProblems([]);
+                              } catch (e) {
+                                if (e instanceof EditRejected)
+                                  setEditProblems(
+                                    e.problems.length ? e.problems : ["?"],
+                                  );
+                                else throw e;
+                              }
+                            })
+                          }
+                        />
+                      ) : (
+                        <>
+                          <div className="taskvis">{s.visual[lang]}</div>
+                          <h3>{s.steps.map((v) => v[lang]).join(" ")}</h3>
+                          <p>
+                            {s.options.map((v) => v[lang]).join(" · ") ||
+                              formatNames[s.format][lang]}
+                          </p>
+                          <Button
+                            variant="plain"
+                            disabled={editing !== null}
+                            onClick={() => {
+                              setEditProblems([]);
+                              setEditing(i);
+                            }}
+                          >
+                            <PencilLine />
+                            {t("Өңдеу", "Изменить")}
+                          </Button>
+                        </>
+                      )}
                     </article>
                   ))}
                 </div>

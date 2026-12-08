@@ -16,6 +16,7 @@ const directory = mkdtempSync(join(tmpdir(), "qadam-test-"));
 let login: typeof import("../src/app/api/session/route"),
   lessons: typeof import("../src/app/api/lesson/route"),
   finish: typeof import("../src/app/api/complete/route"),
+  edit: typeof import("../src/app/api/task/route"),
   srv: typeof import("../src/lib/server");
 beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "file:" + join(directory, "test.db"));
@@ -33,6 +34,7 @@ beforeAll(async () => {
   login = await import("../src/app/api/session/route");
   lessons = await import("../src/app/api/lesson/route");
   finish = await import("../src/app/api/complete/route");
+  edit = await import("../src/app/api/task/route");
   srv = await import("../src/lib/server");
 });
 afterAll(async () => {
@@ -130,4 +132,39 @@ it("stores inferred addition separately and refuses unsupported demo topics befo
     ).status,
   ).toBe(400);
   expect(await srv.db.lesson.count({ where: { id } })).toBe(0);
+});
+
+it("saves a validated teacher edit and refuses invalid or late edits", async () => {
+  await login.POST(post({ password: process.env.TEACHER_SECRET }));
+  const input = {
+    code: "C-03",
+    topic: "Мектеп: кітаптар мен дәптерлер",
+    language: "ru",
+    skill: "READ",
+    mode: "demo",
+    requestId: crypto.randomUUID(),
+  };
+  const view = await (await lessons.POST(post(input))).json();
+  const task = structuredClone(view.material.tasks[0]);
+  task.steps[0].ru = "Прочитай слово вслух.";
+  const ok = await edit.POST(post({ id: view.id, index: 0, task }));
+  expect(ok.status).toBe(200);
+  const saved = await ok.json();
+  expect(saved.material.tasks[0].steps[0].ru).toBe("Прочитай слово вслух.");
+  expect(saved.edited).toEqual([0]);
+  const row = await srv.db.task.findFirstOrThrow({ where: { lessonId: view.id, position: 1 } });
+  expect((row.content as { steps: { ru: string }[] }).steps[0].ru).toBe("Прочитай слово вслух.");
+  // The idempotent replay of the original request returns the edited lesson.
+  expect((await (await lessons.POST(post(input))).json()).material.tasks[0].steps[0].ru).toBe(
+    "Прочитай слово вслух.",
+  );
+  const bad = structuredClone(task);
+  bad.hint.kk = "дәрі-дәрмек ішу";
+  const rejected = await edit.POST(post({ id: view.id, index: 0, task: bad }));
+  expect(rejected.status).toBe(422);
+  expect((await rejected.json()).problems).toContain(
+    "task 1 hint (kk): medical words, contacts or links are not allowed",
+  );
+  await finish.POST(post({ id: view.id, marks: view.material.tasks.map(() => "ALONE") }));
+  expect((await edit.POST(post({ id: view.id, index: 0, task }))).status).toBe(409);
 });

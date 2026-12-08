@@ -60,62 +60,70 @@ const personal =
 export function acceptable(text: string) {
   return !medical.test(text) && !personal.test(text);
 }
-export function validateMaterial(raw: unknown, p: AdaptationParams): Material {
-  const m = materialSchema.parse(raw);
-  if (
-    m.tasks.length !== p.tasksPerLesson ||
-    m.schedule.length < 2 ||
-    m.schedule.length > 5
-  )
-    throw Error("count");
-  for (const task of m.tasks) {
-    if (
-      task.format !== p.answerFormat ||
-      !task.steps.length ||
-      task.steps.length > p.stepsPerTask
-    )
-      throw Error("steps/format");
+// Every concrete problem, in words a model (or a teacher) can act on.
+export function materialProblems(raw: unknown, p: AdaptationParams): string[] {
+  const parsed = materialSchema.safeParse(raw);
+  if (!parsed.success)
+    return parsed.error.issues
+      .slice(0, 8)
+      .map((i) => "JSON field " + (i.path.join(".") || "(root)") + ": " + i.message);
+  const m = parsed.data;
+  const out: string[] = [];
+  if (m.tasks.length !== p.tasksPerLesson)
+    out.push(`tasks: need exactly ${p.tasksPerLesson} tasks, got ${m.tasks.length}`);
+  if (m.schedule.length < 2 || m.schedule.length > 5)
+    out.push(`schedule: need 2-5 entries, got ${m.schedule.length}`);
+  m.tasks.forEach((task, n) => {
+    const at = `task ${n + 1}`;
+    if (task.format !== p.answerFormat)
+      out.push(`${at}: format must be ${p.answerFormat}, got ${task.format}`);
+    if (!task.steps.length || task.steps.length > p.stepsPerTask)
+      out.push(`${at}: needs 1-${p.stepsPerTask} steps, got ${task.steps.length}`);
     const selectable = ["POINT", "CHOOSE"].includes(task.format);
-    if (
-      selectable
-        ? task.options.length < 2 || task.options.length > 5
-        : task.options.length !== 0
-    )
-      throw Error("options");
+    if (selectable && (task.options.length < 2 || task.options.length > 5))
+      out.push(`${at}: needs 2-5 options for ${task.format}, got ${task.options.length}`);
+    if (!selectable && task.options.length !== 0)
+      out.push(`${at}: options must be empty for ${task.format}`);
     for (const l of ["kk", "ru"] as const) {
-      if (
-        selectable &&
-        (new Set(task.options.map((x) => x[l])).size !== task.options.length ||
-          !task.options.some((x) => x[l] === task.answer[l]))
-      )
-        throw Error("answer");
+      if (!selectable) continue;
+      if (new Set(task.options.map((x) => x[l])).size !== task.options.length)
+        out.push(`${at}: options repeat in ${l}`);
+      if (!task.options.some((x) => x[l] === task.answer[l]))
+        out.push(`${at}: answer "${task.answer[l]}" is not among the ${l} options`);
     }
-  }
-  const texts = [
-    ...m.schedule,
-    m.summary,
-    m.home,
-    ...m.tasks.flatMap((t) => [
-      ...t.steps,
-      t.visual,
-      t.answer,
-      t.hint,
-      ...t.options,
+  });
+  const texts: [string, Bi][] = [
+    ...m.schedule.map((b, i): [string, Bi] => [`schedule ${i + 1}`, b]),
+    ["summary", m.summary],
+    ["home", m.home],
+    ...m.tasks.flatMap((t, n): [string, Bi][] => [
+      ...t.steps.map((b, i): [string, Bi] => [`task ${n + 1} step ${i + 1}`, b]),
+      [`task ${n + 1} visual`, t.visual],
+      [`task ${n + 1} answer`, t.answer],
+      [`task ${n + 1} hint`, t.hint],
+      ...t.options.map((b, i): [string, Bi] => [`task ${n + 1} option ${i + 1}`, b]),
     ]),
   ];
-  for (const entry of texts)
-    for (const s of Object.values(entry)) {
-      if (!s.trim() || s.length > 220 || !acceptable(s)) throw Error("content");
-      if (
-        s
-          .split(/[.!?\n]+/u)
-          .some(
-            (sentence) =>
-              sentence.trim().split(/\s+/u).length > p.maxSentenceWords,
-          )
-      )
-        throw Error("sentence length");
+  for (const [where, entry] of texts)
+    for (const l of ["kk", "ru"] as const) {
+      const s = entry[l];
+      if (!s.trim()) out.push(`${where} (${l}): empty`);
+      else if (s.length > 220) out.push(`${where} (${l}): longer than 220 characters`);
+      else if (!acceptable(s))
+        out.push(`${where} (${l}): medical words, contacts or links are not allowed`);
+      const long = s
+        .split(/[.!?\n]+/u)
+        .map((x) => x.trim().split(/\s+/u).length)
+        .find((n) => n > p.maxSentenceWords);
+      if (long)
+        out.push(`${where} (${l}): a sentence has ${long} words, limit ${p.maxSentenceWords}`);
     }
+  return out;
+}
+export function validateMaterial(raw: unknown, p: AdaptationParams): Material {
+  const m = materialSchema.parse(raw);
+  const problems = materialProblems(m, p);
+  if (problems.length) throw Error(problems[0]);
   return m;
 }
 const lexicon = {
@@ -283,4 +291,38 @@ export function template(
     },
     p,
   );
+}
+// Validator problems in the teacher's language (the model receives the English original).
+export function teacherProblem(problem: string, lang: Lang): string {
+  const kk = lang === "kk";
+  const place = (w: string) =>
+    w
+      .replace(/^task (\d+) step (\d+)/, kk ? "$1-тапсырма, $2-қадам" : "Задание $1, шаг $2")
+      .replace(/^task (\d+) option (\d+)/, kk ? "$1-тапсырма, $2-нұсқа" : "Задание $1, вариант $2")
+      .replace(/^task (\d+) visual/, kk ? "$1-тапсырма, көрнекі бөлігі" : "Задание $1, наглядная часть")
+      .replace(/^task (\d+) answer/, kk ? "$1-тапсырма, жауап" : "Задание $1, ответ")
+      .replace(/^task (\d+) hint/, kk ? "$1-тапсырма, көмек" : "Задание $1, подсказка")
+      .replace(/^task (\d+)/, kk ? "$1-тапсырма" : "Задание $1")
+      .replace(/^schedule (\d+)/, kk ? "Сабақ реті, $1" : "Расписание, $1")
+      .replace(/^summary/, kk ? "Қорытынды" : "Итог")
+      .replace(/^home/, kk ? "Үй тапсырмасы" : "Задание домой")
+      .replace(/ \((kk|ru)\)$/, (_, l) =>
+        l === "kk" ? (kk ? " (қаз.)" : " (каз.)") : kk ? " (орыс.)" : " (рус.)",
+      );
+  const [where, what = ""] = problem.split(/: (.*)/s);
+  const rules: [RegExp, string, string][] = [
+    [/^empty$/, "мәтін бос", "пустой текст"],
+    [/^longer than 220 characters$/, "220 таңбадан ұзын", "длиннее 220 символов"],
+    [/^medical words, contacts or links are not allowed$/, "медициналық сөздер, байланыс деректері мен сілтемелерге болмайды", "нельзя медицинские слова, контакты и ссылки"],
+    [/^a sentence has (\d+) words, limit (\d+)$/, "сөйлемде $1 сөз, шегі $2", "в предложении $1 слов, предел $2"],
+    [/^needs 1-(\d+) steps, got (\d+)$/, "қадам саны 1–$1 болуы керек, қазір $2", "шагов должно быть 1–$1, сейчас $2"],
+    [/^needs 2-5 options for \w+, got (\d+)$/, "2–5 жауап нұсқасы керек, қазір $1", "нужно 2–5 вариантов, сейчас $1"],
+    [/^options must be empty for \w+$/, "бұл жауап тәсілінде нұсқалар болмайды", "в этом формате ответа вариантов нет"],
+    [/^options repeat in (kk|ru)$/, "нұсқалар қайталанады", "варианты повторяются"],
+    [/^answer "(.*)" is not among the (kk|ru) options$/, "«$1» жауабы нұсқалар ішінде жоқ", "ответа «$1» нет среди вариантов"],
+    [/^format must be (\w+), got (\w+)$/, "жауап тәсілі өзгермеуі керек", "формат ответа менять нельзя"],
+  ];
+  for (const [re, k, r] of rules)
+    if (re.test(what)) return place(where) + ": " + what.replace(re, kk ? k : r);
+  return problem;
 }

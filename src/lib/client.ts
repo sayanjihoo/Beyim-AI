@@ -5,7 +5,8 @@ import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
 import { effectiveSkill, localMaterial } from "./lesson/offline";
 import { points } from "./lesson/session";
-import type { LessonView, Result, Finish, Workspace } from "./lesson/session";
+import { applyEdit } from "./lesson/session";
+import type { LessonView, Result, Finish, Workspace, Edit } from "./lesson/session";
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(
@@ -122,4 +123,35 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
   state.results[v.id] = { v, r };
   localStorage.setItem(KEY, JSON.stringify(state));
   return r;
+}
+
+// Thrown when the validator rejects an edited task; `problems` are shown to the teacher.
+export class EditRejected extends Error {
+  constructor(public problems: string[]) {
+    super("422");
+  }
+}
+export async function editTask(offline: boolean, v: Edit): Promise<LessonView> {
+  if (!offline) {
+    const r = await fetch("/api/task", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(v),
+    });
+    if (r.status === 422) {
+      const body = await r.json().catch(() => ({}));
+      throw new EditRejected(body.problems ?? []);
+    }
+    if (!r.ok) throw Error(String(r.status));
+    return r.json();
+  }
+  const state = load();
+  const lesson = state.lessons[v.id];
+  if (!lesson) throw Error("404");
+  if (state.results[v.id]) throw Error("409");
+  const result = applyEdit(lesson, v.index, v.task);
+  if ("problems" in result) throw new EditRejected(result.problems);
+  state.lessons[v.id] = result.view;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  return result.view;
 }
