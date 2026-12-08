@@ -20,7 +20,7 @@
 | 6.1 | Работающий MVP | готово | dist/index.html (сборка npm run build:demo, demo.sha256), школьная версия Next.js + SQLite — README; next-build.txt |
 | 6.2 | Питч 3+2 | готово | docs/pitch.md (3:00 по секундам, план Б), docs/qa.md (22 вопроса) |
 | 6.3 | Карточка проекта: название, команда, направление, пользователь, проблема, подтверждение, результат, ссылка | частично | docs/project-card.md + docs/Qadam-project-card.pdf. Команда и публичная ссылка — [ЗАПОЛНИТЬ КОМАНДЕ] |
-| 6.3 | Ссылка на продукт или репозиторий | команде | Деплой подготовлен: .github/workflows/pages.yml, vercel.json, пошагово — docs/deploy.md |
+| 6.3 | Ссылка на продукт или репозиторий | готово | https://qoldau-hackathon.vercel.app (Vercel), https://github.com/sayanjihoo/Qoldau-Hackathon |
 | 7 | Не Telegram-бот, не лендинг, не только дизайн | готово | Полноценное веб-приложение со сценарием — см. «Работающий сквозной сценарий» |
 | 7 | Не универсальный AI-чат | готово | Модель необязательна; без ключа работает локальная логика; ответ модели проходит наш валидатор — src/lib/lesson/generate.ts, tests/ai.test.ts |
 | 7 | Не шаблон без разработки | готово | Собственный код движка, банка и валидатора; история в Qadam-history.bundle |
@@ -37,7 +37,7 @@ d381e76 holdout-темы → f232944 1-FIX (точность тем) → 2503db7
 Вне review/archive-1.1. Сгруппировано по смыслу: одно действие команды закрывает все строки группы.
 
 1. **Команда и роли.** README.md:68; docs/project-card.md:6; docs/pilot-request.md:3 (kk) и :5 (ru) — плюс контактное лицо и телефон; docs/pitch.md:28 — кто второй докладчик.
-2. **Публичный адрес 1.2 после деплоя и ссылка на репозиторий.** README.md:9; review/START-HERE.md:3; docs/deploy.md:47; docs/project-card.md:32 (адрес и GitHub).
+2. ~~Публичный адрес и ссылка на репозиторий~~ — готово: https://qoldau-hackathon.vercel.app, https://github.com/sayanjihoo/Qoldau-Hackathon.
 3. **Прежний адрес 1.1 (chatgpt.site): что там сейчас.** docs/deploy.md:48.
 4. **Интервью и обратная связь педагогов.** README.md:68; docs/project-card.md:14; docs/qa.md:8; docs/interview-kit.md:47; review/START-HERE.md:29; review/Stage-1-report.md:44.
 5. **Площадка пилота и статус договорённости.** README.md:68; docs/project-card.md:30; docs/qa.md:56; docs/pitch.md:18; review/START-HERE.md:31; review/Stage-1-report.md:46.
