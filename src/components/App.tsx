@@ -1219,7 +1219,8 @@ export function App({ offline = false }: { offline?: boolean }) {
                                   String(Math.round((100 * p.alone) / p.total)),
                                 ]),
                               ];
-                              const blob = new Blob(["\ufeff" + rows.map((r) => r.join(",")).join("\n")], {
+                              // Semicolons: Excel with a Russian or Kazakh locale splits columns on ";".
+                              const blob = new Blob(["\ufeff" + rows.map((r) => r.join(";")).join("\r\n")], {
                                 type: "text/csv;charset=utf-8",
                               });
                               const a = document.createElement("a");

@@ -313,11 +313,11 @@ it("exports the skill dynamics as an anonymous CSV for the pilot", async () => {
     r.onload = () => ok(String(r.result));
     r.readAsText(blobs[0]);
   });
-  const lines = text.replace(/^\uFEFF/, "").split("\n");
-  expect(lines[0]).toBe("student,skill,lesson,independent,tasks,independent_pct");
+  const lines = text.replace(/^\uFEFF/, "").split("\r\n");
+  expect(lines[0]).toBe("student;skill;lesson;independent;tasks;independent_pct");
   // The demo student already has earlier lessons; this lesson is the last row.
-  expect(lines.at(-1)).toMatch(/^B-12,COUNT,\d+,1,3,33$/);
-  for (const l of lines.slice(1)) expect(l).toMatch(/^B-12,(COUNT|ADD|READ|CLASSIFY),\d+,\d+,\d+,\d+$/);
+  expect(lines.at(-1)).toMatch(/^B-12;COUNT;\d+;1;3;33$/);
+  for (const l of lines.slice(1)) expect(l).toMatch(/^B-12;(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE);\d+;\d+;\d+;\d+$/);
   click.mockRestore();
 });
 
