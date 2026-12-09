@@ -374,6 +374,20 @@ export function Child({
             </span>
             <span className="scene-text">{task.visual[lang].split(" ").slice(1).join(" ")}</span>
           </div>
+        ) : lesson.skill === "ADD" && task.visual[lang].includes(" + ") ? (
+          // Each addend stays one unit when the line wraps, so "4 + 1" never reads as "4 +" / "1".
+          <div className="visual sum" role="img" aria-label={task.visual[lang]}>
+            {task.visual[lang].split(" + ").map((g, k) => (
+              <span key={k} className="sumgroup">
+                {k > 0 && <span className="sumplus" aria-hidden="true">+</span>}
+                <span className="sumitems">
+                  {(countingObjects(g).length ? rowsOfFive(countingObjects(g)) : [[g]]).map((row, r) => (
+                    <span key={r}>{row.join("")}</span>
+                  ))}
+                </span>
+              </span>
+            ))}
+          </div>
         ) : (
           <div className="visual">{task.visual[lang]}</div>
         )}

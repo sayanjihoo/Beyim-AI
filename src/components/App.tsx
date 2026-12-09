@@ -367,7 +367,8 @@ export function App({ offline = false }: { offline?: boolean }) {
             </span>
             Қадам <em>AI</em>
           </div>
-          {offline && ws && open && (
+          {/* The child's screen has no way into the teacher's sections: only «Сабаққа» leads back. */}
+          {offline && ws && open && !(stage === "child" && lesson && view === "lesson") && (
             <nav className="mainnav" aria-label={t("Бөлімдер", "Разделы")}>
               <button aria-current={view === "students" ? "page" : undefined} onClick={() => go("students")}>
                 <UsersRound aria-hidden="true" />

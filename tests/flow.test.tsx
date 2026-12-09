@@ -489,3 +489,14 @@ it("QA: a double tap on «Келесі» moves one task, not two", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Келесі" }), { detail: 2 });
   expect(screen.getByText("2 / " + total)).toBeTruthy();
 });
+
+it("QA: the child's screen has no way into the teacher's sections", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Бейімдеу" }));
+  expect(screen.getByRole("navigation", { name: "Бөлімдер" })).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  expect(screen.queryByRole("navigation", { name: "Бөлімдер" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Оқушылар" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Сабаққа" }));
+  expect(screen.getByRole("navigation", { name: "Бөлімдер" })).toBeTruthy();
+});

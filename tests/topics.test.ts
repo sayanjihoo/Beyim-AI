@@ -246,3 +246,16 @@ describe("QA 9.12 round 3: a one-word topic that only names the skill", () => {
       expect(r.material.tasks.length).toBeGreaterThan(0);
     });
 });
+
+describe("QA 9.12 round 4: a grouping card never repeats its group's name", () => {
+  const p4 = adapt(profiles[0], "CLASSIFY", []).params;
+  for (const topic of ["Көлік пен жануарлар", "Транспорт и животные", "Үй мен киім", "Дом и одежда", "Заттарды топтау"])
+    it(topic, () => {
+      const r = localMaterial({ skill: "CLASSIFY", topic }, p4);
+      expect(r.variant).not.toBe("unknown");
+      for (const task of r.material.tasks) {
+        const word = task.visual.kk.replace(/^\S+\s/, "");
+        expect(word).not.toBe(task.answer.kk);
+      }
+    });
+});

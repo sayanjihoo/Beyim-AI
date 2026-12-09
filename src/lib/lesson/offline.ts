@@ -384,10 +384,15 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     if (!sides) return unknown();
     const [primary, secondary] = sides;
     variant = "group-" + primary + "-" + secondary;
+    // An item named exactly like its group ("көлік" in "көлік", "үй" in "үй") gives the answer
+    // away: it is never shown as a card to sort.
+    const notLabel = (g: Group) => (c: Concept) => c.kk !== label(g).kk && c.ru !== label(g).ru;
     const pools = sides.map((g) => {
       if (g === "other") return otherPool(primary);
       const own = focus.filter((c) => inGroup(c, g));
-      return unique([...own, ...members(g)]);
+      const all = unique([...own, ...members(g)]);
+      const clean = all.filter(notLabel(g));
+      return clean.length ? clean : all;
     });
     base.tasks.forEach((task, i) => {
       const side = i % 2;
@@ -406,7 +411,8 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
       task.answer = label(sides[side]);
       task.options = selectable ? [label(primary), label(secondary)] : [];
     });
-    const head = members(primary === "other" ? "fruit" : primary)[0];
+    const headGroup: Group = primary === "other" ? "fruit" : primary;
+    const head = members(headGroup).find(notLabel(headGroup)) ?? members(headGroup)[0];
     base.summary = pair("Заттарды топтадық.", "Мы группировали предметы.");
     base.home = pair("Тобын ата: " + head.kk + ".", "Назови группу: " + head.ru + ".");
   }
