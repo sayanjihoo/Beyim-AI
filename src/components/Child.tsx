@@ -187,7 +187,15 @@ export function Child({
     const request = ++serial.current;
     window.speechSynthesis?.cancel();
     audio.current?.pause();
-    const v = window.speechSynthesis
+    // Chrome loads the voice list lazily: on the first press it can still be empty.
+    const synth = window.speechSynthesis;
+    if (synth && !synth.getVoices().length)
+      await new Promise<void>((done) => {
+        const stop = setTimeout(done, 1000);
+        synth.addEventListener?.("voiceschanged", () => (clearTimeout(stop), done()), { once: true });
+      });
+    if (request !== serial.current) return;
+    const v = synth
       ?.getVoices()
       .find((v) => v.lang.toLowerCase().startsWith(lang));
     async function fallback() {
