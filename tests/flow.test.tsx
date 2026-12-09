@@ -513,7 +513,8 @@ it("QA: a written number may be a word — «бір» is 1", async () => {
   fireEvent.change(box, { target: { value: "екі" } });
   fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
   await screen.findByText(/Тағы/);
-  fireEvent.change(box, { target: { value: "Бір" } });
+  // typed without a Kazakh keyboard: «бир» for «бір»
+  fireEvent.change(box, { target: { value: "Бир" } });
   fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
   await screen.findByText("Жарайсың!");
 });

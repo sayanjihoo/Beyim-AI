@@ -169,9 +169,14 @@ export function Child({
     төрт: "4", четыре: "4", бес: "5", пять: "5", алты: "6", шесть: "6", жеті: "7", семь: "7",
     сегіз: "8", восемь: "8", тоғыз: "9", девять: "9", он: "10", десять: "10",
   };
+  const flat = (w: string) =>
+    w.replace(/[әғқңөұүһі]/g, (c) => ({ ә: "а", ғ: "г", қ: "к", ң: "н", ө: "о", ұ: "у", ү: "у", һ: "х", і: "и" })[c as "ә"]);
+  const numbers = Object.fromEntries(Object.entries(words).map(([w, d]) => [flat(w), d]));
   const plain = (x: string) => {
     const p = x.normalize("NFC").toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, "");
-    return words[p] ?? p;
+    // Without a Kazakh keyboard «қол» is typed «кол»: compare without the Kazakh-only letters.
+    const n = flat(p);
+    return numbers[n] ?? n;
   };
   function answer(value: string, exact: boolean) {
     setResponse(value);
