@@ -752,3 +752,14 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .classboard .due li:first-child{border-top:0}
 @media (max-width:740px){.classboard .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.me,.invite,.classboard .due button{display:none}}
+.backupnote,.feedback{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.backupnote{border-color:#e0c98a;background:#fffaf0}
+.backupnote p,.feedback p{margin:0;flex:1 1 18rem}
+.feedback{margin-top:1.5rem}
+.classboard > .toolbar{margin:0 0 1rem}
+.weekreport{background:#fff;border:1px solid #dbe5de;border-radius:16px;padding:1.2rem}
+.weekreport table{width:100%;border-collapse:collapse;margin:1rem 0;font-variant-numeric:tabular-nums}
+.weekreport th,.weekreport td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid #e3ebe6;vertical-align:top}
+.weekreport thead th{font-size:.85rem;color:#2c4a3d;border-bottom:2px solid #b9cbbf}
+@media (max-width:740px){.weekreport{overflow-x:auto}.weekreport table{min-width:36rem}}
+@media print{.weekreport{border:0;padding:0}.weekreport .noprint,.backupnote,.feedback{display:none!important}}

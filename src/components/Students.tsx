@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle, UserRoundPlus } from "lucide-react";
+import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle, UserRoundPlus, Download, Printer, MessageSquareHeart } from "lucide-react";
 import { Journal } from "./Journal";
-import { recordHome, classSummary } from "../lib/client";
+import { recordHome, classSummary, journal } from "../lib/client";
+import { backupDue, downloadBackup } from "../lib/students";
 import { roles, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Profile } from "../lib/adaptation/types";
@@ -248,9 +249,11 @@ export function Students({
   const [editing, setEditing] = useState<Profile | "new" | null>(startNew ? "new" : null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [journalOf, setJournalOf] = useState<Profile | null>(null);
+  const [report, setReport] = useState(false);
   const own = students.filter((s) => !isDemo(s.code));
   if (journalOf)
     return <Journal student={journalOf} lang={lang} onBack={() => setJournalOf(null)} />;
+  if (report) return <WeekReport lang={lang} students={own} teacher={teacher} onBack={() => setReport(false)} />;
   const demo = students.filter((s) => isDemo(s.code));
   if (editing)
     return (
@@ -370,7 +373,8 @@ export function Students({
           </Button>
         </div>
       )}
-      {own.length > 0 && <ClassBoard lang={lang} students={students} onOpen={onOpen} />}
+      <BackupReminder lang={lang} />
+      {own.length > 0 && <ClassBoard lang={lang} students={students} onOpen={onOpen} onReport={() => setReport(true)} />}
       <HomeReply lang={lang} onSaved={onChanged} />
       <ul className="studentgrid">
         <li className="studentcard addcard">
@@ -392,12 +396,23 @@ export function Students({
       )}
       <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
       <ul className="studentgrid">{demo.map(card)}</ul>
+      <Feedback lang={lang} />
     </section>
   );
 }
 
 /** 2.5: the class at a glance — what happened this week and who needs a lesson next. */
-function ClassBoard({ lang, students, onOpen }: { lang: Lang; students: Profile[]; onOpen: (p: Profile) => void }) {
+function ClassBoard({
+  lang,
+  students,
+  onOpen,
+  onReport,
+}: {
+  lang: Lang;
+  students: Profile[];
+  onOpen: (p: Profile) => void;
+  onReport: () => void;
+}) {
   const t = T(lang);
   const c = classSummary();
   const due = c.due.map((code) => students.find((s) => s.code === code)).filter((s): s is Profile => !!s);
@@ -418,6 +433,12 @@ function ClassBoard({ lang, students, onOpen }: { lang: Lang; students: Profile[
           </li>
         ))}
       </ul>
+      <div className="toolbar">
+        <Button onClick={onReport}>
+          <Printer />
+          {t("Апталық есеп", "Отчёт за неделю")}
+        </Button>
+      </div>
       {due.length > 0 && (
         <div className="due">
           <h2>{t("Кімге сабақ керек", "Кому нужно занятие")}</h2>
@@ -437,6 +458,148 @@ function ClassBoard({ lang, students, onOpen }: { lang: Lang; students: Profile[
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+/** 2.5: the data lives on this device only — after five new lessons, a reminder to keep a copy. */
+export function BackupReminder({ lang }: { lang: Lang }) {
+  const t = T(lang);
+  const [due, setDue] = useState(() => backupDue());
+  if (!due) return null;
+  return (
+    <div className="panel backupnote" role="status">
+      <p>
+        <b>{t("Көшірме сақтаңыз", "Сохраните копию")}</b>
+        {" — "}
+        {t(
+          due.lessons + " жаңа сабақ тек осы құрылғыда. Браузер тазаланса немесе планшет ауысса, көшірме файлы бәрін қайтарады.",
+          due.lessons + " новых занятий только на этом устройстве. Если браузер очистят или планшет сменится, файл копии всё вернёт.",
+        )}
+      </p>
+      <Button
+        variant="primary"
+        onClick={() => {
+          downloadBackup();
+          setDue(null);
+        }}
+      >
+        <Download />
+        {t("Көшірмені жүктеу", "Скачать копию")}
+      </Button>
+    </div>
+  );
+}
+
+/** 2.5: one line to the team — the product grows from teachers' notes. */
+export function Feedback({ lang }: { lang: Lang }) {
+  const t = T(lang);
+  const text = t("Қадам AI туралы пікір: ", "Отзыв о Қадам AI: ");
+  return (
+    <div className="panel feedback">
+      <p>
+        <b>{t("Пікір жазыңыз", "Напишите отзыв")}</b>
+        {" — "}
+        {t(
+          "не ыңғайсыз, не жетпейді? Команда әр хабарламаны оқиды. Баланың аты мен диагнозын жазбаңыз.",
+          "что неудобно, чего не хватает? Команда читает каждое сообщение. Не пишите имя и диагноз ребёнка.",
+        )}
+      </p>
+      <a className="btn" href={"https://wa.me/?text=" + encodeURIComponent(text)} target="_blank" rel="noreferrer">
+        <MessageSquareHeart aria-hidden="true" />
+        {t("WhatsApp-та пікір жазу", "Написать отзыв в WhatsApp")}
+      </a>
+    </div>
+  );
+}
+
+/** 2.5: the week on one printable page — for the deputy head, the PMPC or the teacher's own folder. */
+function WeekReport({
+  lang,
+  students,
+  teacher,
+  onBack,
+}: {
+  lang: Lang;
+  students: Profile[];
+  teacher: Teacher | null;
+  onBack: () => void;
+}) {
+  const t = T(lang);
+  const now = Date.now(),
+    week = 7 * 86_400_000;
+  const from = new Date(now - week + 86_400_000),
+    fmt = (d: Date) => [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join(".") + "." + d.getFullYear();
+  const rows = students.map((s) => {
+    const all = journal(s.code).filter((e) => e.createdAt && e.marks.length);
+    const inWeek = all.filter((e) => now - Date.parse(e.createdAt!) <= week);
+    const pct = (e: (typeof all)[number]) =>
+      Math.round((100 * e.marks.filter((m) => m === "ALONE").length) / e.marks.length);
+    const last = inWeek[0],
+      first = inWeek.at(-1);
+    return {
+      code: s.code,
+      lessons: inWeek.length,
+      skills: [...new Set(inWeek.map((e) => skillNames[e.skill][lang]))].join(", "),
+      now: last ? pct(last) : null,
+      change: last && first && last !== first ? pct(last) - pct(first) : null,
+      home: inWeek.filter((e) => e.home).length,
+      hard: inWeek.filter((e) => e.home?.outcome === "HARD").length,
+    };
+  });
+  const total = rows.reduce((n, r) => n + r.lessons, 0);
+  return (
+    <section className="weekreport" aria-labelledby="report-title">
+      <div className="toolbar noprint">
+        <Button onClick={onBack}>{t("Артқа", "Назад")}</Button>
+        <Button variant="primary" onClick={() => window.print()}>
+          <Printer />
+          {t("Басып шығару / PDF", "Печать / PDF")}
+        </Button>
+      </div>
+      <h1 id="report-title" tabIndex={-1}>
+        {t("Апталық есеп", "Отчёт за неделю")} · {fmt(from)} — {fmt(new Date(now))}
+      </h1>
+      {teacher && (
+        <p>{[roles[teacher.role][lang === "kk" ? 0 : 1], teacher.name, teacher.school, teacher.group].filter(Boolean).join(" · ")}</p>
+      )}
+      <p className="small">
+        {t(
+          "Оқушылар тек кодпен. Өздігінен — педагог «Өздігінен» деп белгілеген тапсырмалар үлесі.",
+          "Ученики только по коду. Самостоятельно — доля заданий, отмеченных педагогом как «Самостоятельно».",
+        )}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t("Оқушы", "Ученик")}</th>
+            <th scope="col">{t("Сабақ", "Занятий")}</th>
+            <th scope="col">{t("Дағдылар", "Навыки")}</th>
+            <th scope="col">{t("Өздігінен, соңғы", "Самостоятельно, последнее")}</th>
+            <th scope="col">{t("Апта ішінде", "За неделю")}</th>
+            <th scope="col">{t("Үйден жауап", "Ответы из дома")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.code}>
+              <th scope="row">{r.code}</th>
+              <td>{r.lessons}</td>
+              <td>{r.skills || "—"}</td>
+              <td>{r.now === null ? "—" : r.now + "%"}</td>
+              <td>{r.change === null ? "—" : (r.change > 0 ? "+" : "") + r.change + t(" пункт", " п.п.")}</td>
+              <td>
+                {r.home}
+                {r.hard ? " (" + t("қиын: ", "трудно: ") + r.hard + ")" : ""}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {t("Барлығы: ", "Всего: ") + total + " " + t("сабақ", ruLessons(total)) + ", " + rows.length + " " + t("оқушы", "учеников")}
+      </p>
+      <p className="small">{t("Қадам AI · деректер осы құрылғыда ғана", "Қадам AI · данные только на этом устройстве")}</p>
     </section>
   );
 }

@@ -189,7 +189,7 @@ export function importBackup(json: string): number {
 
 /** Deletes everything Қадам AI keeps on this device. */
 export function wipeDevice() {
-  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY])
+  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY, "qadam.backup.v1"])
     store()?.removeItem(k);
 }
 
@@ -212,4 +212,37 @@ export function resetDemoStory() {
   }
   store()?.setItem(DEMO_KEY, JSON.stringify(fresh));
   store()?.removeItem("qadam:scan");
+}
+
+// ---------- 2.5: reminder to keep a backup (the data lives on this device only) ----------
+export const BACKUP_KEY = "qadam.backup.v1";
+/** Saved lessons of the teacher's own students. */
+function ownSavedLessons(): number {
+  const own = new Set(ownStudents().map((p) => p.code));
+  try {
+    const s = JSON.parse(store()?.getItem(DEMO_KEY) ?? "null");
+    if (!s) return 0;
+    return Object.keys(s.results ?? {}).filter((id) => own.has(s.lessons?.[id]?.code)).length;
+  } catch {
+    return 0;
+  }
+}
+/** Saves the backup file and remembers when, so the reminder waits for five new lessons. */
+export function downloadBackup() {
+  const blob = new Blob([JSON.stringify(exportBackup(), null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `qadam-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  store()?.setItem(BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), lessons: ownSavedLessons() }));
+}
+/** Five or more own lessons saved since the last backup file (or since the start). */
+export function backupDue(): { lessons: number; since: string | null } | null {
+  let last: { at: string; lessons: number } | null = null;
+  try {
+    last = JSON.parse(store()?.getItem(BACKUP_KEY) ?? "null");
+  } catch {}
+  const n = ownSavedLessons() - (last?.lessons ?? 0);
+  return n >= 5 ? { lessons: n, since: last?.at ?? null } : null;
 }

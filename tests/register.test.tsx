@@ -114,3 +114,41 @@ it("Settings: the teacher's profile can be removed while students stay", async (
   expect(screen.getByRole("button", { name: "Тіркелу" })).toBeTruthy();
   expect(localStorage.getItem("qadam.students.v1")).toContain("D-01");
 });
+
+it("backup reminder after five own lessons; downloading a copy resets it", async () => {
+  const { backupDue, downloadBackup } = await import("../src/lib/students");
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  const lessons: Record<string, unknown> = {},
+    results: Record<string, unknown> = {};
+  for (let i = 0; i < 5; i++) {
+    lessons["l" + i] = { id: "l" + i, code: "D-01", createdAt: new Date().toISOString() };
+    results["l" + i] = { v: { marks: ["ALONE"] }, r: { decisions: [] } };
+  }
+  localStorage.setItem("qadam.demo.v1", JSON.stringify({ history: [], lessons, results }));
+  expect(backupDue()).toEqual({ lessons: 5, since: null });
+  URL.createObjectURL = () => "blob:x";
+  URL.revokeObjectURL = () => {};
+  downloadBackup();
+  expect(backupDue()).toBeNull();
+});
+
+it("«Менің сыныбым»: weekly report table, and the feedback link carries no child data", async () => {
+  saveTeacher({ role: "TEACHER", name: "Дана", school: "", group: "1 «А»" });
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  localStorage.setItem(
+    "qadam.demo.v1",
+    JSON.stringify({
+      history: [],
+      lessons: { a: { id: "a", code: "D-01", skill: "COUNT", sequence: 1, createdAt: new Date().toISOString() } },
+      results: { a: { v: { marks: ["ALONE", "WITH_HINT"] }, r: { decisions: [] } } },
+    }),
+  );
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушылар" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Апталық есеп" }));
+  const row = (await screen.findByRole("rowheader", { name: "D-01" })).closest("tr")!;
+  expect(row.textContent).toContain("50%");
+  fireEvent.click(screen.getByRole("button", { name: "Артқа" }));
+  const fb = screen.getByRole("link", { name: /пікір жазу/i }).getAttribute("href")!;
+  expect(decodeURIComponent(fb)).toBe("https://wa.me/?text=Қадам AI туралы пікір: ");
+});

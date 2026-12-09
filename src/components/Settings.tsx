@@ -4,7 +4,7 @@ import { Download, Upload, Lock, Smartphone, Trash2, ShieldCheck, UserRound } fr
 import { roles, removeTeacher, teacher as loadTeacher, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Lang } from "../lib/lesson/material";
-import { exportBackup, importBackup, wipeDevice, ownStudents } from "../lib/students";
+import { importBackup, wipeDevice, ownStudents, downloadBackup } from "../lib/students";
 import { hasPin, setPin, clearPin, validPin, checkPin } from "../lib/pin";
 import { canInstall, install, installed, onInstallChange } from "../lib/pwa";
 
@@ -62,7 +62,7 @@ export function Settings({
                 {[roles[teacher.role][lang === "kk" ? 0 : 1], teacher.school, teacher.group].filter(Boolean).join(" · ")}
               </p>
               <p className="small">
-                {t("Тіркелген күні: ", "Зарегистрирован: ") + new Date(teacher.since).toLocaleDateString(lang === "kk" ? "kk-KZ" : "ru-RU")}
+                {t("Тіркелген күні: ", "Зарегистрирован: ") + new Date(teacher.since).toLocaleDateString("ru-RU")}
               </p>
               {leave ? (
                 <div className="confirm" role="group" aria-label={t("Профильді өшіру", "Удалить профиль")}>
@@ -176,12 +176,7 @@ export function Settings({
             <Button
               variant="primary"
               onClick={() => {
-                const blob = new Blob([JSON.stringify(exportBackup(), null, 1)], { type: "application/json" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = `qadam-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                downloadBackup();
                 setStatus(t("Көшірме жүктелді.", "Копия скачана."));
               }}
             >
