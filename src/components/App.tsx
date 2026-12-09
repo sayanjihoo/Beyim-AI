@@ -17,6 +17,9 @@ import {
   CircleDot,
   Landmark,
   PencilLine,
+  UsersRound,
+  Settings2,
+  Plus,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -38,7 +41,12 @@ import {
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
-import { workspace, api, start, finish, editTask, EditRejected } from "../lib/client";
+import { workspace, api, start, finish, editTask, EditRejected, studentStats, type StudentStats } from "../lib/client";
+import { Students } from "./Students";
+import { Settings, LockScreen } from "./Settings";
+import { unlocked } from "../lib/pin";
+import "../lib/pwa";
+import { isDemo, resetDemoStory } from "../lib/students";
 import { TaskEditor } from "./TaskEditor";
 import { adapt } from "../lib/adaptation/engine";
 import { profiles } from "../lib/fixtures";
@@ -130,8 +138,39 @@ export function App({ offline = false }: { offline?: boolean }) {
     [editProblems, setEditProblems] = useState<string[]>([]);
   const [card, K] = useState<Card | null>(null),
     [graphSkill, F] = useState<Skill>("COUNT");
+  const [open, setOpen] = useState(true);
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    try {
+      setWelcome(offline && !localStorage.getItem("qadam.welcome.v1"));
+    } catch {}
+  }, [offline]);
+  function closeWelcome() {
+    try {
+      localStorage.setItem("qadam.welcome.v1", "1");
+    } catch {}
+    setWelcome(false);
+  }
+  useEffect(() => setOpen(!offline || unlocked()), [offline]);
+  const [view, setView] = useState<"lesson" | "students" | "settings">("lesson"),
+    [newStudent, setNewStudent] = useState(false),
+    [stats, setStats] = useState<Record<string, StudentStats>>({});
   const requestId = useRef(""),
     lock = useRef(false);
+  async function refreshStudents() {
+    const w = await workspace(offline);
+    W(w);
+    if (offline) setStats(studentStats());
+    return w;
+  }
+  function go(v: "lesson" | "students" | "settings", fresh = false) {
+    if (v === "students" && offline) setStats(studentStats());
+    setNewStudent(fresh);
+    setView(v);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("#students-title, #settings-title")?.focus(),
+    );
+  }
   const p = ws?.profiles.find((p) => p.code === code) ?? profiles[0],
     k = lang === "kk" ? 0 : 1;
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
@@ -299,6 +338,22 @@ export function App({ offline = false }: { offline?: boolean }) {
             </span>
             Қадам <em>AI</em>
           </div>
+          {offline && ws && open && (
+            <nav className="mainnav" aria-label={t("Бөлімдер", "Разделы")}>
+              <button aria-current={view === "students" ? "page" : undefined} onClick={() => go("students")}>
+                <UsersRound aria-hidden="true" />
+                {t("Оқушылар", "Ученики")}
+              </button>
+              <button aria-current={view === "lesson" ? "page" : undefined} onClick={() => setView("lesson")}>
+                <NotebookPen aria-hidden="true" />
+                {t("Сабақ", "Занятие")}
+              </button>
+              <button aria-current={view === "settings" ? "page" : undefined} onClick={() => go("settings")}>
+                <Settings2 aria-hidden="true" />
+                {t("Баптаулар", "Настройки")}
+              </button>
+            </nav>
+          )}
           <div className="barEnd">
             <div className="langs" aria-label={t("Тіл", "Язык")}>
               {(["kk", "ru"] as const).map((l) => (
@@ -332,7 +387,9 @@ export function App({ offline = false }: { offline?: boolean }) {
         </div>
       </header>
       <main>
-        {needLogin ? (
+        {!open ? (
+          <LockScreen lang={lang} onOpen={() => setOpen(true)} />
+        ) : needLogin ? (
           <section className="panel login">
             <Landmark />
             <h1>{t("Педагог кабинеті", "Кабинет педагога")}</h1>
@@ -364,6 +421,31 @@ export function App({ offline = false }: { offline?: boolean }) {
           </section>
         ) : !ws ? (
           <p role="status">{t("Жүктелуде…", "Загрузка…")}</p>
+        ) : offline && view === "students" ? (
+          <Students
+            key={newStudent ? "new" : "list"}
+            lang={lang}
+            students={ws.profiles}
+            stats={stats}
+            startNew={newStudent}
+            onChanged={() => {
+              setNewStudent(false);
+              void refreshStudents();
+            }}
+            onOpen={(s) => {
+              reset();
+              pick(s);
+              setView("lesson");
+            }}
+          />
+        ) : offline && view === "settings" ? (
+          <Settings
+            lang={lang}
+            onChanged={async () => {
+              const w = await refreshStudents();
+              if (!w.profiles.some((x) => x.code === code)) pick(w.profiles[0]);
+            }}
+          />
         ) : stage === "child" && lesson ? (
           <Child
             lesson={lesson}
@@ -385,6 +467,22 @@ export function App({ offline = false }: { offline?: boolean }) {
                   ? t("Демо режимі", "Деморежим")
                   : t("Педагог кабинеті", "Кабинет педагога")}
               </div>
+              {offline && stage === "create" && (
+                <Button
+                  variant="plain"
+                  className="demoreset"
+                  onClick={() => {
+                    // Restores the fictional demo story; the teacher's own students are kept.
+                    try {
+                      resetDemoStory();
+                    } catch {}
+                    location.hash = "";
+                    location.reload();
+                  }}
+                >
+                  {t("Демоны басынан бастау", "Начать демо заново")}
+                </Button>
+              )}
               <h1>
                 {stage === "create"
                   ? t("Сабақ шеберханасы", "Мастерская урока")
@@ -407,6 +505,37 @@ export function App({ offline = false }: { offline?: boolean }) {
                     skillNames[skill][lang]}
               </p>
             </div>
+            {stage === "create" && welcome && (
+              <section className="panel welcome" aria-labelledby="welcome-title">
+                <h2 id="welcome-title">{t("Қадам AI-ға қош келдіңіз", "Добро пожаловать в Қадам AI")}</h2>
+                <ol className="steps">
+                  <li>
+                    <b>{t("Оқушы профилі", "Профиль ученика")}</b>
+                    <span>{t("Аты-жөнсіз: тек код, оқу деңгейі, зейін, жауап тәсілі.", "Без имени: только код, чтение, внимание, способ ответа.")}</span>
+                  </li>
+                  <li>
+                    <b>{t("Сабақ", "Занятие")}</b>
+                    <span>{t("Тақырыпты жазасыз — тапсырмалар профильге бейімделеді.", "Пишете тему — задания подстраиваются под профиль.")}</span>
+                  </li>
+                  <li>
+                    <b>{t("Белгі → келесі сабақ", "Отметка → следующее занятие")}</b>
+                    <span>{t("Белгілеріңізге қарай келесі сабақ өзгереді, себебі көрсетіледі.", "По вашим отметкам следующее занятие меняется, причина показана.")}</span>
+                  </li>
+                </ol>
+                <div className="toolbar">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      closeWelcome();
+                      go("students", true);
+                    }}
+                  >
+                    {t("Өз оқушымды қосу", "Добавить своего ученика")}
+                  </Button>
+                  <Button onClick={closeWelcome}>{t("Демо-оқушымен байқау", "Попробовать на демо-ученике")}</Button>
+                </div>
+              </section>
+            )}
             {stage === "create" && (
               <div className="layout">
                 <div className="panel compose">
@@ -425,9 +554,18 @@ export function App({ offline = false }: { offline?: boolean }) {
                     }
                   >
                     {ws.profiles.map((p) => (
-                      <option key={p.code}>{p.code}</option>
+                      <option key={p.code} value={p.code}>
+                        {p.code}
+                        {offline && isDemo(p.code) ? " · " + t("демо", "демо") : ""}
+                      </option>
                     ))}
                   </select>
+                  {offline && (
+                    <Button variant="plain" className="addinline" onClick={() => go("students", true)}>
+                      <Plus aria-hidden="true" />
+                      {t("Жаңа оқушы", "Новый ученик")}
+                    </Button>
+                  )}
                   <fieldset>
                     <legend>{t("Сабақ дағдысы", "Навык занятия")}</legend>
                     <div className="skills">

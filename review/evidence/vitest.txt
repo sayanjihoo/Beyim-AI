@@ -1,26 +1,29 @@
 
  RUN  v3.2.6 /home/claude/qoldau-hackathon
 
- ✓ tests/flow.test.tsx (14 tests) 2627ms
-   ✓ complete bilingual demo and open the parent view for 'A-07'  419ms
-   ✓ complete bilingual demo and open the parent view for 'C-03'  372ms
-   ✓ gives soft feedback, keeps only the service result and lets the teacher correct marks  380ms
- ✓ tests/topics.test.ts (70 tests) 2430ms
-   ✓ preserves generated and shared home cards for all eight categories  2181ms
- ✓ tests/server.test.ts (4 tests) 1669ms
- ✓ tests/accuracy.test.ts (172 tests) 1520ms
-   ✓ stage 1-FIX rules > shows a word at most twice per lesson for every profile  1219ms
- ✓ tests/material.test.ts (20 tests) 81ms
+ ✓ tests/flow.test.tsx (15 tests) 3046ms
+   ✓ complete bilingual demo and open the parent view for 'A-07'  513ms
+   ✓ complete bilingual demo and open the parent view for 'B-12'  302ms
+   ✓ complete bilingual demo and open the parent view for 'C-03'  308ms
+   ✓ gives soft feedback, keeps only the service result and lets the teacher correct marks  564ms
+ ✓ tests/students.test.tsx (5 tests) 939ms
+   ✓ adds an own student, prepares a lesson for them and shows it on their card  696ms
+ ✓ tests/topics.test.ts (70 tests) 2715ms
+   ✓ preserves generated and shared home cards for all eight categories  2487ms
+ ✓ tests/server.test.ts (4 tests) 1667ms
+ ✓ tests/accuracy.test.ts (172 tests) 1718ms
+   ✓ stage 1-FIX rules > shows a word at most twice per lesson for every profile  1380ms
 stdout | tests/ai.test.ts > AI evaluation script > writes 'не запускался' and no numbers without a key
-AI eval не запускался (нет OPENAI_API_KEY) → /tmp/qadam-eval-aMPtBt/ai-eval.json
+AI eval не запускался (нет OPENAI_API_KEY) → /tmp/qadam-eval-0m4Y4x/ai-eval.json
 
- ✓ tests/ai.test.ts (8 tests) 80ms
- ✓ tests/adaptation.test.ts (22 tests) 17ms
- ✓ tests/engine.test.ts (21 tests) 15ms
- ✓ tests/sqlite-init.test.ts (1 test) 5ms
+ ✓ tests/ai.test.ts (8 tests) 75ms
+ ✓ tests/material.test.ts (20 tests) 92ms
+ ✓ tests/adaptation.test.ts (22 tests) 14ms
+ ✓ tests/engine.test.ts (21 tests) 13ms
+ ✓ tests/sqlite-init.test.ts (1 test) 4ms
 
- Test Files  9 passed (9)
-      Tests  332 passed (332)
-   Start at  08:21:58
-   Duration  11.87s (transform 551ms, setup 0ms, collect 1.27s, tests 8.44s, environment 367ms, prepare 544ms)
+ Test Files  10 passed (10)
+      Tests  338 passed (338)
+   Start at  09:01:55
+   Duration  14.70s (transform 573ms, setup 0ms, collect 1.73s, tests 10.28s, environment 687ms, prepare 557ms)
 

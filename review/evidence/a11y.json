@@ -1,112 +1,82 @@
 [
   {
     "screen": "01-teacher-create",
-    "textChecked": 33,
+    "textChecked": 47,
     "contrast": [],
-    "controls": 10,
+    "controls": 17,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "01-teacher-create",
-      "focused": 10,
+      "focused": 17,
       "missing": []
     }
   },
   {
     "screen": "02-unknown-topic",
-    "textChecked": 39,
+    "textChecked": 53,
     "contrast": [],
-    "controls": 14,
+    "controls": 21,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "02-unknown-topic",
-      "focused": 14,
+      "focused": 21,
       "missing": []
     }
   },
   {
     "screen": "03-prepare-count",
-    "textChecked": 39,
+    "textChecked": 42,
     "contrast": [],
-    "controls": 9,
+    "controls": 12,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "03-prepare-count",
-      "focused": 9,
+      "focused": 12,
       "missing": []
     }
   },
   {
     "screen": "04-edit-task",
-    "textChecked": 58,
+    "textChecked": 61,
     "contrast": [],
-    "controls": 26,
+    "controls": 29,
     "disabled": 4,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "04-edit-task",
-      "focused": 22,
+      "focused": 25,
       "missing": []
     }
   },
   {
     "screen": "05-child-count-frame",
-    "textChecked": 18,
+    "textChecked": 21,
     "contrast": [],
-    "controls": 16,
+    "controls": 19,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "05-child-count-frame",
-      "focused": 16,
+      "focused": 19,
       "missing": []
     }
   },
   {
     "screen": "06-child-classify",
-    "textChecked": 18,
-    "contrast": [],
-    "controls": 7,
-    "disabled": 0,
-    "small": [],
-    "nonNative": [],
-    "clickDivs": [],
-    "focus": {
-      "screen": "06-child-classify",
-      "focused": 7,
-      "missing": []
-    }
-  },
-  {
-    "screen": "07-prepare-read-note",
-    "textChecked": 39,
-    "contrast": [],
-    "controls": 8,
-    "disabled": 0,
-    "small": [],
-    "nonNative": [],
-    "clickDivs": [],
-    "focus": {
-      "screen": "07-prepare-read-note",
-      "focused": 8,
-      "missing": []
-    }
-  },
-  {
-    "screen": "08-child-read-feedback",
-    "textChecked": 17,
+    "textChecked": 21,
     "contrast": [],
     "controls": 10,
     "disabled": 0,
@@ -114,53 +84,83 @@
     "nonNative": [],
     "clickDivs": [],
     "focus": {
-      "screen": "08-child-read-feedback",
+      "screen": "06-child-classify",
       "focused": 10,
       "missing": []
     }
   },
   {
-    "screen": "09-rate",
-    "textChecked": 23,
+    "screen": "07-prepare-read-note",
+    "textChecked": 42,
     "contrast": [],
-    "controls": 12,
+    "controls": 11,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "07-prepare-read-note",
+      "focused": 11,
+      "missing": []
+    }
+  },
+  {
+    "screen": "08-child-read-feedback",
+    "textChecked": 20,
+    "contrast": [],
+    "controls": 13,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "08-child-read-feedback",
+      "focused": 13,
+      "missing": []
+    }
+  },
+  {
+    "screen": "09-rate",
+    "textChecked": 26,
+    "contrast": [],
+    "controls": 15,
     "disabled": 1,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "09-rate",
-      "focused": 11,
+      "focused": 14,
       "missing": []
     }
   },
   {
     "screen": "10-result-next-lesson",
-    "textChecked": 37,
+    "textChecked": 40,
     "contrast": [],
-    "controls": 7,
+    "controls": 10,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "10-result-next-lesson",
-      "focused": 7,
+      "focused": 10,
       "missing": []
     }
   },
   {
     "screen": "12-result-chart-two-lessons",
-    "textChecked": 38,
+    "textChecked": 41,
     "contrast": [],
-    "controls": 7,
+    "controls": 10,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "12-result-chart-two-lessons",
-      "focused": 7,
+      "focused": 10,
       "missing": []
     }
   },

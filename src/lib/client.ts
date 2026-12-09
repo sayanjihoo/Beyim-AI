@@ -1,6 +1,6 @@
 import { adapt } from "./adaptation/engine";
 import type { Mark } from "./adaptation/types";
-import { profiles, outcomes } from "./fixtures";
+import { allStudents, findStudent, initialDemoState } from "./students";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
 import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
@@ -30,31 +30,18 @@ interface DemoState {
 const KEY = "qadam.demo.v1";
 function load(): DemoState {
   const data = localStorage.getItem(KEY);
-  return data
-    ? JSON.parse(data)
-    : {
-        lessons: {},
-        results: {},
-        history: profiles.flatMap((p, i) =>
-          outcomes[i].map((outcome, j) => ({
-            studentCode: p.code,
-            skill: "COUNT",
-            sequence: 1,
-            position: j + 1,
-            outcome,
-          })),
-        ),
-      };
+  return data ? JSON.parse(data) : (initialDemoState() as unknown as DemoState);
 }
 export const workspace = (offline: boolean): Promise<Workspace> =>
-  offline ? Promise.resolve({ profiles, ai: false }) : api("session");
+  offline ? Promise.resolve({ profiles: allStudents(), ai: false }) : api("session");
 export async function start(offline: boolean, v: Input): Promise<LessonView> {
   v = { ...v, skill: effectiveSkill(v.skill, v.topic) };
   if (!offline) return api("lesson", v);
   if (!acceptable(v.topic)) throw Error("422");
   const state = load();
   if (state.lessons[v.requestId]) return state.lessons[v.requestId];
-  const p = profiles.find((s) => s.code === v.code)!;
+  const p = findStudent(v.code);
+  if (!p) throw Error("422");
   const { params } = adapt(p, v.skill, state.history);
   const { material, source, variant, notice } = localMaterial(v, params);
   if (!material.tasks.length) throw Error("400");
@@ -102,7 +89,8 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
           m.sequence > lesson.sequence,
       );
   if (later) throw Error("409");
-  const p = profiles.find((s) => s.code === lesson.code)!;
+  const p = findStudent(lesson.code);
+  if (!p) throw Error("422");
   state.history = state.history.filter(
     (m) => !(m.studentCode === p.code && m.sequence === lesson.sequence),
   );
@@ -161,4 +149,27 @@ export async function editTask(offline: boolean, v: Edit): Promise<LessonView> {
   state.lessons[v.id] = result.view;
   localStorage.setItem(KEY, JSON.stringify(state));
   return result.view;
+}
+
+export interface StudentStats {
+  lessons: number;
+  /** Share of tasks done independently per lesson, oldest first (all skills). */
+  trend: number[];
+  lastSkill: Mark["skill"] | null;
+}
+/** Per-student summary for the students screen (offline workspace only). */
+export function studentStats(): Record<string, StudentStats> {
+  const out: Record<string, StudentStats> = {};
+  const history = load().history;
+  const byStudent = new Map<string, Mark[]>();
+  for (const m of history) byStudent.set(m.studentCode, [...(byStudent.get(m.studentCode) ?? []), m]);
+  for (const [code, marks] of byStudent) {
+    const pts = points(marks);
+    out[code] = {
+      lessons: pts.length,
+      trend: pts.map((p) => Math.round((100 * p.alone) / p.total)),
+      lastSkill: pts.at(-1)?.skill ?? null,
+    };
+  }
+  return out;
 }

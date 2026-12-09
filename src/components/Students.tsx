@@ -1,0 +1,351 @@
+"use client";
+import { useState } from "react";
+import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles } from "lucide-react";
+import { Button } from "./ui/button";
+import type { Profile } from "../lib/adaptation/types";
+import type { Lang } from "../lib/lesson/material";
+import { skillNames } from "../lib/lesson/material";
+import type { StudentStats } from "../lib/client";
+import {
+  saveStudent,
+  removeStudent,
+  blankStudent,
+  isDemo,
+} from "../lib/students";
+
+const T = (lang: Lang) => (kk: string, ru: string) => (lang === "kk" ? kk : ru);
+
+const reading = {
+  NONE: ["Оқуды енді бастады", "Начинает читать"],
+  SYLLABLES: ["Буындап оқиды", "Читает по слогам"],
+  WORDS: ["Сөздерді оқиды", "Читает слова"],
+  TEXT: ["Мәтінді оқиды", "Читает текст"],
+} as const;
+const answers = {
+  POINT: ["Көрсету", "Показать"],
+  CHOOSE: ["Таңдау", "Выбор"],
+  SAY: ["Айту", "Сказать"],
+  WRITE: ["Жазу", "Написать"],
+} as const;
+const themes = {
+  ANIMALS: ["🐾 Жануарлар", "🐾 Животные"],
+  NATURE: ["🌿 Табиғат", "🌿 Природа"],
+  SPACE: ["🚀 Ғарыш", "🚀 Космос"],
+} as const;
+const themeEmoji = { ANIMALS: "🐾", NATURE: "🌿", SPACE: "🚀" } as const;
+const minutes = [3, 5, 8, 10, 15, 20] as const;
+
+function Choice<K extends string>({
+  legend,
+  value,
+  options,
+  onChange,
+  lang,
+}: {
+  legend: string;
+  value: K;
+  options: Record<K, readonly [string, string]>;
+  onChange: (v: K) => void;
+  lang: Lang;
+}) {
+  return (
+    <fieldset className="choice">
+      <legend>{legend}</legend>
+      <div className="chips">
+        {(Object.keys(options) as K[]).map((k) => (
+          <button
+            type="button"
+            key={k}
+            aria-pressed={value === k}
+            onClick={() => onChange(k)}
+          >
+            {options[k][lang === "kk" ? 0 : 1]}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function YesNo({
+  legend,
+  value,
+  onChange,
+  lang,
+}: {
+  legend: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  lang: Lang;
+}) {
+  const t = T(lang);
+  return (
+    <fieldset className="choice">
+      <legend>{legend}</legend>
+      <div className="chips">
+        <button type="button" aria-pressed={value} onClick={() => onChange(true)}>
+          {t("Иә", "Да")}
+        </button>
+        <button type="button" aria-pressed={!value} onClick={() => onChange(false)}>
+          {t("Жоқ", "Нет")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+export function StudentForm({
+  lang,
+  initial,
+  onSaved,
+  onCancel,
+}: {
+  lang: Lang;
+  initial: Profile | null;
+  onSaved: (p: Profile) => void;
+  onCancel: () => void;
+}) {
+  const t = T(lang);
+  const [p, setP] = useState<Profile>(initial ?? blankStudent(lang));
+  const [error, setError] = useState("");
+  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => {
+    setError("");
+    setP({ ...p, [k]: v });
+  };
+  return (
+    <form
+      className="panel studentform"
+      aria-labelledby="studentform-title"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const code = p.code.trim().toUpperCase();
+        if (!/^[A-Z]-\d{2,4}$/.test(code))
+          return setError(t("Код үлгісі: латын әрпі, сызықша, 2–4 сан. Мысалы: D-01.", "Формат кода: латинская буква, дефис, 2–4 цифры. Например: D-01."));
+        try {
+          onSaved(saveStudent({ ...p, code }, initial?.code));
+        } catch (err) {
+          const m = (err as Error).message;
+          setError(
+            m === "taken"
+              ? t("Бұл код бос емес.", "Этот код уже занят.")
+              : m === "demo"
+                ? t("Демо-оқушының кодын қолдануға болмайды.", "Код демо-ученика использовать нельзя.")
+                : t("Профильді тексеріңіз.", "Проверьте профиль."),
+          );
+        }
+      }}
+    >
+      <h2 id="studentform-title">
+        {initial ? t("Оқушы профилін өзгерту", "Изменить профиль ученика") : t("Жаңа оқушы", "Новый ученик")}
+      </h2>
+      <p className="privacy">
+        <ShieldCheck aria-hidden="true" />
+        {t(
+          "Аты-жөнін, диагнозын, суретін енгізбеңіз: тек код пен оқуға қажет ерекшеліктер. Деректер осы құрылғыда ғана сақталады.",
+          "Не вводите имя, диагноз и фото: только код и особенности, нужные для занятий. Данные хранятся только на этом устройстве.",
+        )}
+      </p>
+      <label htmlFor="student-code">{t("Оқушы коды", "Код ученика")}</label>
+      <input
+        id="student-code"
+        value={p.code}
+        maxLength={7}
+        autoComplete="off"
+        onChange={(e) => set("code", e.target.value.toUpperCase())}
+      />
+      <Choice lang={lang} legend={t("Оқу деңгейі", "Чтение")} value={p.reading} options={reading} onChange={(v) => set("reading", v)} />
+      <fieldset className="choice">
+        <legend>{t("Зейін ұзақтығы, минут", "Внимание, минут")}</legend>
+        <div className="chips">
+          {minutes.map((m) => (
+            <button type="button" key={m} aria-pressed={p.attentionMinutes === m} onClick={() => set("attentionMinutes", m)}>
+              {m}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <Choice lang={lang} legend={t("Жауап беру тәсілі", "Способ ответа")} value={p.answerFormat} options={answers} onChange={(v) => set("answerFormat", v)} />
+      <YesNo lang={lang} legend={t("Көрнекі тірек (суреттер) керек пе?", "Нужна визуальная опора (картинки)?")} value={p.visualSupport} onChange={(v) => set("visualSupport", v)} />
+      <YesNo lang={lang} legend={t("Дыбыс бәсең болсын ба?", "Тихий звук?")} value={p.quietSound} onChange={(v) => set("quietSound", v)} />
+      <YesNo lang={lang} legend={t("Тыныш түстер керек пе?", "Спокойные цвета?")} value={p.calmColors} onChange={(v) => set("calmColors", v)} />
+      <Choice lang={lang} legend={t("Қызығушылығы", "Интерес")} value={p.interestTheme} options={themes} onChange={(v) => set("interestTheme", v)} />
+      <Choice
+        lang={lang}
+        legend={t("Сабақ тілі", "Язык занятий")}
+        value={p.language}
+        options={{ kk: ["Қазақша", "Казахский"], ru: ["Орысша", "Русский"] }}
+        onChange={(v) => set("language", v)}
+      />
+      {error && (
+        <p role="alert" className="formerror">
+          {error}
+        </p>
+      )}
+      <div className="toolbar">
+        <Button variant="primary" type="submit">
+          {t("Сақтау", "Сохранить")}
+        </Button>
+        <Button type="button" onClick={onCancel}>
+          {t("Болдырмау", "Отмена")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Trend({ values, lang }: { values: number[]; lang: Lang }) {
+  const t = T(lang);
+  if (!values.length) return <p className="small">{t("Сабақ әлі жоқ", "Занятий пока нет")}</p>;
+  const last = values.slice(-6);
+  return (
+    <div className="trend" role="img" aria-label={t("Өздігінен орындалғаны, %: ", "Самостоятельно, %: ") + last.join(", ")}>
+      {last.map((v, i) => (
+        <span key={i} style={{ height: Math.max(6, v * 0.44) + "px" }} title={v + "%"} />
+      ))}
+      <b>{last.at(-1)}%</b>
+    </div>
+  );
+}
+
+export function Students({
+  lang,
+  students,
+  stats,
+  onOpen,
+  onChanged,
+  startNew = false,
+}: {
+  lang: Lang;
+  students: Profile[];
+  stats: Record<string, StudentStats>;
+  onOpen: (p: Profile) => void;
+  onChanged: () => void;
+  startNew?: boolean;
+}) {
+  const t = T(lang);
+  const [editing, setEditing] = useState<Profile | "new" | null>(startNew ? "new" : null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const own = students.filter((s) => !isDemo(s.code));
+  const demo = students.filter((s) => isDemo(s.code));
+  if (editing)
+    return (
+      <StudentForm
+        lang={lang}
+        initial={editing === "new" ? null : editing}
+        onCancel={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          onChanged();
+        }}
+      />
+    );
+  const card = (s: Profile) => {
+    const st = stats[s.code];
+    const demoCard = isDemo(s.code);
+    return (
+      <li key={s.code} className="studentcard">
+        <div className="studenthead">
+          <span className="avatar" aria-hidden="true">
+            {themeEmoji[s.interestTheme]}
+          </span>
+          <div>
+            <h3>
+              {t("Оқушы", "Ученик")} {s.code}
+            </h3>
+            <p className="small">
+              {demoCard ? t("Демо · ойдан алынған", "Демо · вымышленный") + " · " : ""}
+              {st ? st.lessons + " " + t("сабақ", "занятий") : t("Жаңа", "Новый")}
+              {st?.lastSkill ? " · " + skillNames[st.lastSkill][lang] : ""}
+            </p>
+          </div>
+        </div>
+        <ul className="traits">
+          <li>{reading[s.reading][lang === "kk" ? 0 : 1]}</li>
+          <li>
+            {s.attentionMinutes} {t("мин зейін", "мин внимания")}
+          </li>
+          <li>{answers[s.answerFormat][lang === "kk" ? 0 : 1]}</li>
+          {s.visualSupport && <li>{t("Суреттер", "Картинки")}</li>}
+        </ul>
+        <Trend values={st?.trend ?? []} lang={lang} />
+        {confirm === s.code ? (
+          <div className="confirm" role="group" aria-label={t("Өшіруді растау", "Подтверждение удаления")}>
+            <p>
+              {t(
+                "Оқушы мен оның барлық сабақтары осы құрылғыдан өшіріледі. Қайтару мүмкін емес.",
+                "Ученик и все его занятия будут удалены с этого устройства. Вернуть нельзя.",
+              )}
+            </p>
+            <div className="toolbar">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  removeStudent(s.code);
+                  setConfirm(null);
+                  onChanged();
+                }}
+              >
+                {t("Иә, өшіру", "Да, удалить")}
+              </Button>
+              <Button onClick={() => setConfirm(null)}>{t("Жоқ", "Нет")}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="toolbar">
+            <Button variant="primary" onClick={() => onOpen(s)}>
+              <Play />
+              {t("Сабақ дайындау", "Готовить занятие")}
+            </Button>
+            {!demoCard && (
+              <>
+                <Button onClick={() => setEditing(s)} aria-label={t("Өзгерту", "Изменить") + " " + s.code}>
+                  <PencilLine />
+                  {t("Өзгерту", "Изменить")}
+                </Button>
+                <Button onClick={() => setConfirm(s.code)} aria-label={t("Өшіру", "Удалить") + " " + s.code}>
+                  <Trash2 />
+                  {t("Өшіру", "Удалить")}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
+  return (
+    <section aria-labelledby="students-title">
+      <div className="heading">
+        <h1 id="students-title" tabIndex={-1}>
+          {t("Оқушылар", "Ученики")}
+        </h1>
+        <p>
+          {t(
+            "Әр оқушының профилі сабақты бейімдейді, ал белгілеріңіз келесі сабақты өзгертеді.",
+            "Профиль каждого ученика адаптирует занятие, а ваши отметки меняют следующее.",
+          )}
+        </p>
+      </div>
+      <ul className="studentgrid">
+        <li className="studentcard addcard">
+          <button type="button" className="addstudent" onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" />
+            {t("Жаңа оқушы қосу", "Добавить ученика")}
+          </button>
+        </li>
+        {own.map(card)}
+      </ul>
+      {!own.length && (
+        <p className="emptyhint">
+          <Sparkles aria-hidden="true" />
+          {t(
+            "Әзірге өз оқушыларыңыз жоқ. Біріншісін қосыңыз немесе төмендегі демо-оқушылармен байқап көріңіз.",
+            "Своих учеников пока нет. Добавьте первого или попробуйте на демо-учениках ниже.",
+          )}
+        </p>
+      )}
+      <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
+      <ul className="studentgrid">{demo.map(card)}</ul>
+    </section>
+  );
+}

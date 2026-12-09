@@ -320,3 +320,22 @@ it("exports the skill dynamics as an anonymous CSV for the pilot", async () => {
   for (const l of lines.slice(1)) expect(l).toMatch(/^B-12,(COUNT|ADD|READ|CLASSIFY),\d+,\d+,\d+,\d+$/);
   click.mockRestore();
 });
+
+it("restarts the demo story from the start screen", async () => {
+  const reload = vi.fn();
+  const loc = window.location;
+  Object.defineProperty(window, "location", { configurable: true, value: { ...loc, hash: "", reload } });
+  try {
+    localStorage.setItem("qadam.demo.v1", "{}");
+    localStorage.setItem("qadam:scan", '{"on":true,"ms":2000}');
+    render(<App offline />);
+    fireEvent.click(await screen.findByRole("button", { name: "Демоны басынан бастау" }));
+    const state = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
+    expect(Object.keys(state.lessons)).toEqual([]);
+    expect(state.history.length).toBeGreaterThan(0);
+    expect(localStorage.getItem("qadam:scan")).toBeNull();
+    expect(reload).toHaveBeenCalled();
+  } finally {
+    Object.defineProperty(window, "location", { configurable: true, value: loc });
+  }
+});
