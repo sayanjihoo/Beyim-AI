@@ -167,10 +167,12 @@ export function routineMaterial(topic: string, p: AdaptationParams, generic: boo
   const tasks = Array.from({ length: p.tasksPerLesson }, (_, i) => {
     const key = list[i % list.length];
     const r = routines[key].steps;
-    // How many steps are already shown: always one for the easiest profile, otherwise 1..3 in turn.
-    const known = many ? 1 + (i % 3) : 1;
+    // Stronger profiles see the first 1..3 steps; the easiest profile sees ONE step, and that
+    // step moves along the routine (1st → ?, 2nd → ?, 3rd → ?) so no two tasks are the same.
+    const start = many ? 0 : i % 3;
+    const known = many ? 1 + (i % 3) : start + 1;
     const answer = r[known];
-    const later = r.slice(known + 1);
+    const later = [...r.slice(known + 1), ...r.slice(0, start)];
     // Distractors also come from a different routine, so the child compares meaning, not position.
     const otherKey = list.find((k) => k !== key) ?? mix.find((k) => k !== key)!;
     const other = routines[otherKey].steps;
@@ -179,8 +181,8 @@ export function routineMaterial(topic: string, p: AdaptationParams, generic: boo
     return {
       steps: steps(pair("Келесі не?", "Что дальше?"), pair("Суреттерді ретімен қара.", "Смотри по порядку."), p),
       visual: pair(
-        [...r.slice(0, known).map((s) => s.kk), "❓"].join("\n"),
-        [...r.slice(0, known).map((s) => s.ru), "❓"].join("\n"),
+        [...r.slice(start, known).map((s) => s.kk), "❓"].join("\n"),
+        [...r.slice(start, known).map((s) => s.ru), "❓"].join("\n"),
       ),
       format: p.answerFormat,
       options: selectable(p) ? rotate(pick, i % pick.length) : [],

@@ -178,3 +178,12 @@ describe("QA 9.12: every suggested topic works", () => {
           expect(localMaterial({ skill, topic: s[lang] }, base).variant, skill + ": " + s[lang]).not.toBe("unknown");
   });
 });
+
+describe("QA 9.12: the easiest profile does not get the same routine task three times", () => {
+  it("one step is shown and it moves along the routine", () => {
+    const easy = { ...adapt(profiles[1], "ROUTINE", []).params, maxSentenceWords: 3, tasksPerLesson: 3, answerFormat: "POINT" as const };
+    const tasks = localMaterial({ skill: "ROUTINE", topic: "Қол жуу" }, easy).material.tasks;
+    expect(tasks.map((t) => t.visual.kk)).toEqual(["🚰 Суды аш\n❓", "🧼 Қолды сабында\n❓", "💧 Көбікті шай\n❓"]);
+    expect(tasks.map((t) => t.answer.kk)).toEqual(["🧼 Қолды сабында", "💧 Көбікті шай", "🧻 Қолды сүрт"]);
+  });
+});
