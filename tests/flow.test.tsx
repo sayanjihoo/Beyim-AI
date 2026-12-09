@@ -380,3 +380,24 @@ it("2.1: emotions show a situation and the emotion words as answers", async () =
   render(<App offline />);
   await screen.findByText("Что сегодня порадовало?");
 });
+
+it("2.2: the parent card goes to WhatsApp with today's summary, one home exercise and the link", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "A-07" } });
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  fireEvent.change(screen.getByLabelText("Тема и цель"), { target: { value: "Считаем яблоки" } });
+  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Открыть режим ребёнка" }));
+  for (let i = 0; i < 4; i++)
+    fireEvent.click(screen.getByRole("button", { name: i === 3 ? "Завершить" : "Дальше" }));
+  for (const field of screen.getAllByRole("group"))
+    fireEvent.click(within(field).getByRole("button", { name: "Самостоятельно" }));
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить результат" }));
+  const wa = await screen.findByRole("link", { name: "Отправить в WhatsApp" });
+  const href = wa.getAttribute("href")!;
+  expect(href.startsWith("https://wa.me/?text=")).toBe(true);
+  const text = decodeURIComponent(href.slice("https://wa.me/?text=".length));
+  expect(text).toContain("Дома: Посчитай два яблока.");
+  expect(text).toContain("Если трудно");
+  expect(text).not.toContain("A-07");
+});

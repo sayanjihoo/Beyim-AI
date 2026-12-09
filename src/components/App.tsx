@@ -22,6 +22,7 @@ import {
   Plus,
   Smile,
   ListOrdered,
+  MessageCircle,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -1229,6 +1230,30 @@ export function App({ offline = false }: { offline?: boolean }) {
                         rel="noreferrer"
                       >
                         {t("Карточканы ашу", "Открыть карточку")}
+                      </a>
+                    )}
+                    {link && (
+                      // 2.2: in the survey all four parents said the teacher writes to them in WhatsApp.
+                      <a
+                        className="btn secondary"
+                        href={
+                          "https://wa.me/?text=" +
+                          encodeURIComponent(
+                            [
+                              t("Бүгін сабақта: ", "Сегодня на занятии: ") + result.card.summary[lang],
+                              t("Үйде: ", "Дома: ") + result.card.home[lang],
+                              result.card.ifHard?.[lang] ?? "",
+                              link.startsWith("file:") ? "" : link,
+                            ]
+                              .filter(Boolean)
+                              .join("\n"),
+                          )
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <MessageCircle aria-hidden="true" />
+                        {t("WhatsApp-қа жіберу", "Отправить в WhatsApp")}
                       </a>
                     )}
                     {link && !link.startsWith("file:") && (
