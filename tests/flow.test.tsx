@@ -401,3 +401,45 @@ it("2.2: the parent card goes to WhatsApp with today's summary, one home exercis
   expect(text).toContain("Если трудно");
   expect(text).not.toContain("A-07");
 });
+
+it("2.4: the big button on any Arduino over USB serial: each 'P' is one press", async () => {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const port = {
+    readable: new ReadableStream<Uint8Array>({ start: (c) => void (controller = c) }),
+    open: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
+  };
+  Object.defineProperty(navigator, "serial", { configurable: true, value: { requestPort: async () => port } });
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  try {
+    render(<App offline />);
+    fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Топтау" }));
+    fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
+    fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+    expect(screen.queryByRole("button", { name: "Arduino батырмасы" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Бір батырма" }));
+    fireEvent.click(screen.getByRole("button", { name: "Arduino батырмасы" }));
+    const on = await screen.findByRole("button", { name: "Arduino қосулы" });
+    expect(port.open).toHaveBeenCalledWith({ baudRate: 9600 });
+    expect(on.getAttribute("aria-pressed")).toBe("true");
+    (document.activeElement as HTMLElement | null)?.blur();
+    // First press: nothing highlighted yet, so the scan starts on the first answer.
+    controller.enqueue(new TextEncoder().encode("P"));
+    await waitFor(() => expect((document.activeElement as HTMLElement).textContent).toBe("жабайы аңдар"));
+    // Boot noise and a second press inside the guard time are ignored.
+    controller.enqueue(new TextEncoder().encode("\r\nP"));
+    await pause(50);
+    expect((document.activeElement as HTMLElement).getAttribute("aria-pressed")).not.toBe("true");
+    await pause(320);
+    // Next press selects the highlighted answer, like Space.
+    controller.enqueue(new TextEncoder().encode("P"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "жабайы аңдар" }).getAttribute("aria-pressed")).toBe("true"));
+    // Cable pulled out: the page says so and keeps working with the keyboard.
+    controller.error(new Error("unplugged"));
+    await screen.findByRole("button", { name: "Arduino батырмасы" });
+  } finally {
+    delete (navigator as unknown as { serial?: unknown }).serial;
+  }
+});

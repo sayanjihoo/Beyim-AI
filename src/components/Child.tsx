@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Volume2, Eye, Lightbulb, Check, ChevronLeft, CircleDot } from "lucide-react";
+import { Volume2, Eye, Lightbulb, Check, ChevronLeft, CircleDot, Usb } from "lucide-react";
+import {
+  serialSupported,
+  serialConnected,
+  connectSerialButton,
+  disconnectSerialButton,
+  onSerialPress,
+  onSerialState,
+} from "../lib/serialButton";
 import { Button } from "./ui/button";
 import { CountingBoard, countingObjects, rowsOfFive } from "./CountingBoard";
 import { formatNames, type Lang } from "../lib/lesson/material";
@@ -49,6 +57,11 @@ export function Child({
   const pos = useRef(-1),
     hold = useRef(false);
   useEffect(() => setScan(readScan()), []);
+  const [usb, setUsb] = useState({ supported: false, on: false, error: false });
+  useEffect(() => {
+    setUsb({ supported: serialSupported(), on: serialConnected(), error: false });
+    return onSerialState((on) => setUsb((u) => ({ ...u, on, error: false })));
+  }, []);
   function saveScan(next: { on: boolean; ms: number }) {
     setScan(next);
     try {
@@ -112,10 +125,23 @@ export function Child({
       e.preventDefault();
       tick();
     };
+    // 2.4: a press of the Arduino button over USB serial — the same as Space.
+    const onSerial = () => {
+      const list = items();
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && list.includes(active)) {
+        hold.current = true;
+        active.click();
+        return;
+      }
+      tick();
+    };
     window.addEventListener("keydown", onKey);
+    const off = onSerialPress(onSerial);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("keydown", onKey);
+      off();
     };
   }, [scan, i, lang]);
   const plain = (x: string) =>
@@ -218,11 +244,40 @@ export function Child({
               </select>
             </label>
           )}
+          {scan.on && usb.supported && (
+            <Button
+              aria-pressed={usb.on}
+              onClick={async () => {
+                if (usb.on) return disconnectSerialButton();
+                try {
+                  await connectSerialButton();
+                } catch (e) {
+                  // Closing the port chooser is not an error.
+                  if ((e as Error).name !== "NotFoundError") setUsb((u) => ({ ...u, error: true }));
+                }
+              }}
+              title={t(
+                "Arduino Uno, Nano, Mega немесе Leonardo-дағы үлкен батырма (USB арқылы)",
+                "Большая кнопка на Arduino Uno, Nano, Mega или Leonardo (по USB)",
+              )}
+            >
+              <Usb />
+              {usb.on ? t("Arduino қосулы", "Arduino подключена") : t("Arduino батырмасы", "Кнопка Arduino")}
+            </Button>
+          )}
         </div>
         <span>
           {i + 1} / {lesson.material.tasks.length}
         </span>
       </div>
+      {usb.error && (
+        <p role="alert" className="scanhelp lines">
+          {t(
+            "Arduino қосылмады. Кабельді тексеріп, қайта басыңыз. Arduino IDE-дегі Serial Monitor жабық болсын.",
+            "Arduino не подключилась. Проверьте кабель и нажмите ещё раз. Serial Monitor в Arduino IDE должен быть закрыт.",
+          )}
+        </p>
+      )}
       {scan.on && (
         <p className="scanhelp lines">
           {t(
