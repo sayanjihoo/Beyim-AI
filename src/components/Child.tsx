@@ -163,8 +163,16 @@ export function Child({
       off();
     };
   }, [scan, i, lang]);
-  const plain = (x: string) =>
-    x.normalize("NFC").toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, "");
+  // A number may be written as a word: «үш», «три» count as 3.
+  const words: Record<string, string> = {
+    нөл: "0", ноль: "0", бір: "1", один: "1", одна: "1", екі: "2", два: "2", две: "2", үш: "3", три: "3",
+    төрт: "4", четыре: "4", бес: "5", пять: "5", алты: "6", шесть: "6", жеті: "7", семь: "7",
+    сегіз: "8", восемь: "8", тоғыз: "9", девять: "9", он: "10", десять: "10",
+  };
+  const plain = (x: string) => {
+    const p = x.normalize("NFC").toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, "");
+    return words[p] ?? p;
+  };
   function answer(value: string, exact: boolean) {
     setResponse(value);
     const goal = task.answer[lang];

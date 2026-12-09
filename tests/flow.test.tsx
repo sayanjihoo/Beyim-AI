@@ -500,3 +500,20 @@ it("QA: the child's screen has no way into the teacher's sections", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Сабаққа" }));
   expect(screen.getByRole("navigation", { name: "Бөлімдер" })).toBeTruthy();
 });
+
+it("QA: a written number may be a word — «бір» is 1", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "C-03" } });
+  fireEvent.click(screen.getByRole("button", { name: "Қазақша" }));
+  fireEvent.click(screen.getByRole("button", { name: "Санау" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Алмаларды санау" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  const box = screen.getByRole("textbox");
+  fireEvent.change(box, { target: { value: "екі" } });
+  fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
+  await screen.findByText(/Тағы/);
+  fireEvent.change(box, { target: { value: "Бір" } });
+  fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
+  await screen.findByText("Жарайсың!");
+});
