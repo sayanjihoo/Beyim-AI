@@ -65,19 +65,24 @@ self.addEventListener("activate", (e) => {
   );
 });
 // Network first for the page (fresh version when online), cache when offline; cache first for icons.
+// Slow venue Wi-Fi: after 3 s without an answer the saved copy opens instead of a blank screen.
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   const page = req.mode === "navigate" || req.url.endsWith("/index.html");
   if (page) {
+    const network = fetch(req).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put("index.html", copy));
+      }
+      return res;
+    });
+    const slow = new Promise((_, fail) => setTimeout(fail, 3000));
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("index.html")),
+      Promise.race([network, slow]).catch(() =>
+        caches.match("index.html").then((hit) => hit || network),
+      ),
     );
   } else {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
