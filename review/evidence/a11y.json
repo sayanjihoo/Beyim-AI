@@ -256,7 +256,7 @@
   },
   {
     "screen": "23-parent-card-answer",
-    "textChecked": 13,
+    "textChecked": 14,
     "contrast": [],
     "controls": 4,
     "disabled": 0,
@@ -271,7 +271,7 @@
   },
   {
     "screen": "11-parent-card-phone",
-    "textChecked": 13,
+    "textChecked": 14,
     "contrast": [],
     "controls": 4,
     "disabled": 0,
