@@ -1272,7 +1272,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                       </a>
                     )}
                     {link && (
-                      // 2.2: in the survey all four parents said the teacher writes to them in WhatsApp.
+                      // 2.2: in the survey five of six parents said the teacher writes to them in WhatsApp.
                       <a
                         className="btn secondary"
                         href={
