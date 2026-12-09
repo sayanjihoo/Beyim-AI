@@ -122,7 +122,11 @@ describe("QA 9.12 round 5: diagnoses in notes and lessons are caught in both lan
     "refuses «%s»",
     (t) => expect(acceptable(t)).toBe(false),
   );
-  it.each(["Саусағымен көрсетті.", "Рас, бүгін жақсы оқыды.", "Раскраска понравилась", "Дәрісте отырды", "3 из 4 сам", "Устал к концу, нужна пауза"])(
+  it.each(["+7 707 123 45 67", "87071234567", "8 (707) 123-45-67", "www.example.kz", "мама: a@b.kz"])(
+    "refuses contacts «%s»",
+    (t) => expect(acceptable(t)).toBe(false),
+  );
+  it.each(["Санады: 1 2 3 4 5 6 7 8 9 10", "Саусағымен көрсетті.", "Рас, бүгін жақсы оқыды.", "Раскраска понравилась", "Дәрісте отырды", "3 из 4 сам", "Устал к концу, нужна пауза"])(
     "keeps «%s»",
     (t) => expect(acceptable(t)).toBe(true),
   );

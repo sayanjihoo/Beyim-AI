@@ -76,10 +76,15 @@ const medical =
   /диагноз|лечени|лечить|терапи|препарат|лекарств|медикамент|таблетк|аутизм|аутист|эпилеп|синдром|умственн\p{L}* отстал|расстройств|дозиров|назначьте|емдеу|емдеңіз|дәрі-дәрмек|(?<!\p{L})(?:зпр|дцп|сдвг|овз|дәрі|дәріні|дәрісін|дәріге|дәрілер\p{L}*|ауруы?)(?!\p{L})/iu;
 // «РАС» only in capitals: «рас» is an everyday Kazakh word ("true").
 const medicalCaps = /(?<!\p{L})РАС(?!\p{L})/u;
-const personal =
-  /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s()-]*){8,}|https?:\/\//i;
+const personal = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
+// A phone number: 10+ digits in one run with at least one group of three ("8 707 123 45 67"),
+// so a counted sequence in a note ("1 2 3 4 5 6 7 8 9 10") is not taken for a phone.
+const phone = (text: string) =>
+  (text.match(/\+?\d[\d\s().-]{7,}\d/g) ?? []).some(
+    (run) => run.replace(/\D/g, "").length >= 10 && /\d{3}/.test(run),
+  );
 export function acceptable(text: string) {
-  return !medical.test(text) && !medicalCaps.test(text) && !personal.test(text);
+  return !medical.test(text) && !medicalCaps.test(text) && !personal.test(text) && !phone(text);
 }
 // Every concrete problem, in words a model (or a teacher) can act on.
 export function materialProblems(raw: unknown, p: AdaptationParams): string[] {
