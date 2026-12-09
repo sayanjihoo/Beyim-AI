@@ -6,6 +6,8 @@ import {
   cardTopic,
   effectiveSkill,
   localMaterial,
+  kkPluralAcc,
+  kkAcc,
   refusalReason,
   suggestions,
 } from "../src/lib/lesson/offline";
@@ -294,4 +296,20 @@ describe("QA 9.12 round 6: teachers' everyday counting and adding topics", () =>
   it("letters and syllables are refused with a reason", () => {
     expect(refusalReason("READ", "Буква А")?.ru).toContain("Буквы и слоги");
   });
+});
+
+describe("QA 9.12: the parent card names the counted object in proper Kazakh", () => {
+  const pc = adapt(profiles[0], "COUNT", []).params;
+  it("interest cat: «🐈 Мысықтарды санадық.» / «Екі мысықты сана.»", () => {
+    const c = parentCardFor("COUNT", "item-animal-0", pc);
+    expect(c.summary.kk).toBe("🐈 Мысықтарды санадық.");
+    expect(c.home.kk).toBe("Екі мысықты сана.");
+    expect(c.summary.ru).toBe("Считали: 🐈 кот.");
+  });
+  it.each([["көлік", "Көліктерді", "көлікті"], ["қуыршақ", "Қуыршақтарды", "қуыршақты"], ["сиыр", "Сиырларды", "сиырды"], ["қияр", "Қиярларды", "қиярды"], ["ешкі", "Ешкілерді", "ешкіні"]])(
+    "%s", (w, plural, acc) => {
+      expect(kkPluralAcc(w)).toBe(plural.toLowerCase());
+      expect(kkAcc(w)).toBe(acc);
+    },
+  );
 });

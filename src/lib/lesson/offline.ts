@@ -473,10 +473,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
       base.summary = m.summary;
     } else {
       const c = bank.find((c) => "item-" + c.id === variant) ?? defaultItem;
-      base.home = pair(
-        "Сана: " + c.emoji.repeat(2) + ".",
-        "Посчитай: " + c.emoji.repeat(2) + ".",
-      );
+      Object.assign(base, itemCard(c));
     }
   }
   if (skill === "ADD") {
@@ -594,18 +591,52 @@ export function parentCardFor(
   }
   if (skill === "COUNT" && variant.startsWith("item-")) {
     const c = bank.find((c) => "item-" + c.id === variant);
-    if (c)
-      return {
-        summary: pair("Заттарды санадық.", "Мы считали предметы."),
-        home: pair(
-          "Сана: " + c.emoji.repeat(2) + ".",
-          "Посчитай: " + c.emoji.repeat(2) + ".",
-        ),
-      };
+    if (c) return itemCard(c);
   }
   const m = localMaterial({ skill, topic: cardTopic(skill, variant) }, params).material;
   if (!m.tasks.length) return { ...brokenCard };
   return { summary: m.summary, home: m.home };
+}
+// Kazakh endings for the parent card: «мысық» → «мысықтарды» (we counted cats), «екі мысықты».
+const kkVowels = "аәеиоөұүуыіэяюё";
+// The last clear vowel decides (я = йа is back; и, у, ю are ambiguous and skipped; «ит» → front).
+function harmony(word: string): "back" | "front" {
+  const v = [...word.toLowerCase()].filter((ch) => "аоұыяәеөүіэ".includes(ch));
+  const last = v.at(-1);
+  if (!last) return /[ию]/.test(word) && !/у/.test(word) ? "front" : "back";
+  return "әеөүіэ".includes(last) ? "front" : "back";
+}
+const voiceless = "пфкқтсшщхцч";
+function lastLetter(word: string) {
+  return word.toLowerCase().at(-1) ?? "а";
+}
+/** «мысық» → «мысықтарды», «алма» → «алмаларды», «көлік» → «көліктерді». */
+export function kkPluralAcc(word: string) {
+  const front = harmony(word) === "front",
+    end = lastLetter(word);
+  const plural = kkVowels.includes(end) || "руй".includes(end) ? (front ? "лер" : "лар") : voiceless.includes(end) ? (front ? "тер" : "тар") : front ? "дер" : "дар";
+  return word + plural + (front ? "ді" : "ды");
+}
+/** «мысық» → «мысықты», «алма» → «алманы», «сиыр» → «сиырды». */
+export function kkAcc(word: string) {
+  const front = harmony(word) === "front",
+    end = lastLetter(word);
+  if (kkVowels.includes(end) && !"уй".includes(end)) return word + (front ? "ні" : "ны");
+  if (voiceless.includes(end)) return word + (front ? "ті" : "ты");
+  return word + (front ? "ді" : "ды");
+}
+function itemCard(c: Concept): { summary: Bi; home: Bi } {
+  // At most three words a sentence: the easiest profile's limit applies to the card too.
+  const single = !c.kk.includes(" ");
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  return {
+    summary: single
+      ? pair(c.emoji + " " + cap(kkPluralAcc(c.kk)) + " санадық.", "Считали: " + c.emoji + " " + c.ru.split(" ")[0] + ".")
+      : pair("Заттарды санадық.", "Мы считали предметы."),
+    home: single
+      ? pair("Екі " + kkAcc(c.kk) + " сана.", "Посчитай: " + c.emoji.repeat(2) + ".")
+      : pair("Сана: " + c.emoji.repeat(2) + ".", "Посчитай: " + c.emoji.repeat(2) + "."),
+  };
 }
 const brokenCard = {
   summary: pair("Сілтеме толық емес.", "Ссылка неполная."),
