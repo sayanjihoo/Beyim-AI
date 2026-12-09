@@ -339,3 +339,44 @@ it("restarts the demo story from the start screen", async () => {
     Object.defineProperty(window, "location", { configurable: true, value: loc });
   }
 });
+
+it("2.1: daily routine shows the steps as a numbered strip and checks the next step", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Күн тәртібі" }));
+  expect((screen.getByLabelText("Тақырып және мақсат") as HTMLInputElement).value).toBe("Күн тәртібі");
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Қол жуу" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Келесі не?");
+  const steps = [...document.querySelectorAll(".visual.routine li")].map((li) => li.textContent);
+  expect(steps[0]).toBe("🚰 Суды аш");
+  expect(steps.at(-1)).toBe("❓");
+  fireEvent.click(screen.getByRole("button", { name: "🧼 Қолды сабында" }));
+  await screen.findByText("Жарайсың!");
+  cleanup();
+  location.hash = "home/ROUTINE/routine-hands/kk";
+  render(<App offline />);
+  await screen.findByText("Бірге қол жуыңыз.");
+  await screen.findByText("Егер қиын болса, әр қадамды істеп жатқанда атаңыз.");
+});
+
+it("2.1: emotions show a situation and the emotion words as answers", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Сезімдер" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Қуаныш пен қайғы" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ол не сезінеді?");
+  expect(document.querySelector(".scene-pic")?.textContent).toBe("🎁");
+  expect(document.querySelector(".scene-text")?.textContent).toBe("Сыйлық алды.");
+  fireEvent.click(screen.getByRole("button", { name: "😢 Мұңаяды" }));
+  await screen.findByText(/Тағы/);
+  fireEvent.click(screen.getByRole("button", { name: "😊 Қуанады" }));
+  await screen.findByText("Жарайсың!");
+  cleanup();
+  location.hash = "home/EMOTION/emotion-joy-sad/ru";
+  render(<App offline />);
+  await screen.findByText("Что сегодня порадовало?");
+});

@@ -32,6 +32,8 @@ enum Skill {
   ADD
   READ
   CLASSIFY
+  EMOTION
+  ROUTINE
 }
 
 enum Language {

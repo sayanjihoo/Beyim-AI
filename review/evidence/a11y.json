@@ -1,31 +1,31 @@
 [
   {
     "screen": "01-teacher-create",
-    "textChecked": 47,
+    "textChecked": 49,
     "contrast": [],
-    "controls": 17,
+    "controls": 19,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "01-teacher-create",
-      "focused": 17,
+      "focused": 19,
       "missing": []
     }
   },
   {
     "screen": "02-unknown-topic",
-    "textChecked": 53,
+    "textChecked": 55,
     "contrast": [],
-    "controls": 21,
+    "controls": 23,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "02-unknown-topic",
-      "focused": 21,
+      "focused": 23,
       "missing": []
     }
   },
@@ -161,6 +161,51 @@
     "focus": {
       "screen": "12-result-chart-two-lessons",
       "focused": 10,
+      "missing": []
+    }
+  },
+  {
+    "screen": "17b-teacher-six-skills",
+    "textChecked": 49,
+    "contrast": [],
+    "controls": 19,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "17b-teacher-six-skills",
+      "focused": 19,
+      "missing": []
+    }
+  },
+  {
+    "screen": "18-child-routine",
+    "textChecked": 19,
+    "contrast": [],
+    "controls": 12,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "18-child-routine",
+      "focused": 12,
+      "missing": []
+    }
+  },
+  {
+    "screen": "19-child-emotion",
+    "textChecked": 19,
+    "contrast": [],
+    "controls": 12,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "19-child-emotion",
+      "focused": 12,
       "missing": []
     }
   },

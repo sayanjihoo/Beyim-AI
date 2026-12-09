@@ -13,12 +13,20 @@ import {
 } from "./bank";
 import { legacyMaterial, legacyCardTopic } from "./legacy";
 import {
+  emotionMaterial,
+  routineMaterial,
+  emotionCardTopic,
+  routineCardTopic,
+  lifeSuggestions,
+} from "./life";
+import {
   pair,
   skillNames,
   template,
   validateMaterial,
   lessonWords,
   type Bi,
+  type BasicSkill,
   type Input,
   type Material,
 } from "./material";
@@ -56,6 +64,8 @@ export function parseSum(topic: string, skill: Skill): [number, number] | null {
 }
 const countWords = /сана|сч[еиё]|посчит/iu;
 export function effectiveSkill(skill: Skill, topic: string): Skill {
+  // Life skills are chosen explicitly by the teacher; their topics never turn into arithmetic.
+  if (skill === "EMOTION" || skill === "ROUTINE") return skill;
   if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
     return "ADD";
   if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";
@@ -81,6 +91,8 @@ const defaults: Record<Skill, Category> = {
   READ: "family",
   ADD: "fruit",
   CLASSIFY: "vegetable",
+  EMOTION: "emotion",
+  ROUTINE: "home",
 };
 // Distinct neighbours n−1 and n+1 inside [low, high]; never zero unless it is the answer.
 function choices(n: number, low: number, high: number, i: number) {
@@ -175,6 +187,11 @@ function sayOnce(m: Material, skill: Skill, p: AdaptationParams) {
 }
 export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const skill = effectiveSkill(v.skill, v.topic);
+  if (skill === "EMOTION" || skill === "ROUTINE") {
+    const generic = Object.values(skillNames[skill]).includes(v.topic.trim());
+    const life = (skill === "EMOTION" ? emotionMaterial : routineMaterial)(v.topic, p, generic);
+    return life ? { ...life, source: "demo" } : unknown();
+  }
   const parsed = recognize(v.topic);
   const sum = parseSum(v.topic, skill);
   const invalidSum =
@@ -211,7 +228,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     ? parsed.items.filter((c) => namedGroups.some((g) => inGroup(c, g)))
     : parsed.items;
   const group = mainGroup(focus, namedGroups) ?? defaults[skill];
-  const base = template(skill === "ADD" ? "COUNT" : skill, p);
+  const base = template(skill === "ADD" ? "COUNT" : (skill as BasicSkill), p);
   const selectable = ["CHOOSE", "POINT"].includes(p.answerFormat);
   const source = "demo" as const;
   let notice: Bi | undefined;
@@ -406,6 +423,14 @@ export function additionPlan(a: number, b: number, n: number) {
   return out;
 }
 export function cardTopic(skill: Skill, variant: string) {
+  if (skill === "EMOTION") {
+    const keys = variant.replace(/^emotion-/, "");
+    return keys === "base" ? skillNames.EMOTION.kk : emotionCardTopic(keys.split("-")) || skillNames.EMOTION.kk;
+  }
+  if (skill === "ROUTINE") {
+    const key = variant.replace(/^routine-/, "");
+    return key === "mix" ? skillNames.ROUTINE.kk : routineCardTopic(key);
+  }
   if (variant.startsWith("item-"))
     return bank.find((c) => c.id === variant.slice(5))?.kk ?? "";
   if (/^sum-\d+-\d+$/.test(variant)) return variant.slice(4).replace("-", "+");
@@ -416,7 +441,7 @@ export function cardTopic(skill: Skill, variant: string) {
       .map((k) => label(k as Side).kk)
       .join(" / ");
   }
-  return skill === "ADD" ? "2+3" : legacyCardTopic(skill, variant);
+  return skill === "ADD" ? "2+3" : legacyCardTopic(skill as BasicSkill, variant);
 }
 const classifyPairs: [Group, Group][] = [
   ["fruit", "vegetable"],
@@ -425,6 +450,7 @@ const classifyPairs: [Group, Group][] = [
   ["school", "food"],
 ];
 export function suggestions(skill: Skill, topic: string) {
+  if (skill === "EMOTION" || skill === "ROUTINE") return lifeSuggestions[skill];
   const order: Category[] = ["family", "fruit", "school", "transport"];
   const tokens = topic.toLowerCase().match(/[\p{L}]{3,}/gu) ?? [];
   const related = bank
@@ -458,7 +484,10 @@ export function parentCardFor(
   variant: string,
   params: AdaptationParams,
 ) {
-  if (skill !== "ADD" && /^(base|spoon|apple|word-\d+)$/.test(variant)) {
+  if (
+    (skill === "COUNT" || skill === "READ" || skill === "CLASSIFY") &&
+    /^(base|spoon|apple|word-\d+)$/.test(variant)
+  ) {
     const legacy = legacyMaterial(
       { skill, topic: legacyCardTopic(skill, variant) },
       params,
@@ -498,6 +527,14 @@ const ifHard: Record<Skill, Bi> = {
     "Егер қиын болса, бір топтан ғана бастаңыз.",
     "Если трудно, начните только с одной группы.",
   ),
+  EMOTION: pair(
+    "Егер қиын болса, сол бет-әлпетті айнаға қарап бірге жасаңыз.",
+    "Если трудно, покажите это лицо вместе перед зеркалом.",
+  ),
+  ROUTINE: pair(
+    "Егер қиын болса, әр қадамды істеп жатқанда атаңыз.",
+    "Если трудно, называйте каждый шаг, пока делаете его.",
+  ),
 };
 export function cardExtras(skill: Skill, variant = "base") {
   const item = variant.startsWith("item-")
@@ -508,6 +545,6 @@ export function cardExtras(skill: Skill, variant = "base") {
     item?.emoji ??
     (word ? lessonWords[Number(word[1])]?.[0] : undefined) ??
     (variant === "apple" ? "🍎" : variant === "spoon" ? "🥄" : undefined) ??
-    { COUNT: "🔢", ADD: "➕", READ: "📖", CLASSIFY: "🗂️" }[skill];
+    ({ COUNT: "🔢", ADD: "➕", READ: "📖", CLASSIFY: "🗂️", EMOTION: "😊", ROUTINE: "📋" } as Record<Skill, string>)[skill];
   return { icon, ifHard: ifHard[skill] };
 }

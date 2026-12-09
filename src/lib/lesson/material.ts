@@ -11,7 +11,11 @@ export const skillNames = {
   ADD: pair("Онға дейін қосу", "Сложение до десяти"),
   READ: pair("Сөздерді оқу", "Чтение слов"),
   CLASSIFY: pair("Заттарды топтау", "Группировка предметов"),
+  EMOTION: pair("Сезімдерді тану", "Узнаём эмоции"),
+  ROUTINE: pair("Күн тәртібі", "Порядок действий"),
 };
+/** Skills built by the classic picture template (ADD and the life skills have their own generators). */
+export type BasicSkill = "COUNT" | "READ" | "CLASSIFY";
 export const formatNames = {
   POINT: pair("Көрсету", "Показать"),
   CHOOSE: pair("Таңдау", "Выбрать"),
@@ -163,7 +167,7 @@ const groups = [
   ["🌳", "🌲", "🚗"],
 ];
 export function template(
-  skill: Exclude<Skill, "ADD">,
+  skill: BasicSkill,
   p: AdaptationParams,
   readingWords: number[] = [],
 ): Material {

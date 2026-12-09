@@ -5,14 +5,14 @@ import {
   validateMaterial,
   template,
   pair,
-  type Input,
+  type BasicSkill,
 } from "./material";
 import type { AdaptationParams } from "../adaptation/types";
 
 const apples = /алма|яблок/iu,
   spoons = /қасық|ложк/iu;
 export function legacyMaterial(
-  v: { topic: string; skill: Exclude<Input["skill"], "ADD"> },
+  v: { topic: string; skill: BasicSkill },
   params: AdaptationParams,
 ) {
   const words = v.skill === "READ" ? extractWords(v.topic) : [];
@@ -71,7 +71,7 @@ function extractWords(text: string): number[] {
 }
 
 export function legacyCardTopic(
-  skill: Exclude<Input["skill"], "ADD">,
+  skill: BasicSkill,
   variant: string,
 ): string {
   if (variant.startsWith("word-") && skill === "READ")

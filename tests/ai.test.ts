@@ -77,7 +77,7 @@ describe("AI evaluation script", () => {
     const report = await evaluate(
       (input, p) => async (repair) => {
         if (!repair && n++ % 3 === 0) return { tasks: [] };
-        return template(input.skill === "ADD" ? "COUNT" : input.skill, p);
+        return template(input.skill === "ADD" ? "COUNT" : (input.skill as "COUNT" | "READ" | "CLASSIFY"), p);
       },
       () => (t += 100),
     );

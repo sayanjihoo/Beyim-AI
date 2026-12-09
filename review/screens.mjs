@@ -78,6 +78,23 @@ try {
   await press("Нәтижені сақтау");
   await page.getByRole("img", { name: "Карточканың QR-коды" }).waitFor();
   await shot(page, "12-result-chart-two-lessons");
+  // 2.1 life skills: daily routine and emotions on the child screen.
+  for (const [name, skill, topic, pickAnswer] of [
+    ["18-child-routine", "Күн тәртібі", "Қол жуу", "🧼 Қолды сабында"],
+    ["19-child-emotion", "Сезімдер", "Сезімдерді тану", "😊 Қуанады"],
+  ]) {
+    const life = await (await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 })).newPage();
+    await life.goto(url);
+    await life.getByLabel("Оқушы").selectOption("B-12");
+    await life.getByRole("button", { name: skill, exact: true }).click();
+    if (name === "18-child-routine") await shot(life, "17b-teacher-six-skills");
+    await life.getByLabel("Тақырып және мақсат").fill(topic);
+    await life.getByRole("button", { name: "Бейімдеу", exact: true }).click();
+    await life.getByRole("button", { name: "Оқушы режимін ашу" }).click();
+    await life.getByRole("button", { name: pickAnswer, exact: true }).click();
+    await life.locator(".feedback").waitFor();
+    await shot(life, name);
+  }
   const parent = await (await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
   await parent.goto(link);
   await parent.getByRole("heading", { level: 1 }).waitFor();

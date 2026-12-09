@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const skillSchema = z.enum(["COUNT", "ADD", "READ", "CLASSIFY"]);
+export const skillSchema = z.enum(["COUNT", "ADD", "READ", "CLASSIFY", "EMOTION", "ROUTINE"]);
 export const answerSchema = z.enum(["POINT", "CHOOSE", "SAY", "WRITE"]);
 export const outcomeSchema = z.enum(["ALONE", "WITH_HINT", "UNCOMPLETED"]);
 export const profileSchema = z

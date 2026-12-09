@@ -262,8 +262,12 @@ p {
 .childtools {
   flex-wrap: wrap;
 }
+.skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .skills button {
-  flex: 1;
+  min-width: 0;
 }
 .toolbar {
   margin-bottom: 1rem;
@@ -487,6 +491,7 @@ input {
   }
   .skills {
     gap: 0.4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .skills button {
     padding: 0.55rem;
@@ -672,3 +677,14 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .welcome .steps span{color:#4d6359;line-height:1.45}
 @media (max-width:740px){.welcome .steps{grid-template-columns:1fr}}
 @media (max-width:740px){.addcard{min-height:0}.addstudent{min-height:96px;flex-direction:row}}
+
+/* 2.1 life skills */
+.visual.routine{list-style:none;padding:0;margin:1rem auto;display:flex;flex-direction:column;align-items:stretch;gap:.45rem;max-width:22rem;font-size:1.25em;counter-reset:step}
+.visual.routine li{counter-increment:step;display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;border-radius:14px;background:#f3f7f4;border:1px solid #d5e2d9;text-align:left}
+.visual.routine li::before{content:counter(step);font-size:.7em;font-weight:700;min-width:1.6em;height:1.6em;border-radius:50%;display:inline-grid;place-items:center;background:#315f50;color:#fff}
+.visual.routine .routine-next{justify-content:center;border:2px dashed #8aa596;background:#fff;font-size:1.2em}
+.visual.routine .routine-next::before{display:none}
+.visual.scene{display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.scene-pic{font-size:2.4em;line-height:1.1}
+.scene-text{font-size:.75em;font-weight:600}
+.calm .visual.routine li{background:#f6f6f2}

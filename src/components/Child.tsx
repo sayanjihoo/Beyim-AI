@@ -287,6 +287,25 @@ export function Child({
               <span key={r}>{row.join("")}</span>
             ))}
           </div>
+        ) : lesson.skill === "ROUTINE" ? (
+          <ol className="visual routine" aria-label={t("Қадамдар", "Шаги")}>
+            {task.visual[lang].split("\n").map((line, r) =>
+              line === "❓" ? (
+                <li key={r} className="routine-next" aria-label={t("Келесі қадам?", "Следующий шаг?")}>
+                  ❓
+                </li>
+              ) : (
+                <li key={r}>{line}</li>
+              ),
+            )}
+          </ol>
+        ) : lesson.skill === "EMOTION" ? (
+          <div className="visual scene">
+            <span className="scene-pic" aria-hidden="true">
+              {task.visual[lang].split(" ")[0]}
+            </span>
+            <span className="scene-text">{task.visual[lang].split(" ").slice(1).join(" ")}</span>
+          </div>
         ) : (
           <div className="visual">{task.visual[lang]}</div>
         )}

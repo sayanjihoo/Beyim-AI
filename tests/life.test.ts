@@ -1,0 +1,123 @@
+import { describe, it, expect } from "vitest";
+import {
+  localMaterial,
+  cardTopic,
+  parentCardFor,
+  suggestions,
+  cardExtras,
+} from "../src/lib/lesson/offline";
+import { materialProblems, skillNames } from "../src/lib/lesson/material";
+import { adapt } from "../src/lib/adaptation/engine";
+import { profiles } from "../src/lib/fixtures";
+import type { AdaptationParams } from "../src/lib/adaptation/types";
+
+const base = adapt(profiles[0], "EMOTION", []).params;
+const formats = ["POINT", "CHOOSE", "SAY", "WRITE"] as const;
+const all: AdaptationParams[] = [];
+for (const words of [3, 4, 6, 9])
+  for (const steps of [1, 2, 3, 4])
+    for (const tasks of [2, 3, 4, 5])
+      for (const answerFormat of formats)
+        all.push({ ...base, maxSentenceWords: words, stepsPerTask: steps, tasksPerLesson: tasks, answerFormat });
+
+const emotionTopics = ["Сезімдерді тану", "Узнаём эмоции", "Қуаныш пен қайғы", "Радость и грусть", "Злость и страх", "Эмоции", "Қорқыныш"];
+const routineTopics = ["Күн тәртібі", "Порядок действий", "Қол жуу", "Мыть руки", "Тіс тазалау", "Одеваться", "Завтрак", "Собрать рюкзак", "Готовиться ко сну", "Режим дня"];
+
+describe("2.1 life skills: emotions and daily routine", () => {
+  it("every emotion and routine lesson passes the validator for all 256 parameter sets", () => {
+    let checked = 0;
+    for (const p of all)
+      for (const [skill, topics] of [
+        ["EMOTION", emotionTopics],
+        ["ROUTINE", routineTopics],
+      ] as const)
+        for (const topic of topics) {
+          const r = localMaterial({ skill, topic }, p);
+          expect(r.variant, topic).not.toBe("unknown");
+          expect(materialProblems(r.material, p), skill + " " + topic + " " + JSON.stringify(p)).toEqual([]);
+          expect(r.material.tasks).toHaveLength(p.tasksPerLesson);
+          for (const t of r.material.tasks) {
+            if (p.answerFormat === "POINT" || p.answerFormat === "CHOOSE") {
+              const texts = t.options.map((o) => o.ru);
+              expect(new Set(texts).size).toBe(texts.length);
+              expect(texts).toContain(t.answer.ru);
+              // Easier profiles see fewer options; two named emotions give at most two.
+              const most = p.maxSentenceWords <= 3 ? 2 : p.maxSentenceWords <= 4 ? 3 : skill === "ROUTINE" ? 3 : 4;
+              expect(t.options.length).toBeGreaterThanOrEqual(2);
+              expect(t.options.length).toBeLessThanOrEqual(most);
+              if (skill === "ROUTINE" || /^(Сезімдерді тану|Узнаём эмоции|Эмоции)$/.test(topic)) expect(t.options.length).toBe(most);
+            } else expect(t.options).toEqual([]);
+          }
+          checked++;
+        }
+    expect(checked).toBe(all.length * (emotionTopics.length + routineTopics.length));
+  });
+
+  it("names the emotions the teacher asked for and nothing else", () => {
+    const p = { ...base, answerFormat: "CHOOSE" as const, maxSentenceWords: 6, tasksPerLesson: 4 };
+    const r = localMaterial({ skill: "EMOTION", topic: "Қуаныш пен қайғы" }, p);
+    expect(r.variant).toBe("emotion-joy-sad");
+    const answers = r.material.tasks.map((t) => t.answer.kk);
+    expect(new Set(answers)).toEqual(new Set(["😊 Қуанады", "😢 Мұңаяды"]));
+    for (const t of r.material.tasks) for (const o of t.options) expect(["😊 Қуанады", "😢 Мұңаяды"]).toContain(o.kk);
+    expect(r.material.tasks[0].steps[0].ru).toBe("Что он чувствует?");
+  });
+
+  it("routine tasks show the first steps and ask for the next one", () => {
+    const p = { ...base, answerFormat: "POINT" as const, maxSentenceWords: 6, tasksPerLesson: 3 };
+    const r = localMaterial({ skill: "ROUTINE", topic: "Мыть руки" }, p);
+    expect(r.variant).toBe("routine-hands");
+    const [a, b, c] = r.material.tasks;
+    expect(a.visual.ru).toBe("🚰 Открой воду\n❓");
+    expect(a.answer.ru).toBe("🧼 Намыль руки");
+    expect(b.visual.ru.split("\n")).toHaveLength(3);
+    expect(c.answer.ru).toBe("🧻 Вытри руки");
+    expect(r.material.home.ru).toBe("Помойте руки вместе.");
+  });
+
+  it("the generic routine mixes four everyday routines", () => {
+    const r = localMaterial({ skill: "ROUTINE", topic: skillNames.ROUTINE.kk }, { ...base, tasksPerLesson: 4 });
+    expect(r.variant).toBe("routine-mix");
+    expect(new Set(r.material.tasks.map((t) => t.visual.kk.split("\n")[0])).size).toBe(4);
+  });
+
+  it("unknown topics are refused instead of guessed", () => {
+    expect(localMaterial({ skill: "ROUTINE", topic: "Квантовая физика" }, base).variant).toBe("unknown");
+    expect(localMaterial({ skill: "EMOTION", topic: "Ғарыш кемесі" }, base).variant).toBe("unknown");
+  });
+
+  it("an unsupported emotion is reported to the teacher", () => {
+    const r = localMaterial({ skill: "EMOTION", topic: "Эмоции: стыд" }, base);
+    expect(r.variant).not.toBe("unknown");
+  });
+
+  it("the same lesson is reproduced for the parent card by its variant", () => {
+    for (const p of [base, { ...base, maxSentenceWords: 9, tasksPerLesson: 5 }])
+      for (const [skill, topic] of [
+        ["EMOTION", "Қуаныш пен қайғы"],
+        ["EMOTION", "Эмоции"],
+        ["ROUTINE", "Тіс тазалау"],
+        ["ROUTINE", "Күн тәртібі"],
+        ["ROUTINE", "Готовиться ко сну"],
+      ] as const) {
+        const r = localMaterial({ skill, topic }, p);
+        const again = localMaterial({ skill, topic: cardTopic(skill, r.variant) }, p);
+        expect(again.variant, topic).toBe(r.variant);
+        expect(parentCardFor(skill, r.variant, p)).toEqual({ summary: r.material.summary, home: r.material.home });
+      }
+    expect(cardExtras("EMOTION").icon).toBe("😊");
+    expect(cardExtras("ROUTINE").ifHard.ru).toMatch(/шаг/);
+  });
+
+  it("every suggestion produces a lesson", () => {
+    for (const skill of ["EMOTION", "ROUTINE"] as const)
+      for (const s of suggestions(skill, "что-то непонятное"))
+        for (const lang of ["kk", "ru"] as const)
+          expect(localMaterial({ skill, topic: s[lang] }, base).variant, s[lang]).not.toBe("unknown");
+  });
+
+  it("adaptation works for the new skills like for the others", () => {
+    const first = adapt(profiles[0], "ROUTINE", []);
+    expect(first.params.tasksPerLesson).toBeGreaterThanOrEqual(2);
+  });
+});

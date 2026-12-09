@@ -20,6 +20,8 @@ import {
   UsersRound,
   Settings2,
   Plus,
+  Smile,
+  ListOrdered,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -68,11 +70,22 @@ import type {
 type Stage = "create" | "prepare" | "child" | "rate" | "result";
 const skills = Object.keys(skillNames) as Skill[];
 const outcomes = Object.keys(marksNames) as Mark["outcome"][];
-const skillIcons = {
+const skillIcons: Record<Skill, typeof CircleDot> = {
   COUNT: CircleDot,
   ADD: Layers3,
   READ: BookOpen,
   CLASSIFY: Shapes,
+  EMOTION: Smile,
+  ROUTINE: ListOrdered,
+};
+// Short button labels; the full names (skillNames) go into the topic field.
+const skillShort: Record<Skill, [string, string]> = {
+  COUNT: ["Санау", "Счёт"],
+  ADD: ["Қосу", "Сложение"],
+  READ: ["Оқу", "Чтение"],
+  CLASSIFY: ["Топтау", "Группировка"],
+  EMOTION: ["Сезімдер", "Эмоции"],
+  ROUTINE: ["Күн тәртібі", "Распорядок"],
 };
 const readNames = {
   NONE: ["Оқуды енді бастады", "Начинает читать"],
@@ -204,7 +217,7 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     function readCard() {
       const match =
-        /^#home\/(COUNT|ADD|READ|CLASSIFY)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2})(?:\/(kk|ru))?$/.exec(
+        /^#home\/(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2}|emotion-[a-z]+(?:-[a-z]+){0,5}|routine-(?:hands|teeth|dress|breakfast|bag|sleep|mix))(?:\/(kk|ru))?$/.exec(
           location.hash,
         );
       if (offline && match) {
@@ -578,13 +591,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                             onClick={() => choose(s)}
                           >
                             <Icon />
-                            {s === "COUNT"
-                              ? t("Санау", "Счёт")
-                              : s === "ADD"
-                                ? t("Қосу", "Сложение")
-                                : s === "READ"
-                                  ? t("Оқу", "Чтение")
-                                  : t("Топтау", "Группировка")}
+                            {t(...skillShort[s])}
                           </button>
                         );
                       })}
