@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
+      - name: Big-button firmware, simulated without a board
+        run: g++ -std=c++17 -x c++ hardware/big-button-serial/sim/sim.cpp -o /tmp/sim && /tmp/sim
       - run: npm run build:demo
       - run: node scripts/pages-site.mjs
       - uses: actions/upload-pages-artifact@v3
