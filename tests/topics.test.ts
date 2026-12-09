@@ -273,3 +273,25 @@ describe("QA 9.12 round 5: a cut or edited parent link asks for a new one", () =
     expect(parentCardFor("ADD", "sum-3-2", p5).home.kk).toContain("3+2");
   });
 });
+
+describe("QA 9.12 round 6: teachers' everyday counting and adding topics", () => {
+  const pc = adapt(profiles[0], "COUNT", []).params;
+  it.each(["Счёт предметов", "Сандар 1-10", "Числа 1-5", "Санау 1-ден 5-ке дейін"])("%s gives a counting lesson without a false «not in the bank» note", (topic) => {
+    const r = localMaterial({ skill: "COUNT", topic }, pc);
+    expect(r.variant).not.toBe("unknown");
+    expect(r.notice?.ru ?? "").not.toContain("нет в банке");
+  });
+  it("«Счёт до 5» no longer says «Счёт» is missing from the bank", () => {
+    expect(localMaterial({ skill: "COUNT", topic: "Счёт до 5" }, pc).notice?.ru ?? "").not.toContain("«Счёт»");
+  });
+  it.each([["Прибавить 1", 1], ["1-ді қосу", 1], ["Прибавляем по 2", 2]] as const)("%s: every task adds %i", (topic, n) => {
+    const r = localMaterial({ skill: "ADD", topic }, adapt(profiles[0], "ADD", []).params);
+    expect(r.variant).toBe("plus-" + n);
+    for (const t of r.material.tasks) expect(t.visual.ru.split(" + ")[1]).toHaveLength(2 * n);
+    expect(parentCardFor("ADD", r.variant, pc).broken).toBeUndefined();
+    expect(effectiveSkill("COUNT", topic)).toBe("ADD");
+  });
+  it("letters and syllables are refused with a reason", () => {
+    expect(refusalReason("READ", "Буква А")?.ru).toContain("Буквы и слоги");
+  });
+});

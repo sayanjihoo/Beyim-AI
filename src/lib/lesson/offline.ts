@@ -59,6 +59,12 @@ const conjunction =
 const additionWords =
   /қосу|қос(?=[\s:.,!?]|$)|сложени|слож|прибав|есеп|задач|барлығы|всего|сумм/iu;
 export function parseSum(topic: string, skill: Skill): [number, number] | null {
+  // "Прибавить 1", "1-ді қосу": adding one number to small amounts.
+  const plus = /^\s*(?:прибав\p{L}*|добав\p{L}*)\s+(?:по\s+)?(\d+)\s*$|^\s*(\d+)\s*-?(?:ді|ні|ты|ті|ны|ен|ын|ін)?\s+қос\p{L}*\s*$/iu.exec(topic);
+  if (plus) {
+    const n = Number(plus[1] ?? plus[2]);
+    if (n >= 1 && n <= 8) return [2, n];
+  }
   const m =
     topic.match(operator) ??
     (skill === "ADD" || additionWords.test(topic)
@@ -73,6 +79,7 @@ export function effectiveSkill(skill: Skill, topic: string): Skill {
   if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
     return "ADD";
   if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";
+  if (/^\s*(?:прибав|добав)|қос\p{L}*\s*$/iu.test(topic) && parseSum(topic, "ADD")) return "ADD";
   if (/^(?:қосу|сложение)(?:\s|:|$)/iu.test(topic)) return "ADD";
   if (/^(?:ана тілі|чтение|оқу)(?:\s|:|$)/iu.test(topic)) return "READ";
   if (
@@ -135,6 +142,11 @@ export function refusalReason(skill: Skill, topic: string): Bi | undefined {
         "Сложение в пределах 10: " + sum[0] + " + " + sum[1] + " = " + (sum[0] + sum[1]) + " — слишком много.",
       );
   }
+  if (/букв|слог|әріп|буын/iu.test(topic))
+    return pair(
+      "Әріптер мен буындар әзірге жоқ — «Оқу» сөздермен жұмыс істейді: «Отбасы», «Жемістер».",
+      "Буквы и слоги пока не поддерживаются — «Чтение» работает со словами: «Семья», «Фрукты».",
+    );
   if (s === "COUNT") {
     const range = topic.match(/(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu);
     const max = range ? Number(range[1] ?? range[2]) : 0;
@@ -163,13 +175,20 @@ const functionExact = new Set(
 );
 const functionStems =
   /^(?:сана|сан|счет|счит|посчит|сосчит|дейін|дейин|шейін|қосу|қос|сложен|слож|прибав|есеп|задач|барлы|всего|скольк|нешеу|неше|қанша|числ|цифр|зат|предмет|урок|сабақ|тақырып|тема|учим|үйрен|один|одн|два|две|три|четыр|пят|шест|сем|восем|девят|десят|бір|екі|үш|төрт|бес|алты|жеті|сегіз|тоғыз)/u;
+// Kazakh case suffixes after a number ("1-ден", "5-ке") and "within N" phrases carry no object.
+const rangeWords = new Set(
+  "ден дан тен тан нен нан ге ке ға қа от пределах предела пределе пределы көлемінде көлемде көлемі шегінде".split(" "),
+);
+// The topic names only the task ("Счёт предметов", "Сандар 1-10"): every word is a task word.
+function onlyTaskWords(topic: string) {
+  const words = topic.toLowerCase().replaceAll("ё", "е").match(/\p{L}+/gu) ?? [];
+  return words.every((w) => w.length < 3 || functionExact.has(w) || rangeWords.has(w) || functionStems.test(w));
+}
 function unknownObject(leftovers: string[]) {
-  return leftovers.find(
-    (w) =>
-      w.length >= 3 &&
-      !functionExact.has(w.toLowerCase()) &&
-      !functionStems.test(w.toLowerCase()),
-  );
+  return leftovers.find((raw) => {
+    const w = raw.toLowerCase().replaceAll("ё", "е");
+    return w.length >= 3 && !functionExact.has(w) && !rangeWords.has(w) && !functionStems.test(w);
+  });
 }
 const unique = (cs: Concept[]) =>
   cs.filter(
@@ -236,9 +255,9 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     sum &&
     (sum[0] + sum[1] > 10 || sum[0] + sum[1] === 0 || /[-−]\s*\d|\d[.,]\d|\+.*\+/.test(v.topic));
   if (skill === "ADD" && invalidSum) return unknown();
-  const range = v.topic.match(
-    /(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu,
-  );
+  const range =
+    v.topic.match(/(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu) ??
+    (skill === "COUNT" ? v.topic.match(/(?<!\d)1\s*[-–—]\s*(\d+)(?!\d)/u) : null);
   const max = range ? Number(range[1] ?? range[2]) : legacyDefault(v) ? 5 : 10;
   if (skill === "COUNT" && (max > 10 || max < 1)) return unknown();
   const generic =
@@ -256,7 +275,11 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     !(skill === "ADD" && (sum || /қосу|сложени/iu.test(v.topic))) &&
     !(
       skill === "COUNT" &&
-      (range || spoons || /сч[её]т до десяти|онға дейін санау/iu.test(v.topic))
+      (range ||
+        spoons ||
+        /сч[её]т до десяти|онға дейін санау/iu.test(v.topic) ||
+        // "Счёт предметов", "Сандар": only task words, no object named and none unknown.
+        (countWords.test(v.topic) || /сандар|числа|цифры/iu.test(v.topic)) && onlyTaskWords(v.topic))
     )
   )
     return unknown();
@@ -287,7 +310,10 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
       focus[0] ??
       (namedGroups.length
         ? members(group)[0]
-        : generic && !spoons && !legacyDefault(v) && !sum
+        : (generic || (!parsed.items.length && onlyTaskWords(v.topic))) &&
+            !spoons &&
+            !legacyDefault(v) &&
+            !sum
           ? interestItem(p.interestTheme)
           : undefined);
     if (!subject && !spoons) notice = missing();
@@ -320,8 +346,15 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
       });
     } else {
       const [a, b] = sum ?? [2, 3];
-      variant = "sum-" + a + "-" + b;
-      const sums = additionPlan(a, b, base.tasks.length);
+      // "Прибавить 1": every task adds the same number, the first addend grows.
+      const plusOnly = /^\s*(?:прибав|добав)|^\s*\d+\s*-?\p{L}*\s+қос\p{L}*\s*$/iu.test(v.topic);
+      variant = (plusOnly ? "plus-" : "sum-") + (plusOnly ? b : a + "-" + b);
+      const sums = plusOnly
+        ? Array.from({ length: base.tasks.length }, (_, i): [number, number] => [
+            1 + (i % Math.max(1, 10 - b)),
+            b,
+          ])
+        : additionPlan(a, b, base.tasks.length);
       base.tasks.forEach((task, i) => {
         const [x, y] = sums[i];
         const show = (n: number) => (n ? icon.repeat(n) : "0");
@@ -489,6 +522,7 @@ export function cardTopic(skill: Skill, variant: string) {
   if (variant.startsWith("item-"))
     return bank.find((c) => c.id === variant.slice(5))?.kk ?? "";
   if (/^sum-\d+-\d+$/.test(variant)) return variant.slice(4).replace("-", "+");
+  if (/^plus-\d+$/.test(variant)) return "прибавить " + variant.slice(5);
   if (variant.startsWith("group-")) {
     const keys = variant.slice(6).split("-");
     return keys
