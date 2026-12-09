@@ -157,3 +157,24 @@ describe("QA 9.12: routine topics teachers write", () => {
     expect(localMaterial({ skill: "COUNT", topic: "Считаем цветы" }, adapt(profiles[0], "COUNT", []).params).variant).toBe("unknown");
   });
 });
+
+describe("QA 9.12: every example under the topic field really works", () => {
+  it("each «…» example in both languages produces a lesson", async () => {
+    const { topicHints } = await import("../src/components/App");
+    const base = adapt(profiles[0], "COUNT", []).params;
+    for (const [skill, pair] of Object.entries(topicHints))
+      for (const text of pair)
+        for (const [, topic] of text.matchAll(/«([^»]+)»/g))
+          expect(localMaterial({ skill: skill as never, topic }, base).variant, skill + ": " + topic).not.toBe("unknown");
+  });
+});
+
+describe("QA 9.12: every suggested topic works", () => {
+  it.each(["COUNT", "ADD", "READ", "CLASSIFY", "EMOTION", "ROUTINE"] as const)("%s", (skill) => {
+    const base = adapt(profiles[1], skill, []).params;
+    for (const topic of ["Кванттық физика", "Квантовая физика", "мысықтар", "кошки", ""])
+      for (const s of suggestions(skill, topic))
+        for (const lang of ["kk", "ru"] as const)
+          expect(localMaterial({ skill, topic: s[lang] }, base).variant, skill + ": " + s[lang]).not.toBe("unknown");
+  });
+});

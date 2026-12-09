@@ -1,0 +1,359 @@
+{
+ "format": "qadam-backup",
+ "version": 1,
+ "createdAt": "2026-12-09T10:28:54.945Z",
+ "students": [
+  {
+   "code": "D-01",
+   "reading": "WORDS",
+   "visualSupport": true,
+   "attentionMinutes": 8,
+   "answerFormat": "CHOOSE",
+   "quietSound": true,
+   "calmColors": true,
+   "interestTheme": "ANIMALS",
+   "language": "kk"
+  }
+ ],
+ "history": [
+  {
+   "studentCode": "D-01",
+   "skill": "COUNT",
+   "sequence": 2,
+   "position": 1,
+   "outcome": "ALONE"
+  },
+  {
+   "studentCode": "D-01",
+   "skill": "COUNT",
+   "sequence": 2,
+   "position": 2,
+   "outcome": "ALONE"
+  },
+  {
+   "studentCode": "D-01",
+   "skill": "COUNT",
+   "sequence": 2,
+   "position": 3,
+   "outcome": "ALONE"
+  },
+  {
+   "studentCode": "D-01",
+   "skill": "COUNT",
+   "sequence": 2,
+   "position": 4,
+   "outcome": "ALONE"
+  }
+ ],
+ "lessons": {
+  "215cf34c-b03f-4c7d-b0be-36ac313de1f8": {
+   "id": "215cf34c-b03f-4c7d-b0be-36ac313de1f8",
+   "code": "D-01",
+   "skill": "COUNT",
+   "params": {
+    "maxSentenceWords": 6,
+    "stepsPerTask": 3,
+    "tasksPerLesson": 4,
+    "answerFormat": "CHOOSE",
+    "usePictograms": true,
+    "fontScale": 1.35,
+    "interestTheme": "ANIMALS",
+    "hintLevel": 1
+   },
+   "material": {
+    "schedule": [
+     {
+      "kk": "Қара",
+      "ru": "Посмотри"
+     },
+     {
+      "kk": "Орында",
+      "ru": "Выполни"
+     },
+     {
+      "kk": "Аяқта",
+      "ru": "Заверши"
+     }
+    ],
+    "tasks": [
+     {
+      "steps": [
+       {
+        "kk": "Нешеу?",
+        "ru": "Сколько предметов?"
+       },
+       {
+        "kk": "Бір-бірлеп сана.",
+        "ru": "Посчитай по одному."
+       },
+       {
+        "kk": "Жауапты таңда.",
+        "ru": "Выбери ответ."
+       }
+      ],
+      "visual": {
+       "kk": "🍎",
+       "ru": "🍎"
+      },
+      "options": [
+       {
+        "kk": "1",
+        "ru": "1"
+       },
+       {
+        "kk": "2",
+        "ru": "2"
+       },
+       {
+        "kk": "3",
+        "ru": "3"
+       }
+      ],
+      "answer": {
+       "kk": "1",
+       "ru": "1"
+      },
+      "hint": {
+       "kk": "Бір-бірлеп сана.",
+       "ru": "Считай по одному."
+      },
+      "format": "CHOOSE"
+     },
+     {
+      "steps": [
+       {
+        "kk": "Нешеу?",
+        "ru": "Сколько предметов?"
+       },
+       {
+        "kk": "Бір-бірлеп сана.",
+        "ru": "Посчитай по одному."
+       },
+       {
+        "kk": "Жауапты таңда.",
+        "ru": "Выбери ответ."
+       }
+      ],
+      "visual": {
+       "kk": "🍎🍎",
+       "ru": "🍎🍎"
+      },
+      "options": [
+       {
+        "kk": "2",
+        "ru": "2"
+       },
+       {
+        "kk": "3",
+        "ru": "3"
+       },
+       {
+        "kk": "1",
+        "ru": "1"
+       }
+      ],
+      "answer": {
+       "kk": "2",
+       "ru": "2"
+      },
+      "hint": {
+       "kk": "Бір-бірлеп сана.",
+       "ru": "Считай по одному."
+      },
+      "format": "CHOOSE"
+     },
+     {
+      "steps": [
+       {
+        "kk": "Нешеу?",
+        "ru": "Сколько предметов?"
+       },
+       {
+        "kk": "Бір-бірлеп сана.",
+        "ru": "Посчитай по одному."
+       },
+       {
+        "kk": "Жауапты таңда.",
+        "ru": "Выбери ответ."
+       }
+      ],
+      "visual": {
+       "kk": "🍎🍎🍎",
+       "ru": "🍎🍎🍎"
+      },
+      "options": [
+       {
+        "kk": "4",
+        "ru": "4"
+       },
+       {
+        "kk": "2",
+        "ru": "2"
+       },
+       {
+        "kk": "3",
+        "ru": "3"
+       }
+      ],
+      "answer": {
+       "kk": "3",
+       "ru": "3"
+      },
+      "hint": {
+       "kk": "Бір-бірлеп сана.",
+       "ru": "Считай по одному."
+      },
+      "format": "CHOOSE"
+     },
+     {
+      "steps": [
+       {
+        "kk": "Нешеу?",
+        "ru": "Сколько предметов?"
+       },
+       {
+        "kk": "Бір-бірлеп сана.",
+        "ru": "Посчитай по одному."
+       },
+       {
+        "kk": "Жауапты таңда.",
+        "ru": "Выбери ответ."
+       }
+      ],
+      "visual": {
+       "kk": "🍎🍎🍎🍎",
+       "ru": "🍎🍎🍎🍎"
+      },
+      "options": [
+       {
+        "kk": "3",
+        "ru": "3"
+       },
+       {
+        "kk": "4",
+        "ru": "4"
+       },
+       {
+        "kk": "5",
+        "ru": "5"
+       }
+      ],
+      "answer": {
+       "kk": "4",
+       "ru": "4"
+      },
+      "hint": {
+       "kk": "Бір-бірлеп сана.",
+       "ru": "Считай по одному."
+      },
+      "format": "CHOOSE"
+     }
+    ],
+    "summary": {
+     "kk": "Алмаларды санадық.",
+     "ru": "Мы считали яблоки."
+    },
+    "home": {
+     "kk": "Екі алманы сана.",
+     "ru": "Посчитай два яблока."
+    }
+   },
+   "source": "demo",
+   "variant": "apple",
+   "sequence": 2,
+   "createdAt": "2026-12-09T10:28:53.968Z",
+   "topic": "Алмаларды санау"
+  }
+ },
+ "results": {
+  "215cf34c-b03f-4c7d-b0be-36ac313de1f8": {
+   "v": {
+    "id": "215cf34c-b03f-4c7d-b0be-36ac313de1f8",
+    "marks": [
+     "ALONE",
+     "ALONE",
+     "ALONE",
+     "ALONE"
+    ],
+    "checks": [
+     {
+      "firstTry": null,
+      "attempts": 0
+     },
+     {
+      "firstTry": null,
+      "attempts": 0
+     },
+     {
+      "firstTry": null,
+      "attempts": 0
+     },
+     {
+      "firstTry": null,
+      "attempts": 0
+     }
+    ]
+   },
+   "r": {
+    "params": {
+     "maxSentenceWords": 6,
+     "stepsPerTask": 3,
+     "tasksPerLesson": 4,
+     "answerFormat": "CHOOSE",
+     "usePictograms": true,
+     "fontScale": 1.35,
+     "interestTheme": "ANIMALS",
+     "hintLevel": 0
+    },
+    "decisions": [
+     {
+      "sequence": 2,
+      "position": 3,
+      "rule": "harder",
+      "changes": [
+       {
+        "field": "hintLevel",
+        "before": 1,
+        "after": 0
+       }
+      ],
+      "explanation": {
+       "kk": "Үш тапсырманы қатарынан өздігінен орындады. Көмек деңгейі: 1 → 0.",
+       "ru": "Три задания подряд выполнены самостоятельно. Уровень подсказки: 1 → 0."
+      }
+     }
+    ],
+    "points": [
+     {
+      "skill": "COUNT",
+      "sequence": 2,
+      "alone": 4,
+      "total": 4
+     }
+    ],
+    "card": {
+     "summary": {
+      "kk": "Алмаларды санадық.",
+      "ru": "Мы считали яблоки."
+     },
+     "home": {
+      "kk": "Екі алманы сана.",
+      "ru": "Посчитай два яблока."
+     },
+     "icon": "🍎",
+     "ifHard": {
+      "kk": "Егер қиын болса, әр затты саусақпен түртіп, бірге санаңыз.",
+      "ru": "Если трудно, считайте вместе и касайтесь каждого предмета пальцем."
+     }
+    },
+    "path": "#home/COUNT/apple",
+    "token": "215CF3"
+   },
+   "home": {
+    "outcome": "HARD",
+    "at": "2026-12-09T10:28:54.647Z"
+   },
+   "note": "Саусағымен көрсетті."
+  }
+ }
+}
