@@ -257,7 +257,9 @@ export function setNote(lessonId: string, note: string) {
 
 /** Reads a parent's WhatsApp answer ("… H-1A2B3C …") and files it under that lesson. */
 export function recordHome(message: string): { code: string; skill: LessonView["skill"]; outcome: HomeOutcome } {
-  const m = /H-([0-9A-F]{6})\b/i.exec(message);
+  // Typed by hand on a Cyrillic keyboard, "Н-АВ12С3" uses look-alike letters: read them as Latin.
+  const latin = message.replace(/[НнАаВвСсЕе]/g, (c) => ({ н: "H", а: "A", в: "B", с: "C", е: "E" })[c.toLowerCase() as "н"]);
+  const m = /H-([0-9A-F]{6})\b/i.exec(latin);
   if (!m) throw Error("no-code");
   // A parent may type the answer by hand: "не получилось" / "шықпады" is the hard case, not "done".
   const failed = /не\s*получилось|не\s*вышло|шықпады|орындай\s*алмады/iu.test(message);

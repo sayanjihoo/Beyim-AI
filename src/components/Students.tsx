@@ -16,6 +16,15 @@ import {
 } from "../lib/students";
 
 /** Russian plural: 1 занятие, 2–4 занятия, 5–20 занятий, 21 занятие… */
+// On a Kazakh/Russian keyboard "А-07" is typed with a Cyrillic А that looks like the Latin one:
+// look-alike letters become Latin, so the code is accepted as the teacher sees it.
+const lookAlike: Record<string, string> = { А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H", О: "O", Р: "P", С: "C", Т: "T", Х: "X", У: "Y" };
+export const latinCode = (v: string) =>
+  v
+    .toUpperCase()
+    .replace(/[АВЕКМНОРСТХУ]/g, (c) => lookAlike[c])
+    .replace(/[‐-―−]/g, "-");
+
 export function ruLessons(n: number) {
   const d = n % 10,
     h = n % 100;
@@ -159,7 +168,7 @@ export function StudentForm({
         value={p.code}
         maxLength={7}
         autoComplete="off"
-        onChange={(e) => set("code", e.target.value.toUpperCase())}
+        onChange={(e) => set("code", latinCode(e.target.value))}
       />
       <Choice lang={lang} legend={t("Оқу деңгейі", "Чтение")} value={p.reading} options={reading} onChange={(v) => set("reading", v)} />
       <fieldset className="choice">

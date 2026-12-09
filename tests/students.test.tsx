@@ -185,3 +185,10 @@ it("restarting the demo keeps the teacher's own students and their marks", () =>
   expect(s.history.some((m: { studentCode: string; sequence: number }) => m.studentCode === "A-07" && m.sequence === 2)).toBe(false);
   expect(ownStudents().map((p) => p.code)).toEqual(["D-01"]);
 });
+
+it("QA: a code typed with Cyrillic look-alike letters is accepted as Latin", async () => {
+  const { latinCode } = await import("../src/components/Students");
+  expect(latinCode("а-07")).toBe("A-07");
+  expect(latinCode("С–12")).toBe("C-12");
+  expect(latinCode("d-01")).toBe("D-01");
+});

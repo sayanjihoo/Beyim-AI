@@ -88,6 +88,9 @@ describe("client: decide, journal, answer from home", () => {
     expect(recordHome("H-" + r.token + " не получилось").outcome).toBe("HARD");
     expect(recordHome("H-" + r.token + " шықпады").outcome).toBe("HARD");
     expect(recordHome("H-" + r.token + " получилось!").outcome).toBe("DONE");
+    // the code retyped on a Cyrillic keyboard: Н, А, В, С, Е look like Latin letters
+    const cyr = r.token!.replace(/[ABCE]/g, (c) => ({ A: "А", B: "В", C: "С", E: "Е" })[c as "A"]);
+    expect(recordHome("Н-" + cyr + " шықты").outcome).toBe("DONE");
     expect(recordHome("Қадам · үй жаттығуы: қиын болды ⚠️ · H-" + r.token)).toEqual({ code: "A-07", skill: "COUNT", outcome: "HARD" });
     const [latest] = journal("A-07");
     expect(latest.id).toBe(l.id);
