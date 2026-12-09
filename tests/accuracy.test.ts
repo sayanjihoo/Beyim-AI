@@ -173,7 +173,11 @@ describe("stage 1-FIX rules", () => {
     expect(countingObjects(r.material.tasks.at(-1)!.visual.kk)).toHaveLength(8);
     const m = localMaterial({ skill: "COUNT", topic: "Считаем облачка до 4" }, params);
     expect(m.notice?.ru).toContain("«облачка» нет в банке");
-    expect(localMaterial({ skill: "COUNT", topic: "Онға дейін санау" }, params).notice).toBeUndefined();
+    // A bare skill name takes the object from the child's interest and says so.
+    const g = localMaterial({ skill: "COUNT", topic: "Онға дейін санау" }, params);
+    expect(g.notice?.ru).toMatch(/^По интересу ученика: /);
+    for (const [theme, emoji] of [["ANIMALS", "🐈"], ["NATURE", "🍎"], ["SPACE", "👩‍🚀"]] as const)
+      expect(countingObjects(localMaterial({ skill: "COUNT", topic: "Санау" }, { ...params, interestTheme: theme }).material.tasks[0].visual.kk)).toEqual([emoji]);
   });
   it("offers counting options without zero, with neighbours inside 1..max", () => {
     for (const topic of ["Санау 1-ге дейін", "Счёт до 2", "Счёт до 5", "Счёт до 10", "Алмаларды санау"]) {

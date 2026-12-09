@@ -44,6 +44,9 @@ export interface Local {
   notice?: Bi;
 }
 const defaultItem = bank.find((c) => c.kk === "алма")!;
+// The profile's interest picks the object of a lesson whose topic names none.
+const interestItem = (theme: AdaptationParams["interestTheme"]) =>
+  bank.find((c) => c.kk === ({ ANIMALS: "мысық", NATURE: "алма", SPACE: "ғарышкер" } as const)[theme]) ?? defaultItem;
 const numbers = (digits: number[]) =>
   digits.map((n) => pair(String(n), String(n)));
 
@@ -278,10 +281,21 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
       : undefined;
   };
   if (skill === "COUNT" || skill === "ADD") {
-    // One object for the whole lesson: the one the teacher named.
+    // One object for the whole lesson: the one the teacher named. A bare skill name
+    // ("Онға дейін санау") takes the child's interest from the profile instead of apples.
     const subject =
-      focus[0] ?? (namedGroups.length ? members(group)[0] : undefined);
+      focus[0] ??
+      (namedGroups.length
+        ? members(group)[0]
+        : generic && !spoons && !legacyDefault(v) && !sum
+          ? interestItem(p.interestTheme)
+          : undefined);
     if (!subject && !spoons) notice = missing();
+    else if (!focus.length && !namedGroups.length && subject)
+      notice = pair(
+        "Оқушының қызығушылығы бойынша: " + subject.emoji + " " + subject.kk + ".",
+        "По интересу ученика: " + subject.emoji + " " + subject.ru + ".",
+      );
     else if (!focus.length && subject)
       notice = pair(
         "Тақырыптан танылды: «" + groupLabel(group)[0] + "» тобы; " + subject.emoji + " " + subject.kk + " көрсетілді.",
