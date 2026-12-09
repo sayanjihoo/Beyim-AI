@@ -1,6 +1,7 @@
-# Static public version of Қадам AI (browser demo mode, no server, no keys).
-# Publishes dist/index.html to GitHub Pages after tests and a fresh build.
-name: pages
+# CI on every push: tests, type check, offline build. The public site is served by Vercel.
+# Optional mirror on GitHub Pages: enable Pages (Settings → Pages → GitHub Actions) and set the
+# repository variable PAGES_ENABLED=true; until then the deploy job is skipped, not failed.
+name: ci
 
 on:
   push:
@@ -35,6 +36,7 @@ jobs:
           path: site
   deploy:
     needs: build
+    if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
