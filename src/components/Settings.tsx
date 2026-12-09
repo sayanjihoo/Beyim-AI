@@ -211,7 +211,7 @@ export function Settings({
                   await onChanged();
                   setStatus(t(`Қалпына келтірілді: ${n} оқушы.`, `Восстановлено учеников: ${n}.`));
                 } catch {
-                  setStatus(t("Бұл файл Қадам AI көшірмесі емес немесе бүлінген.", "Это не копия Қадам AI или файл повреждён."));
+                  setStatus(t("Бұл файл Бейім AI көшірмесі емес немесе бүлінген.", "Это не копия Бейім AI или файл повреждён."));
                 }
               }}
             />
@@ -382,7 +382,7 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
   );
 }
 
-/** 2.5: the pilot's own measurement — Қадам AI time is recorded, the teacher logs the time by hand. */
+/** 2.5: the pilot's own measurement — Бейім AI time is recorded, the teacher logs the time by hand. */
 function Pilot({ lang }: { lang: Lang }) {
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   const [r, setR] = useState(() => pilotReport());
@@ -412,13 +412,13 @@ function Pilot({ lang }: { lang: Lang }) {
       </div>
       <p className="small">
         {t(
-          "Қадам AI әр сабақтың дайындық уақытын өзі өлшейді: тақырыптың алғашқы сөзінен «Оқушы режимін ашу» батырмасына дейін. Қолмен дайындаған сабақтың минутын осында жазыңыз — салыстыру дайын.",
-          "Қадам AI сам измеряет время подготовки каждого занятия: от первого слова темы до кнопки «Открыть режим ребёнка». Время подготовки вручную запишите здесь — сравнение готово.",
+          "Бейім AI әр сабақтың дайындық уақытын өзі өлшейді: тақырыптың алғашқы сөзінен «Оқушы режимін ашу» батырмасына дейін. Қолмен дайындаған сабақтың минутын осында жазыңыз — салыстыру дайын.",
+          "Бейім AI сам измеряет время подготовки каждого занятия: от первого слова темы до кнопки «Открыть режим ребёнка». Время подготовки вручную запишите здесь — сравнение готово.",
         )}
       </p>
       <dl className="pilotstats">
         <div>
-          <dt>{t("Қадам AI-мен, медиана", "С Қадам AI, медиана")}</dt>
+          <dt>{t("Бейім AI-мен, медиана", "С Бейім AI, медиана")}</dt>
           <dd>
             {r.medianQadamMin !== null && r.medianQadamMin < 1
               ? Math.max(1, Math.round(r.medianQadamMin * 60)) + t(" сек", " сек")

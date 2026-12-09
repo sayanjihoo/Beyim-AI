@@ -375,7 +375,7 @@ export function classSummary(now = Date.now()): ClassSummary {
 }
 
 // ---------- 2.5: pilot measurement («Пилот өлшемі») ----------
-// The pilot compares preparation by hand with preparation in Қадам AI. The app measures its own
+// The pilot compares preparation by hand with preparation in Бейім AI. The app measures its own
 // side: seconds from the first word of the topic to "open for the child", tasks the teacher
 // edited, proposals accepted and declined. The teacher logs the minutes spent by hand.
 export const PILOT_KEY = "qadam.pilot.v1";

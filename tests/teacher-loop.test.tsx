@@ -82,8 +82,8 @@ describe("client: decide, journal, answer from home", () => {
     const { l, r } = await lessonWith(["ALONE", "WITH_HINT", "ALONE", "ALONE"]);
     expect(r.token).toBe(homeToken(l.id));
     expect(() => recordHome("Сәлеметсіз бе")).toThrow("no-code");
-    expect(() => recordHome("Қадам · H-ABCDEF шықты ✅")).toThrow("unknown");
-    expect(() => recordHome("Қадам · H-" + r.token)).toThrow("no-outcome");
+    expect(() => recordHome("Бейім · H-ABCDEF шықты ✅")).toThrow("unknown");
+    expect(() => recordHome("Бейім · H-" + r.token)).toThrow("no-outcome");
     // Typed by hand: a negation is the hard case, not "done".
     expect(recordHome("H-" + r.token + " не получилось").outcome).toBe("HARD");
     expect(recordHome("H-" + r.token + " шықпады").outcome).toBe("HARD");
@@ -91,7 +91,7 @@ describe("client: decide, journal, answer from home", () => {
     // the code retyped on a Cyrillic keyboard: Н, А, В, С, Е look like Latin letters
     const cyr = r.token!.replace(/[ABCE]/g, (c) => ({ A: "А", B: "В", C: "С", E: "Е" })[c as "A"]);
     expect(recordHome("Н-" + cyr + " шықты").outcome).toBe("DONE");
-    expect(recordHome("Қадам · үй жаттығуы: қиын болды ⚠️ · H-" + r.token)).toEqual({ code: "A-07", skill: "COUNT", outcome: "HARD" });
+    expect(recordHome("Бейім · үй жаттығуы: қиын болды ⚠️ · H-" + r.token)).toEqual({ code: "A-07", skill: "COUNT", outcome: "HARD" });
     const [latest] = journal("A-07");
     expect(latest.id).toBe(l.id);
     expect(latest.home?.outcome).toBe("HARD");
@@ -153,7 +153,7 @@ describe("screens", () => {
     render(<App offline />);
     fireEvent.click(await screen.findByRole("button", { name: "Оқушылар" }));
     fireEvent.change(await screen.findByLabelText(/WhatsApp-та жіберген хабарламаны/), {
-      target: { value: "Қадам · үй жаттығуы: шықты ✅ · H-" + r.token },
+      target: { value: "Бейім · үй жаттығуы: шықты ✅ · H-" + r.token },
     });
     fireEvent.click(screen.getByRole("button", { name: "Журналға жазу" }));
     await screen.findByText(/Журналға жазылды: оқушы A-07/);

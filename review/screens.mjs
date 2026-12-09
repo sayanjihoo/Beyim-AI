@@ -203,7 +203,7 @@ try {
   const reach = screens.filter((r) => r.focus.focused !== r.controls - r.disabled).map((r) => `${r.screen}: ${r.focus.focused} из ${r.controls - r.disabled}`);
   const native = screens.flatMap((r) => [...r.nonNative, ...r.clickDivs].map((c) => `${r.screen}: ${c}`));
   const lines = [
-    "Қадам AI 2.4 — доступность (dist/index.html, Chromium без сети, автоматическая проверка review/screens.mjs)",
+    "Бейім AI 2.4 — доступность (dist/index.html, Chromium без сети, автоматическая проверка review/screens.mjs)",
     `Экранов: ${screens.length}; скриншоты: review/evidence/screens/*.png; сырые данные: review/evidence/a11y.json`,
     "",
     `${mark(!contrastBad.length)} Контраст текста WCAG AA (4.5:1, крупный 3:1): проверено ${sum((r) => r.textChecked)} текстовых элементов, нарушений ${contrastBad.length}`,

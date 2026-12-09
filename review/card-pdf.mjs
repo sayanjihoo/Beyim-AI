@@ -1,4 +1,4 @@
-// node review/card-pdf.mjs — renders docs/project-card.md to docs/Qadam-project-card.pdf (A4, Chromium).
+// node review/card-pdf.mjs — renders docs/project-card.md to docs/Beyim-project-card.pdf (A4, Chromium).
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 
@@ -29,8 +29,8 @@ const browser = await chromium.launch({ executablePath: process.env.QADAM_CHROMI
 try {
   const p = await browser.newPage();
   await p.setContent(page);
-  await p.pdf({ path: "docs/Qadam-project-card.pdf", format: "A4", printBackground: true });
-  console.log("docs/Qadam-project-card.pdf");
+  await p.pdf({ path: "docs/Beyim-project-card.pdf", format: "A4", printBackground: true });
+  console.log("docs/Beyim-project-card.pdf");
 } finally {
   await browser.close();
 }

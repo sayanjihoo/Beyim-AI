@@ -504,7 +504,7 @@ export function BackupReminder({ lang }: { lang: Lang }) {
 /** 2.5: one line to the team — the product grows from teachers' notes. */
 export function Feedback({ lang }: { lang: Lang }) {
   const t = T(lang);
-  const text = t("Қадам AI туралы пікір: ", "Отзыв о Қадам AI: ");
+  const text = t("Бейім AI туралы пікір: ", "Отзыв о Бейім AI: ");
   return (
     <div className="panel feedback">
       <p>
@@ -609,7 +609,7 @@ function WeekReport({
       <p>
         {t("Барлығы: ", "Всего: ") + total + " " + t("сабақ", ruLessons(total)) + ", " + rows.length + " " + t("оқушы", "учеников")}
       </p>
-      <p className="small">{t("Қадам AI · деректер осы құрылғыда ғана", "Қадам AI · данные только на этом устройстве")}</p>
+      <p className="small">{t("Бейім AI · деректер осы құрылғыда ғана", "Бейім AI · данные только на этом устройстве")}</p>
     </section>
   );
 }
@@ -669,7 +669,7 @@ function HomeReply({ lang, onSaved }: { lang: Lang; onSaved: () => void }) {
           setText(e.target.value);
           setMsg(null);
         }}
-        placeholder="Қадам · үй жаттығуы: шықты ✅ · H-1A2B3C"
+        placeholder="Бейім · үй жаттығуы: шықты ✅ · H-1A2B3C"
       />
       <div className="toolbar">
         <Button disabled={!text.trim()}>{t("Журналға жазу", "Записать в журнал")}</Button>

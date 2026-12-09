@@ -150,7 +150,7 @@ it("«Менің сыныбым»: weekly report table, and the feedback link ca
   expect(row.textContent).toContain("50%");
   fireEvent.click(screen.getByRole("button", { name: "Артқа" }));
   const fb = screen.getByRole("link", { name: /пікір жазу/i }).getAttribute("href")!;
-  expect(decodeURIComponent(fb)).toBe("https://wa.me/?text=Қадам AI туралы пікір: ");
+  expect(decodeURIComponent(fb)).toBe("https://wa.me/?text=Бейім AI туралы пікір: ");
 });
 
 it("a registered teacher with an own class: own student first, demo folded, no «Демо режимі»", async () => {
@@ -164,7 +164,7 @@ it("a registered teacher with an own class: own student first, demo folded, no �
   expect(screen.getByText("Демо-оқушыларды көрсету")).toBeTruthy();
 });
 
-it("pilot measurement: Қадам AI preparation time is recorded, manual minutes are logged and compared", async () => {
+it("pilot measurement: Бейім AI preparation time is recorded, manual minutes are logged and compared", async () => {
   const { recordPrep, pilotReport, addManualPrep } = await import("../src/lib/client");
   render(<App offline />);
   fireEvent.click(await screen.findByRole("button", { name: "Демо-оқушымен байқау" }).catch(() => screen.findByRole("button", { name: "Бейімдеу" })));

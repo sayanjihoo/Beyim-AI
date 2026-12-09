@@ -42,7 +42,7 @@ async function slowScroll(y) {
 
 await page.goto(url);
 await page.getByLabel("Оқушы").waitFor();
-await say("Қадам AI — инклюзивті сынып педагогына көмекші.", "Қадам AI — помощник педагога инклюзивного класса.", 3500);
+await say("Бейім AI — инклюзивті сынып педагогына көмекші.", "Бейім AI — помощник педагога инклюзивного класса.", 3500);
 await say(
   "Сауалнама: 6 педагогтың 5-і тапсырманы бейімдеуге көп уақыт кететінін айтты.",
   "Опрос: 5 из 6 педагогов называют адаптацию заданий самой долгой частью работы.",
@@ -104,7 +104,7 @@ await say(
   "Работает без интернета. Имени и диагноза ребёнка нет.",
   4500,
 );
-await say("Қадам AI · DuoTech · qoldau-hackathon.vercel.app", "Qoldau Hackathon 2026", 3000);
+await say("Бейім AI · DuoTech · qoldau-hackathon.vercel.app", "Qoldau Hackathon 2026", 3000);
 const video = page.video();
 await ctx.close();
 await browser.close();

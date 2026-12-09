@@ -385,7 +385,7 @@ export function App({ offline = false }: { offline?: boolean }) {
             <span className="brandmark">
               <Sprout size={26} />
             </span>
-            Қадам <em>AI</em>
+            Бейім <em>AI</em>
           </div>
           {/* The child's screen has no way into the teacher's sections: only «Сабаққа» leads back. */}
           {offline && ws && open && !(stage === "child" && lesson && view === "lesson") && (
@@ -580,7 +580,7 @@ export function App({ offline = false }: { offline?: boolean }) {
             </div>
             {stage === "create" && welcome && (
               <section className="panel welcome" aria-labelledby="welcome-title">
-                <h2 id="welcome-title">{t("Қадам AI-ға қош келдіңіз", "Добро пожаловать в Қадам AI")}</h2>
+                <h2 id="welcome-title">{t("Бейім AI-ға қош келдіңіз", "Добро пожаловать в Бейім AI")}</h2>
                 <ol className="steps">
                   <li>
                     <b>{t("Оқушы профилі", "Профиль ученика")}</b>

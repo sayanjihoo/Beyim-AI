@@ -20,7 +20,7 @@ export function Parent({
       <main lang={l} className="parent">
         <div className="topline">
           <b className="brand">
-            <Sprout /> Қадам AI
+            <Sprout /> Бейім AI
           </b>
           <Button onClick={() => set(l === "kk" ? "ru" : "kk")}>
             {l === "kk" ? "Русский" : "Қазақша"}
@@ -41,7 +41,7 @@ export function Parent({
     <main lang={l} className="parent">
       <div className="topline">
         <b className="brand">
-          <Sprout /> Қадам AI
+          <Sprout /> Бейім AI
         </b>
         <Button onClick={() => set(l === "kk" ? "ru" : "kk")}>
           {l === "kk" ? "Русский" : "Қазақша"}
@@ -78,7 +78,7 @@ export function Parent({
               href={
                 "https://wa.me/?text=" +
                 encodeURIComponent(
-                  (l === "kk" ? "Қадам · үй жаттығуы: шықты ✅ · " : "Қадам · упражнение дома: получилось ✅ · ") + "H-" + token,
+                  (l === "kk" ? "Бейім · үй жаттығуы: шықты ✅ · " : "Бейім · упражнение дома: получилось ✅ · ") + "H-" + token,
                 )
               }
               target="_blank"
@@ -91,7 +91,7 @@ export function Parent({
               href={
                 "https://wa.me/?text=" +
                 encodeURIComponent(
-                  (l === "kk" ? "Қадам · үй жаттығуы: қиын болды ⚠️ · " : "Қадам · упражнение дома: было трудно ⚠️ · ") + "H-" + token,
+                  (l === "kk" ? "Бейім · үй жаттығуы: қиын болды ⚠️ · " : "Бейім · упражнение дома: было трудно ⚠️ · ") + "H-" + token,
                 )
               }
               target="_blank"

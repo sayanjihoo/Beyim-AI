@@ -118,7 +118,7 @@ describe("topic accuracy: old cases, jury topics and holdout topics", () => {
     mkdirSync("review/evidence", { recursive: true });
     const count = (v: Verdict) => rows.filter((r) => r.verdict === v).length;
     const lines = [
-      "Қадам AI 1.2 · офлайн-распознавание тем (npm test пишет этот файл)",
+      "Бейім AI 1.2 · офлайн-распознавание тем (npm test пишет этот файл)",
       "Профиль A-07, формат ответа CHOOSE. Колонки: № | группа | язык | тема → навык → что показано → вердикт",
       "Группы: старая = 20 тем этапа 1; жюри = 5 тем с ошибками из оценки; holdout = 25 тем, записанных до исправления (tests/holdout-topics.ts).",
       "«не распознано» у тем, для которых в банке нет понятий, — ожидаемый честный ответ.",

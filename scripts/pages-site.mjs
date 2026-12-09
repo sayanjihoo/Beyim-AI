@@ -14,12 +14,12 @@ const head =
   '<meta name="theme-color" content="#2f5d4f">' +
   '<meta name="apple-mobile-web-app-capable" content="yes">' +
   '<meta name="mobile-web-app-capable" content="yes">' +
-  '<meta name="apple-mobile-web-app-title" content="Қадам AI">' +
+  '<meta name="apple-mobile-web-app-title" content="Бейім AI">' +
   '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">' +
   // Link previews (WhatsApp, Telegram) when the teacher sends the site or a parent card.
   '<meta name="description" content="Инклюзивті сынып педагогына: тапсырманы оқушы профиліне бейімдеу және үйге бір жаттығу. Адаптация заданий для инклюзивного класса и одно упражнение домой.">' +
   '<meta property="og:type" content="website">' +
-  '<meta property="og:title" content="Қадам AI — сабақ пен үйге бір жаттығу">' +
+  '<meta property="og:title" content="Бейім AI — сабақ пен үйге бір жаттығу">' +
   '<meta property="og:description" content="Инклюзивті сынып педагогына · Для педагога инклюзивного класса. Без имени ребёнка, работает без интернета.">' +
   `<meta property="og:image" content="${site}/icons/icon-512.png">` +
   '<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">';
@@ -33,8 +33,8 @@ await fs.writeFile(
   "site/manifest.webmanifest",
   JSON.stringify(
     {
-      name: "Қадам AI · Сабақ шеберханасы",
-      short_name: "Қадам AI",
+      name: "Бейім AI · Сабақ шеберханасы",
+      short_name: "Бейім AI",
       description:
         "Ерекше білім беру қажеттілігі бар балаларға арналған сабақтар: мұғалімнің белгілері келесі сабақты өзгертеді.",
       lang: "kk",
@@ -60,7 +60,7 @@ const version = crypto.createHash("sha256").update(html).digest("hex").slice(0, 
 const files = ["./", "index.html", "manifest.webmanifest", ...(await fs.readdir("site/icons")).map((f) => "icons/" + f)];
 await fs.writeFile(
   "site/sw.js",
-  `// Қадам AI offline cache, version ${version}. Everything the app needs is one HTML file and icons.
+  `// Бейім AI offline cache, version ${version}. Everything the app needs is one HTML file and icons.
 const CACHE = "qadam-${version}";
 const FILES = ${JSON.stringify(files)};
 self.addEventListener("install", (e) => {
