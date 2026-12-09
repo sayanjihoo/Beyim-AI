@@ -33,8 +33,11 @@ try {
     assert.ok(!("cookie" in headers) && !("authorization" in headers));
     log("HTTP", response.status(), "anonymous request");
   }
-  const press = (name) =>
-    page.getByRole("button", { name, exact: true }).first().click();
+  // The child screen ignores a second tap within 450 ms (double-tap guard): pause like a person.
+  const press = async (name) => {
+    if (/^(Келесі|Аяқтау|Дальше|Завершить)$/.test(name)) await page.waitForTimeout(460);
+    return page.getByRole("button", { name, exact: true }).first().click();
+  };
   const lesson = async (topic) => {
     await page.getByLabel("Тақырып және мақсат").fill(topic);
     await press("Бейімдеу");

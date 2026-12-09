@@ -23,7 +23,11 @@ try {
   const ctx = await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   await page.goto(url);
-  const press = (name) => page.getByRole("button", { name, exact: true }).first().click();
+  // The child screen ignores a second tap within 450 ms (double-tap guard): pause like a person.
+  const press = async (name) => {
+    if (/^(Келесі|Аяқтау|Дальше|Завершить)$/.test(name)) await page.waitForTimeout(460);
+    return page.getByRole("button", { name, exact: true }).first().click();
+  };
   const lesson = async (topic) => {
     await page.getByLabel("Тақырып және мақсат").fill(topic);
     await press("Бейімдеу");
@@ -103,7 +107,7 @@ try {
     await j.getByLabel("Тақырып және мақсат").fill("Алмаларды санау");
     await j.getByRole("button", { name: "Бейімдеу", exact: true }).click();
     await j.getByRole("button", { name: "Оқушы режимін ашу" }).click();
-    for (let i = 0; i < 4; i++) await j.getByRole("button", { name: i === 3 ? "Аяқтау" : "Келесі", exact: true }).click();
+    for (let i = 0; i < 4; i++) { await j.waitForTimeout(460); await j.getByRole("button", { name: i === 3 ? "Аяқтау" : "Келесі", exact: true }).click(); }
     for (const g of await j.getByRole("group").all()) await g.getByRole("button", { name: "Өздігінен" }).click();
     await j.getByRole("button", { name: "Нәтижені сақтау" }).click();
     await j.getByRole("button", { name: "Өзгертпеу" }).first().click();

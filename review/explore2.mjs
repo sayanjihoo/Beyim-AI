@@ -23,7 +23,7 @@ try {
   await page.getByRole("button", { name: "Бейімдеу", exact: true }).click();
   await page.getByRole("button", { name: "Оқушы режимін ашу" }).click();
   const total = Number((await page.locator(".topline span").last().textContent()).split("/")[1]);
-  for (let i = 0; i < total; i++) await page.getByRole("button", { name: i === total - 1 ? "Аяқтау" : "Келесі", exact: true }).click();
+  for (let i = 0; i < total; i++) { await page.waitForTimeout(460); await page.getByRole("button", { name: i === total - 1 ? "Аяқтау" : "Келесі", exact: true }).click(); }
   for (const g of await page.getByRole("group").all()) await g.getByRole("button", { name: "Өздігінен", exact: true }).click();
   await page.getByRole("button", { name: "Нәтижені сақтау" }).click();
   const href = await page.getByRole("link", { name: "Карточканы ашу" }).getAttribute("href");

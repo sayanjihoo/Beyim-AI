@@ -478,3 +478,14 @@ it("QA: a written answer in the daily routine is accepted by its main word", asy
   fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
   await screen.findByText("Жарайсың!");
 });
+
+it("QA: a double tap on «Келесі» moves one task, not two", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  const total = screen.getByText(/^1 \/ \d+$/).textContent!.split("/")[1].trim();
+  const next = screen.getByRole("button", { name: "Келесі" });
+  fireEvent.click(next, { detail: 1 });
+  fireEvent.click(screen.getByRole("button", { name: "Келесі" }), { detail: 2 });
+  expect(screen.getByText("2 / " + total)).toBeTruthy();
+});

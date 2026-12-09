@@ -38,8 +38,10 @@ async function lesson(page, skill, topic, marks) {
   await page.getByRole("button", { name: "Адаптировать", exact: true }).click();
   await page.getByRole("button", { name: "Открыть режим ребёнка" }).click();
   const total = Number((await page.locator(".topline span").last().textContent()).split("/")[1]);
-  for (let i = 0; i < total; i++)
+  for (let i = 0; i < total; i++) {
+    await page.waitForTimeout(460);
     await page.getByRole("button", { name: i === total - 1 ? "Завершить" : "Дальше", exact: true }).click();
+  }
   const groups = await page.getByRole("group").all();
   for (const [i, g] of groups.entries()) await g.getByRole("button", { name: marks[i % marks.length], exact: true }).click();
   await page.getByRole("button", { name: "Сохранить результат" }).click();
@@ -85,8 +87,10 @@ await run("phone-ru", { width: 390, height: 844 }, async (page, shot) => {
   await shot("one-button-on");
   await page.getByRole("button", { name: "Одна кнопка", exact: true }).click();
   const total = Number((await page.locator(".topline span").last().textContent()).split("/")[1]);
-  for (let i = 0; i < total; i++)
+  for (let i = 0; i < total; i++) {
+    await page.waitForTimeout(460);
     await page.getByRole("button", { name: i === total - 1 ? "Завершить" : "Дальше", exact: true }).click();
+  }
   for (const g of await page.getByRole("group").all()) await g.getByRole("button", { name: "Пока трудно", exact: true }).click();
   await page.getByRole("button", { name: "Сохранить результат" }).click();
   await page.getByRole("heading", { name: "Следующее занятие" }).waitFor();

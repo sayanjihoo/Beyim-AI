@@ -68,6 +68,7 @@ export function Child({
       localStorage.setItem(SCAN_KEY, JSON.stringify(next));
     } catch {}
   }
+  const lastNext = useRef(-1000);
   const audio = useRef<HTMLAudioElement | null>(null),
     serial = useRef(0);
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
@@ -440,11 +441,15 @@ export function Child({
         {message && <p role="status">{message}</p>}
         <Button
           variant="primary"
-          onClick={() =>
-            i + 1 === lesson.material.tasks.length
-              ? onDone(checks.current.map((c) => ({ ...c })))
-              : setI(i + 1)
-          }
+          onClick={(e) => {
+            // A double tap (tremor, an impatient finger) must not skip a task: the second click
+            // of a double-click, or a real click right after the task changed, is ignored.
+            if (e.detail > 1 || (e.isTrusted && e.timeStamp - lastNext.current < 450)) return;
+            lastNext.current = e.timeStamp;
+            if (i + 1 === lesson.material.tasks.length)
+              onDone(checks.current.map((c) => ({ ...c })));
+            else setI(i + 1);
+          }}
         >
           {i + 1 === lesson.material.tasks.length
             ? t("Аяқтау", "Завершить")
