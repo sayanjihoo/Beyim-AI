@@ -95,6 +95,35 @@ try {
     await life.locator(".feedback").waitFor();
     await shot(life, name);
   }
+  // 2.3: decline a change, the parent's answer pasted by the teacher, the student's journal.
+  {
+    const j = await (await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 })).newPage();
+    await j.goto(url);
+    await j.getByLabel("Оқушы").selectOption("A-07");
+    await j.getByLabel("Тақырып және мақсат").fill("Алмаларды санау");
+    await j.getByRole("button", { name: "Бейімдеу", exact: true }).click();
+    await j.getByRole("button", { name: "Оқушы режимін ашу" }).click();
+    for (let i = 0; i < 4; i++) await j.getByRole("button", { name: i === 3 ? "Аяқтау" : "Келесі", exact: true }).click();
+    for (const g of await j.getByRole("group").all()) await g.getByRole("button", { name: "Өздігінен" }).click();
+    await j.getByRole("button", { name: "Нәтижені сақтау" }).click();
+    await j.getByRole("button", { name: "Өзгертпеу" }).first().click();
+    await j.getByText("Сіз бұл өзгерісті қабылдамадыңыз").first().waitFor();
+    await shot(j, "20-result-teacher-declined");
+    const card = await j.getByRole("link", { name: "Карточканы ашу" }).getAttribute("href");
+    const token = /h-([0-9A-F]{6})$/.exec(card)[1];
+    await j.getByRole("button", { name: "Оқушылар" }).first().click();
+    await j.getByLabel(/WhatsApp-та жіберген хабарламаны/).fill("Қадам · үй жаттығуы: шықты ✅ · H-" + token);
+    await j.getByRole("button", { name: "Журналға жазу" }).click();
+    await j.getByText(/Журналға жазылды/).waitFor();
+    await shot(j, "21-students-home-answer");
+    await j.getByRole("button", { name: "Журнал A-07" }).click();
+    await j.getByRole("heading", { name: /Журнал · Оқушы A-07/ }).waitFor();
+    await shot(j, "22-journal");
+    const phone = await (await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+    await phone.goto(url + "#home/COUNT/apple/kk/h-" + token);
+    await phone.getByRole("link", { name: "✅ Шықты" }).waitFor();
+    await shot(phone, "23-parent-card-answer");
+  }
   const parent = await (await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
   await parent.goto(link);
   await parent.getByRole("heading", { level: 1 }).waitFor();

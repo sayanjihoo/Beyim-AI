@@ -39,7 +39,18 @@ export interface Decision {
   rule: Reason;
   changes: Change[];
   explanation: { kk: string; ru: string };
+  /** 2.3: the teacher declined this change; the parameters stayed as they were. */
+  vetoed?: boolean;
 }
+/** A change the teacher declined ("Өзгертпеу"), identified by where the rule fired. */
+export interface Veto {
+  studentCode: string;
+  skill: Skill;
+  sequence: number;
+  position: number;
+  rule: Reason;
+}
+export type { Reason };
 
 const labels = {
   stepsPerTask: ["Қадам саны", "Шагов в задании"],
@@ -98,6 +109,7 @@ export function adapt(
   profile: Profile,
   skill: Skill,
   history: readonly Mark[],
+  vetoes: readonly Veto[] = [],
 ) {
   const p = profileSchema.parse(profile);
   skillSchema.parse(skill);
@@ -118,8 +130,19 @@ export function adapt(
     const changes = fields
       .filter((k) => before[k] !== params[k])
       .map((field) => ({ field, before: before[field], after: params[field] }));
+    const vetoed = vetoes.some(
+      (v) =>
+        v.studentCode === p.code &&
+        v.skill === skill &&
+        v.sequence === mark.sequence &&
+        v.position === mark.position &&
+        v.rule === reason,
+    );
+    // The teacher has the last word: a declined change is shown, but not applied.
+    if (vetoed) Object.assign(params, before);
     if (changes.length)
       decisions.push({
+        ...(vetoed ? { vetoed: true } : {}),
         sequence: mark.sequence,
         position: mark.position,
         rule: reason,

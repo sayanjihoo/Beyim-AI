@@ -7,9 +7,12 @@ import type { Lang } from "../lib/lesson/material";
 export function Parent({
   card,
   initial = "kk",
+  token = "",
 }: {
   card: Card;
   initial?: Lang;
+  /** 2.3: code of the lesson; the parent's answer goes back to the teacher with it. */
+  token?: string;
 }) {
   const [l, set] = useState<Lang>(initial);
   return (
@@ -39,6 +42,44 @@ export function Parent({
         <p className="home-task">{card.home[l]}</p>
         {card.ifHard && <p className="if-hard">{card.ifHard[l]}</p>}
       </div>
+      {/^[0-9A-F]{6}$/.test(token) && (
+        <div className="panel homereply">
+          <h2>{l === "kk" ? "Үйде қалай болды?" : "Как получилось дома?"}</h2>
+          <p className="small">
+            {l === "kk"
+              ? "Батырманы басыңыз — WhatsApp ашылады. Мұғалімді таңдап, жіберіңіз. Хабарламада баланың аты жоқ."
+              : "Нажмите кнопку — откроется WhatsApp. Выберите педагога и отправьте. Имени ребёнка в сообщении нет."}
+          </p>
+          <div className="toolbar">
+            <a
+              className="btn primary"
+              href={
+                "https://wa.me/?text=" +
+                encodeURIComponent(
+                  (l === "kk" ? "Қадам · үй жаттығуы: шықты ✅ · " : "Қадам · упражнение дома: получилось ✅ · ") + "H-" + token,
+                )
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {l === "kk" ? "✅ Шықты" : "✅ Получилось"}
+            </a>
+            <a
+              className="btn secondary"
+              href={
+                "https://wa.me/?text=" +
+                encodeURIComponent(
+                  (l === "kk" ? "Қадам · үй жаттығуы: қиын болды ⚠️ · " : "Қадам · упражнение дома: было трудно ⚠️ · ") + "H-" + token,
+                )
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {l === "kk" ? "⚠️ Қиын болды" : "⚠️ Было трудно"}
+            </a>
+          </div>
+        </div>
+      )}
       <Button onClick={() => print()}>
         <Printer />
         {l === "kk" ? "Басып шығару" : "Распечатать"}

@@ -688,3 +688,19 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .scene-pic{font-size:2.4em;line-height:1.1}
 .scene-text{font-size:.75em;font-weight:600}
 .calm .visual.routine li{background:#f6f6f2}
+
+/* 2.3: the teacher decides, the journal, the parent's answer */
+.decision{margin:.4rem 0 .8rem}
+.decision.vetoed .notice{opacity:.75;text-decoration:line-through;text-decoration-thickness:1px}
+.decide{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+.decide button{min-height:48px;padding:.5rem .9rem;border-radius:12px;border:1px solid #c8d5cc;background:#fff;font-weight:620;display:inline-flex;align-items:center;gap:.4rem}
+.decide [aria-pressed="true"]{background:#e3eee7;border-color:#537362;color:#1c4435}
+.journal-list{list-style:none;padding:0;display:grid;gap:1rem}
+.journal-list h2{font-size:1.1rem;margin:0 0 .3rem}
+.journal .vetoed{opacity:.8}
+.note{display:grid;gap:.4rem;margin-top:.6rem}
+.note textarea,.homepaste textarea{width:100%;min-height:48px;padding:.6rem;border-radius:10px;border:1px solid #c8d5cc;font:inherit}
+.homepaste{display:grid;gap:.5rem;margin-bottom:1rem}
+.homepaste h2{display:flex;align-items:center;gap:.5rem;font-size:1.1rem;margin:0}
+.homereply .toolbar{gap:.6rem}
+@media print{.homereply,.homepaste,.noprint{display:none!important}.note textarea{border:0;resize:none;padding:0}}

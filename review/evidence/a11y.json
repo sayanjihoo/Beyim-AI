@@ -136,31 +136,31 @@
   },
   {
     "screen": "10-result-next-lesson",
-    "textChecked": 40,
+    "textChecked": 45,
     "contrast": [],
-    "controls": 10,
+    "controls": 15,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "10-result-next-lesson",
-      "focused": 10,
+      "focused": 15,
       "missing": []
     }
   },
   {
     "screen": "12-result-chart-two-lessons",
-    "textChecked": 41,
+    "textChecked": 44,
     "contrast": [],
-    "controls": 10,
+    "controls": 13,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "12-result-chart-two-lessons",
-      "focused": 10,
+      "focused": 13,
       "missing": []
     }
   },
@@ -210,17 +210,77 @@
     }
   },
   {
-    "screen": "11-parent-card-phone",
-    "textChecked": 9,
+    "screen": "20-result-teacher-declined",
+    "textChecked": 41,
     "contrast": [],
-    "controls": 2,
+    "controls": 13,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "20-result-teacher-declined",
+      "focused": 13,
+      "missing": []
+    }
+  },
+  {
+    "screen": "21-students-home-answer",
+    "textChecked": 42,
+    "contrast": [],
+    "controls": 14,
+    "disabled": 1,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "21-students-home-answer",
+      "focused": 13,
+      "missing": []
+    }
+  },
+  {
+    "screen": "22-journal",
+    "textChecked": 25,
+    "contrast": [],
+    "controls": 9,
+    "disabled": 1,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "22-journal",
+      "focused": 8,
+      "missing": []
+    }
+  },
+  {
+    "screen": "23-parent-card-answer",
+    "textChecked": 13,
+    "contrast": [],
+    "controls": 4,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "23-parent-card-answer",
+      "focused": 4,
+      "missing": []
+    }
+  },
+  {
+    "screen": "11-parent-card-phone",
+    "textChecked": 13,
+    "contrast": [],
+    "controls": 4,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "11-parent-card-phone",
-      "focused": 2,
+      "focused": 4,
       "missing": []
     }
   },

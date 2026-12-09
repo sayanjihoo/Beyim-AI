@@ -1,5 +1,6 @@
 import { adapt } from "./adaptation/engine";
-import type { Mark } from "./adaptation/types";
+import type { Decision, Veto } from "./adaptation/engine";
+import type { Mark, Profile } from "./adaptation/types";
 import { allStudents, findStudent, initialDemoState } from "./students";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
@@ -22,11 +23,54 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
+/** Where a rule fired inside a lesson; the lesson gives the student and the skill. */
+export type VetoKey = Pick<Veto, "sequence" | "position" | "rule">;
+export type HomeOutcome = "DONE" | "HARD";
+interface Saved {
+  v: Finish;
+  r: Result;
+  // 2.3: changes the teacher declined, the parent's answer from home, the teacher's note.
+  vetoes?: VetoKey[];
+  home?: { outcome: HomeOutcome; at: string };
+  note?: string;
+}
 interface DemoState {
   history: Mark[];
   lessons: Record<string, LessonView>;
-  results: Record<string, { v: Finish; r: Result }>;
+  results: Record<string, Saved>;
 }
+function vetoesOf(state: DemoState, skipLesson?: string): Veto[] {
+  return Object.entries(state.results).flatMap(([id, s]) => {
+    const l = state.lessons[id];
+    if (!l || id === skipLesson) return [];
+    return (s.vetoes ?? []).map((v) => ({ ...v, studentCode: l.code, skill: l.skill }));
+  });
+}
+/** The code a parent sends back: the first six hex digits of the lesson id. */
+export const homeToken = (lessonId: string) => lessonId.replace(/-/g, "").slice(0, 6).toUpperCase();
+function compute(state: DemoState, lesson: LessonView, p: Profile, extra: VetoKey[]): Result {
+  const vetoes = [
+    ...vetoesOf(state, lesson.id),
+    ...extra.map((v) => ({ ...v, studentCode: p.code, skill: lesson.skill })),
+  ];
+  const a = adapt(p, lesson.skill, state.history, vetoes);
+  return {
+    params: a.params,
+    decisions: a.decisions.filter((d) => d.sequence === lesson.sequence),
+    points: points(state.history.filter((m) => m.studentCode === p.code)),
+    card: {
+      summary: lesson.material.summary,
+      home: lesson.material.home,
+      ...cardExtras(lesson.skill, lesson.variant),
+    },
+    path: "#home/" + lesson.skill + "/" + (lesson.variant ?? "base"),
+    token: homeToken(lesson.id),
+  };
+}
+const laterLesson = (state: DemoState, lesson: LessonView) =>
+  Object.values(state.lessons).some(
+    (l) => l.code === lesson.code && l.skill === lesson.skill && l.sequence > lesson.sequence,
+  );
 const KEY = "qadam.demo.v1";
 function load(): DemoState {
   const data = localStorage.getItem(KEY);
@@ -42,7 +86,7 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
   if (state.lessons[v.requestId]) return state.lessons[v.requestId];
   const p = findStudent(v.code);
   if (!p) throw Error("422");
-  const { params } = adapt(p, v.skill, state.history);
+  const { params } = adapt(p, v.skill, state.history, vetoesOf(state));
   const { material, source, variant, notice } = localMaterial(v, params);
   if (!material.tasks.length) throw Error("400");
   const sequence =
@@ -62,6 +106,8 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
     source,
     variant,
     sequence,
+    createdAt: new Date().toISOString(),
+    topic: v.topic.trim().slice(0, 200),
     ...(notice ? { notice } : {}),
   };
   state.lessons[lesson.id] = lesson;
@@ -103,20 +149,15 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
       outcome,
     })),
   );
-  const a = adapt(p, lesson.skill, state.history);
-  const r: Result = {
-    params: a.params,
-    decisions: a.decisions.filter((d) => d.sequence === lesson.sequence),
-    points: points(state.history.filter((m) => m.studentCode === p.code)),
-    card: {
-      summary: lesson.material.summary,
-      home: lesson.material.home,
-      ...cardExtras(lesson.skill, lesson.variant),
-    },
-    path: "#home/" + lesson.skill + "/" + (lesson.variant ?? "base"),
-  };
+  // New marks start a new set of decisions: earlier "Өзгертпеу" choices no longer apply.
+  const r = compute(state, lesson, p, []);
   // Keep the first service result of the child's attempts; marks belong to the teacher.
-  state.results[v.id] = { v: { ...v, checks: saved?.v.checks ?? v.checks }, r };
+  state.results[v.id] = {
+    v: { ...v, checks: saved?.v.checks ?? v.checks },
+    r,
+    ...(saved?.home ? { home: saved.home } : {}),
+    ...(saved?.note ? { note: saved.note } : {}),
+  };
   localStorage.setItem(KEY, JSON.stringify(state));
   return r;
 }
@@ -172,4 +213,114 @@ export function studentStats(): Record<string, StudentStats> {
     };
   }
   return out;
+}
+
+// ---------- 2.3: the teacher decides, the journal, the parent's answer ----------
+
+/** Accepts or declines one proposed change of a saved lesson ("Қабылдау" / "Өзгертпеу"). */
+export async function decide(
+  offline: boolean,
+  lessonId: string,
+  d: Pick<Decision, "sequence" | "position" | "rule">,
+  accept: boolean,
+): Promise<Result> {
+  if (!offline) throw Error("501");
+  const state = load(),
+    lesson = state.lessons[lessonId],
+    saved = state.results[lessonId];
+  if (!lesson || !saved) throw Error("404");
+  // Like the marks, a decision can be changed until the next lesson of this skill is prepared.
+  if (laterLesson(state, lesson)) throw Error("409");
+  const p = findStudent(lesson.code);
+  if (!p) throw Error("422");
+  const same = (v: VetoKey) => v.sequence === d.sequence && v.position === d.position && v.rule === d.rule;
+  const vetoes = (saved.vetoes ?? []).filter((v) => !same(v));
+  if (!accept) vetoes.push({ sequence: d.sequence, position: d.position, rule: d.rule });
+  const r = compute(state, lesson, p, vetoes);
+  state.results[lessonId] = { ...saved, r, vetoes };
+  localStorage.setItem(KEY, JSON.stringify(state));
+  return r;
+}
+
+/** The teacher's note on one lesson, for the journal (kept on this device only). */
+export function setNote(lessonId: string, note: string) {
+  const state = load();
+  const saved = state.results[lessonId];
+  if (!saved) throw Error("404");
+  const clean = note.trim().slice(0, 300);
+  // The same rule as for lesson texts: no diagnoses, medicines, phones, e-mails or links.
+  if (clean && !acceptable(clean)) throw Error("unsafe");
+  if (clean) saved.note = clean;
+  else delete saved.note;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+/** Reads a parent's WhatsApp answer ("… H-1A2B3C …") and files it under that lesson. */
+export function recordHome(message: string): { code: string; skill: LessonView["skill"]; outcome: HomeOutcome } {
+  const m = /H-([0-9A-F]{6})\b/i.exec(message);
+  if (!m) throw Error("no-code");
+  const done = /✅|шықты|получилось/iu.test(message);
+  const hard = /⚠️|⚠|қиын|трудно/iu.test(message);
+  if (done === hard) throw Error("no-outcome");
+  const state = load();
+  const id = Object.keys(state.results).find((x) => homeToken(x) === m[1].toUpperCase());
+  const lesson = id ? state.lessons[id] : undefined;
+  if (!id || !lesson) throw Error("unknown");
+  const outcome: HomeOutcome = done ? "DONE" : "HARD";
+  state.results[id].home = { outcome, at: new Date().toISOString() };
+  localStorage.setItem(KEY, JSON.stringify(state));
+  return { code: lesson.code, skill: lesson.skill, outcome };
+}
+
+export interface JournalEntry {
+  id: string | null;
+  sequence: number;
+  createdAt: string | null;
+  skill: LessonView["skill"];
+  topic: string | null;
+  marks: Mark["outcome"][];
+  decisions: Decision[];
+  home: Saved["home"] | null;
+  note: string | null;
+}
+/** Everything about one student on this device, newest first: replaces the paper folder. */
+export function journal(code: string): JournalEntry[] {
+  const state = load();
+  const lessons = Object.values(state.lessons).filter((l) => l.code === code);
+  const entries: JournalEntry[] = lessons.map((l) => {
+    const s = state.results[l.id];
+    return {
+      id: l.id,
+      sequence: l.sequence,
+      createdAt: l.createdAt ?? null,
+      skill: l.skill,
+      topic: l.topic ?? null,
+      marks: s ? s.v.marks : [],
+      decisions: s ? s.r.decisions : [],
+      home: s?.home ?? null,
+      note: s?.note ?? null,
+    };
+  });
+  // Marks without a saved lesson (the fictional demo story) still belong in the journal.
+  const known = new Set(lessons.map((l) => l.sequence));
+  const rest = new Map<number, Mark[]>();
+  for (const m of state.history)
+    if (m.studentCode === code && !known.has(m.sequence))
+      rest.set(m.sequence, [...(rest.get(m.sequence) ?? []), m]);
+  const p = findStudent(code);
+  for (const [sequence, ms] of rest)
+    entries.push({
+      id: null,
+      sequence,
+      createdAt: null,
+      skill: ms[0].skill,
+      topic: null,
+      marks: ms.sort((a, b) => a.position - b.position).map((m) => m.outcome),
+      decisions: p
+        ? adapt(p, ms[0].skill, state.history, vetoesOf(state)).decisions.filter((d) => d.sequence === sequence)
+        : [],
+      home: null,
+      note: null,
+    });
+  return entries.sort((a, b) => b.sequence - a.sequence);
 }

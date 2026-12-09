@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
-import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles } from "lucide-react";
+import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle } from "lucide-react";
+import { Journal } from "./Journal";
+import { recordHome } from "../lib/client";
 import { Button } from "./ui/button";
 import type { Profile } from "../lib/adaptation/types";
 import type { Lang } from "../lib/lesson/material";
@@ -225,7 +227,10 @@ export function Students({
   const t = T(lang);
   const [editing, setEditing] = useState<Profile | "new" | null>(startNew ? "new" : null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [journalOf, setJournalOf] = useState<Profile | null>(null);
   const own = students.filter((s) => !isDemo(s.code));
+  if (journalOf)
+    return <Journal student={journalOf} lang={lang} onBack={() => setJournalOf(null)} />;
   const demo = students.filter((s) => isDemo(s.code));
   if (editing)
     return (
@@ -296,6 +301,10 @@ export function Students({
               <Play />
               {t("Сабақ дайындау", "Готовить занятие")}
             </Button>
+            <Button onClick={() => setJournalOf(s)} aria-label={t("Журнал", "Журнал") + " " + s.code}>
+              <NotebookText />
+              {t("Журнал", "Журнал")}
+            </Button>
             {!demoCard && (
               <>
                 <Button onClick={() => setEditing(s)} aria-label={t("Өзгерту", "Изменить") + " " + s.code}>
@@ -326,6 +335,7 @@ export function Students({
           )}
         </p>
       </div>
+      <HomeReply lang={lang} onSaved={onChanged} />
       <ul className="studentgrid">
         <li className="studentcard addcard">
           <button type="button" className="addstudent" onClick={() => setEditing("new")}>
@@ -347,5 +357,74 @@ export function Students({
       <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
       <ul className="studentgrid">{demo.map(card)}</ul>
     </section>
+  );
+}
+
+/** 2.3: the teacher pastes the parent's WhatsApp answer; it is filed in the student's journal. */
+function HomeReply({ lang, onSaved }: { lang: Lang; onSaved: () => void }) {
+  const t = T(lang);
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <form
+      className="panel homepaste"
+      onSubmit={(e) => {
+        e.preventDefault();
+        try {
+          const r = recordHome(text);
+          setMsg({
+            ok: true,
+            text:
+              t("Журналға жазылды: оқушы ", "Записано в журнал: ученик ") +
+              r.code +
+              ", " +
+              skillNames[r.skill][lang] +
+              " — " +
+              (r.outcome === "DONE" ? t("үйде шықты ✅", "дома получилось ✅") : t("үйде қиын болды ⚠️", "дома было трудно ⚠️")),
+          });
+          setText("");
+          onSaved();
+        } catch (err) {
+          const m = (err as Error).message;
+          setMsg({
+            ok: false,
+            text:
+              m === "no-code"
+                ? t("Хабарламада H-ХХХХХХ коды жоқ.", "В сообщении нет кода H-ХХХХХХ.")
+                : m === "unknown"
+                  ? t("Бұл код осы құрылғыдағы сабақтарға сәйкес келмейді.", "Этот код не совпадает с занятиями на этом устройстве.")
+                  : t("Хабарламадан «шықты» не «қиын болды» табылмады.", "В сообщении не найдено «получилось» или «было трудно»."),
+          });
+        }
+      }}
+    >
+      <h2>
+        <MessageCircle aria-hidden="true" /> {t("Ата-анадан жауап", "Ответ родителя")}
+      </h2>
+      <label htmlFor="homepaste">
+        {t(
+          "Ата-ана WhatsApp-та жіберген хабарламаны осында қойыңыз — жауап оқушының журналына түседі.",
+          "Вставьте сюда сообщение родителя из WhatsApp — ответ попадёт в журнал ученика.",
+        )}
+      </label>
+      <textarea
+        id="homepaste"
+        rows={2}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setMsg(null);
+        }}
+        placeholder="Қадам · үй жаттығуы: шықты ✅ · H-1A2B3C"
+      />
+      <div className="toolbar">
+        <Button disabled={!text.trim()}>{t("Журналға жазу", "Записать в журнал")}</Button>
+      </div>
+      {msg && (
+        <p role={msg.ok ? "status" : "alert"} className="small">
+          {msg.text}
+        </p>
+      )}
+    </form>
   );
 }

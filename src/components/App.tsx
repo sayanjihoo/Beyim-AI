@@ -44,7 +44,7 @@ import {
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
-import { workspace, api, start, finish, editTask, EditRejected, studentStats, type StudentStats } from "../lib/client";
+import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, type StudentStats } from "../lib/client";
 import { Students } from "./Students";
 import { Settings, LockScreen } from "./Settings";
 import { unlocked } from "../lib/pin";
@@ -150,6 +150,7 @@ export function App({ offline = false }: { offline?: boolean }) {
     [correcting, setCorrecting] = useState(false);
   const [editing, setEditing] = useState<number | null>(null),
     [editProblems, setEditProblems] = useState<string[]>([]);
+  const [token, setToken] = useState("");
   const [card, K] = useState<Card | null>(null),
     [graphSkill, F] = useState<Skill>("COUNT");
   const [open, setOpen] = useState(true);
@@ -218,7 +219,7 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     function readCard() {
       const match =
-        /^#home\/(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2}|emotion-[a-z]+(?:-[a-z]+){0,5}|routine-(?:hands|teeth|dress|breakfast|bag|sleep|mix))(?:\/(kk|ru))?$/.exec(
+        /^#home\/(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE)\/(base|apple|spoon|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2}|emotion-[a-z]+(?:-[a-z]+){0,5}|routine-(?:hands|teeth|dress|breakfast|bag|sleep|mix))(?:\/(kk|ru))?(?:\/h-([0-9A-F]{6}))?$/.exec(
           location.hash,
         );
       if (offline && match) {
@@ -227,6 +228,7 @@ export function App({ offline = false }: { offline?: boolean }) {
           ...parentCardFor(skill, match[2], adapt(profiles[0], skill, []).params),
           ...cardExtras(skill, match[2]),
         });
+        setToken(match[4] ?? "");
         L(match[3] === "ru" ? "ru" : "kk");
       } else K(null);
     }
@@ -245,7 +247,7 @@ export function App({ offline = false }: { offline?: boolean }) {
     base.hash = "";
     base.search = "";
     const address = offline
-      ? base.toString() + result.path + "/" + lang
+      ? base.toString() + result.path + "/" + lang + (result.token ? "/h-" + result.token : "")
       : new URL(result.path + "?lang=" + lang, base.origin).href;
     H(address);
     Q("");
@@ -340,7 +342,7 @@ export function App({ offline = false }: { offline?: boolean }) {
             "Әрекет орындалмады. Қайталап көріңіз.",
             "Не удалось выполнить действие. Попробуйте ещё раз.",
           );
-  if (card) return <Parent card={card} initial={lang} />;
+  if (card) return <Parent card={card} initial={lang} token={token} />;
   const count = lesson?.material.tasks.length ?? 0;
   return (
     <div className={calm ? "shell calm" : "shell"} lang={lang}>
@@ -974,7 +976,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                               ? hintNames[v as 0 | 1 | 2][k]
                               : String(v);
                         const span = new Map<string, { before: number | string; after: number | string }>();
-                        for (const d of result.decisions)
+                        for (const d of result.decisions.filter((x) => !x.vetoed))
                           for (const c of d.changes) {
                             const prev = span.get(c.field);
                             span.set(c.field, { before: prev ? prev.before : c.before, after: c.after });
@@ -1010,9 +1012,46 @@ export function App({ offline = false }: { offline?: boolean }) {
                         <div className="why">
                           <h3>{t("Неге?", "Почему?")}</h3>
                           {result.decisions.map((d, i) => (
-                            <p className="notice" key={i}>
-                              {d.explanation[lang]}
-                            </p>
+                            <div className={d.vetoed ? "decision vetoed" : "decision"} key={i}>
+                              <p className="notice">{d.explanation[lang]}</p>
+                              {offline && lesson && (
+                                <div
+                                  className="decide"
+                                  role="group"
+                                  aria-label={t("Бұл өзгеріс туралы шешім", "Решение по этому изменению")}
+                                >
+                                  <Button
+                                    aria-pressed={!d.vetoed}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      d.vetoed &&
+                                      action(async () => R(await decide(offline, lesson.id, d, true)))
+                                    }
+                                  >
+                                    <Check aria-hidden="true" />
+                                    {t("Қабылдау", "Принять")}
+                                  </Button>
+                                  <Button
+                                    aria-pressed={!!d.vetoed}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      !d.vetoed &&
+                                      action(async () => R(await decide(offline, lesson.id, d, false)))
+                                    }
+                                  >
+                                    {t("Өзгертпеу", "Не менять")}
+                                  </Button>
+                                </div>
+                              )}
+                              {d.vetoed && (
+                                <p className="small">
+                                  {t(
+                                    "Сіз бұл өзгерісті қабылдамадыңыз: келесі сабақта бұрынғыдай қалады.",
+                                    "Вы не приняли это изменение: в следующем занятии останется как было.",
+                                  )}
+                                </p>
+                              )}
+                            </div>
                           ))}
                         </div>
                       ) : (
@@ -1027,7 +1066,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                         // Changed parameters are shown above as "before → after"; here only the rest.
                         const net = new Map<string, number | string>();
                         const first = new Map<string, number | string>();
-                        for (const d of result.decisions)
+                        for (const d of result.decisions.filter((x) => !x.vetoed))
                           for (const c of d.changes) {
                             if (!first.has(c.field)) first.set(c.field, c.before);
                             net.set(c.field, c.after);

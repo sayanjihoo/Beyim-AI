@@ -24,6 +24,9 @@ export interface LessonView {
   repairs?: number;
   // Positions (0-based) of tasks the teacher edited.
   edited?: number[];
+  // 2.3 (offline): when the lesson was prepared and the teacher's topic, for the journal.
+  createdAt?: string;
+  topic?: string;
 }
 export const editSchema = z
   .object({
@@ -89,6 +92,8 @@ export interface Result {
   points: Point[];
   card: Card;
   path: string;
+  // 2.3 (offline): short code the parent sends back from home (H-XXXXXX).
+  token?: string;
 }
 export interface Workspace {
   profiles: Profile[];
