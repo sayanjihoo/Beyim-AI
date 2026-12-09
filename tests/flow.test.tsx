@@ -247,3 +247,43 @@ it("refuses an offline correction with 409 once the next lesson of the skill exi
   await start(true, { ...base, topic: "Транспорт: автобус", requestId: crypto.randomUUID() });
   await expect(finish(true, { id: a.id, marks })).rejects.toThrow("409");
 });
+
+it("one-button mode highlights the answers in turn and a single key selects the highlighted one", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Топтау" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  vi.useFakeTimers();
+  try {
+    const toggle = screen.getByRole("button", { name: "Бір батырма" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("qadam:scan")!)).toEqual({ on: true, ms: 2000 });
+    // Nothing highlighted yet: the key starts the scan instead of scrolling.
+    (document.activeElement as HTMLElement | null)?.blur();
+    const start = new KeyboardEvent("keydown", { key: " ", cancelable: true });
+    window.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(true);
+    expect((document.activeElement as HTMLElement).textContent).toBe("жабайы аңдар");
+    vi.advanceTimersByTime(2000);
+    const second = document.activeElement as HTMLButtonElement;
+    expect(second.textContent).toBe("үй жануарлары");
+    // The switch sends Space; the browser clicks the focused button.
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.click(second);
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    // The highlight stays one step after a press, then moves on.
+    vi.advanceTimersByTime(2000);
+    expect(document.activeElement).toBe(second);
+    vi.advanceTimersByTime(2000);
+    expect(document.activeElement).not.toBe(second);
+    // Slower step is remembered on this device.
+    fireEvent.change(screen.getByLabelText(/Қадам/), { target: { value: "3000" } });
+    expect(JSON.parse(localStorage.getItem("qadam:scan")!)).toEqual({ on: true, ms: 3000 });
+  } finally {
+    vi.useRealTimers();
+  }
+});

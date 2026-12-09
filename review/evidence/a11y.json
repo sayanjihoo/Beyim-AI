@@ -61,31 +61,31 @@
   },
   {
     "screen": "05-child-count-frame",
-    "textChecked": 17,
+    "textChecked": 18,
     "contrast": [],
-    "controls": 15,
+    "controls": 16,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "05-child-count-frame",
-      "focused": 15,
+      "focused": 16,
       "missing": []
     }
   },
   {
     "screen": "06-child-classify",
-    "textChecked": 17,
+    "textChecked": 18,
     "contrast": [],
-    "controls": 6,
+    "controls": 7,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "06-child-classify",
-      "focused": 6,
+      "focused": 7,
       "missing": []
     }
   },
@@ -106,16 +106,16 @@
   },
   {
     "screen": "08-child-read-feedback",
-    "textChecked": 16,
+    "textChecked": 17,
     "contrast": [],
-    "controls": 9,
+    "controls": 10,
     "disabled": 0,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "08-child-read-feedback",
-      "focused": 9,
+      "focused": 10,
       "missing": []
     }
   },

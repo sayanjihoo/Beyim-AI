@@ -605,3 +605,12 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
   .diff li:nth-child(4){animation-delay:.24s}
   @keyframes diff-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
+
+/* 1.4 · «Бір батырма»: one-button switch access */
+.scanctl{display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-left:auto;margin-right:1rem}
+.scanctl .btn[aria-pressed="true"]{background:#294a36;color:#fff;border-color:#294a36}
+.scanspeed{display:inline-flex;align-items:center;gap:.4rem;font-size:.95rem;color:#294a36;font-weight:600}
+.scanspeed select{min-height:48px;border-radius:10px;border:1px solid #b9c9bd;padding:0 .6rem;background:#fff;font:inherit}
+.scanhelp{margin:.25rem 0 .75rem;color:#3f5246}
+.childbox.scanning button:focus-visible,.childbox.scanning button:focus{outline:6px solid #e0a526;outline-offset:4px;box-shadow:0 0 0 10px rgba(224,165,38,.25);position:relative;z-index:1}
+@media (prefers-reduced-motion:no-preference){.childbox.scanning button:focus{transition:outline-offset .15s}}

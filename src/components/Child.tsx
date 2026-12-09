@@ -1,10 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Volume2, Eye, Lightbulb, Check, ChevronLeft } from "lucide-react";
+import { Volume2, Eye, Lightbulb, Check, ChevronLeft, CircleDot } from "lucide-react";
 import { Button } from "./ui/button";
 import { CountingBoard, countingObjects, rowsOfFive } from "./CountingBoard";
 import { formatNames, type Lang } from "../lib/lesson/material";
 import type { LessonView, Check as Result } from "../lib/lesson/session";
+
+// «Бір батырма» (one-button / switch access): the buttons of the task are highlighted
+// one after another and the child presses ONE big button (Space, Enter, or a USB switch
+// that sends Space) when the right one is highlighted. Stored on this device only.
+const SCAN_KEY = "qadam:scan";
+const SCAN_STEPS = [1500, 2000, 3000] as const;
+function readScan(): { on: boolean; ms: number } {
+  try {
+    const v = JSON.parse(localStorage.getItem(SCAN_KEY) ?? "null");
+    if (v && typeof v.on === "boolean" && SCAN_STEPS.includes(v.ms)) return v;
+  } catch {}
+  return { on: false, ms: 2000 };
+}
 
 export function Child({
   lesson,
@@ -31,6 +44,17 @@ export function Child({
     [response, setResponse] = useState(""),
     [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [scan, setScan] = useState<{ on: boolean; ms: number }>({ on: false, ms: 2000 });
+  const pos = useRef(-1),
+    hold = useRef(false);
+  useEffect(() => setScan(readScan()), []);
+  function saveScan(next: { on: boolean; ms: number }) {
+    setScan(next);
+    try {
+      localStorage.setItem(SCAN_KEY, JSON.stringify(next));
+    } catch {}
+  }
   const audio = useRef<HTMLAudioElement | null>(null),
     serial = useRef(0);
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
@@ -55,6 +79,45 @@ export function Child({
       }
     };
   }, [i, lang]);
+  useEffect(() => {
+    if (!scan.on) return;
+    pos.current = -1;
+    const items = () =>
+      Array.from(
+        box.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [],
+      );
+    const tick = () => {
+      if (hold.current) {
+        hold.current = false;
+        return;
+      }
+      const list = items();
+      if (!list.length) return;
+      pos.current = (pos.current + 1) % list.length;
+      list[pos.current].focus();
+    };
+    const timer = window.setInterval(tick, scan.ms);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      const list = items();
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && list.includes(active)) {
+        // The browser clicks the focused button itself; wait one step before moving on.
+        hold.current = true;
+        return;
+      }
+      if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+      if (active instanceof HTMLButtonElement || active instanceof HTMLSelectElement) return;
+      // Nothing highlighted yet: start the scan instead of scrolling the page.
+      e.preventDefault();
+      tick();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [scan, i, lang]);
   const plain = (x: string) =>
     x.normalize("NFC").toLowerCase().replaceAll("ё", "е").replace(/[^\p{L}\p{N}]+/gu, "");
   function answer(value: string, exact: boolean) {
@@ -128,12 +191,49 @@ export function Child({
           <ChevronLeft />
           {t("Сабаққа", "К уроку")}
         </Button>
+        <div className="scanctl">
+          <Button
+            aria-pressed={scan.on}
+            onClick={() => saveScan({ ...scan, on: !scan.on })}
+            title={t(
+              "Нұсқалар кезекпен белгіленеді, бала бір үлкен батырманы басады",
+              "Варианты подсвечиваются по очереди, ребёнок нажимает одну большую кнопку",
+            )}
+          >
+            <CircleDot />
+            {t("Бір батырма", "Одна кнопка")}
+          </Button>
+          {scan.on && (
+            <label className="scanspeed">
+              {t("Қадам", "Шаг")}
+              <select
+                value={scan.ms}
+                onChange={(e) => saveScan({ ...scan, ms: Number(e.target.value) })}
+              >
+                {SCAN_STEPS.map((ms) => (
+                  <option key={ms} value={ms}>
+                    {(ms / 1000).toLocaleString(lang === "kk" ? "kk-KZ" : "ru-RU")} {t("сек", "сек")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         <span>
           {i + 1} / {lesson.material.tasks.length}
         </span>
       </div>
+      {scan.on && (
+        <p className="scanhelp lines">
+          {t(
+            "Белгіленген батырманы таңдау үшін бос орын пернесін, Enter немесе сыртқы батырманы басыңыз.",
+            "Чтобы выбрать подсвеченную кнопку, нажмите пробел, Enter или внешнюю кнопку.",
+          )}
+        </p>
+      )}
       <div
-        className="childbox"
+        ref={box}
+        className={"childbox" + (scan.on ? " scanning" : "")}
         style={{ fontSize: lesson.params.fontScale + "rem" }}
       >
         <div className="childformat">
