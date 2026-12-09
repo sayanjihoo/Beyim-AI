@@ -26,7 +26,7 @@ const answers = [
 ];
 const page = `<!doctype html><html lang="ru"><meta charset="utf-8"><style>
 @page{size:A4;margin:8mm 10mm}
-body{font-family:"Inter","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:#1d2b25;font-size:8.6pt;line-height:1.26}
+body{font-family:"Inter","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:#1d2b25;font-size:8.3pt;line-height:1.22}
 h1{font-size:15pt;margin:0 0 2px;color:#2f5d4f} .sub{margin:0 0 6px;color:#4b5f56}
 h2{font-size:10pt;margin:6px 0 2px;color:#2f5d4f}
 table{border-collapse:collapse;width:100%} td,th{border:1px solid #c9d6ce;padding:3px 5px;vertical-align:top;text-align:left}
@@ -42,6 +42,7 @@ ul{margin:2px 0 0 14px;padding:0} li{margin:1px 0}
 <li>Открыть Qadam-AI-offline.html (с флешки или ноутбука) в <b>новом приватном окне</b> Chrome — чистая демо-история. Интернет не нужен.</li>
 <li>Запасной вариант: сайт <b>qoldau-hackathon.vercel.app</b>.</li>
 <li>Звук не нужен: «Тыңдау» не нажимать.</li>
+<li>Для момента с жюри на вопросах: во второй вкладке открыт <b>сайт</b> (нужен интернет) с «Журнал A-07», где уже есть ответ из дома. QR из офлайн-файла содержит только текст, без кнопок.</li>
 </ul>
 <h2>3:00 по секундам</h2>
 <table><tr><th>Время</th><th>Нажать</th><th>Сказать</th></tr>

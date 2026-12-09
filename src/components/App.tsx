@@ -103,9 +103,11 @@ const readNames = {
   WORDS: ["Сөздерді оқиды", "Читает слова"],
   TEXT: ["Мәтінді оқиды", "Читает текст"],
 };
+// What the child sees: 0 — a small «Көмек» button, the child must ask; 1 — the screen offers
+// «Көмек керек пе?»; 2 — the hint is already on the screen.
 const hintNames = {
-  0: ["Батырма арқылы", "По кнопке"],
-  1: ["Сұраса", "По запросу"],
+  0: ["Тек өзі сұраса", "Только если попросит"],
+  1: ["Ұсынылады", "Предлагается"],
   2: ["Бірден көрсетіледі", "Показана сразу"],
 };
 const themeNames = {
