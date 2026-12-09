@@ -259,8 +259,10 @@ export function setNote(lessonId: string, note: string) {
 export function recordHome(message: string): { code: string; skill: LessonView["skill"]; outcome: HomeOutcome } {
   const m = /H-([0-9A-F]{6})\b/i.exec(message);
   if (!m) throw Error("no-code");
-  const done = /✅|шықты|получилось/iu.test(message);
-  const hard = /⚠️|⚠|қиын|трудно/iu.test(message);
+  // A parent may type the answer by hand: "не получилось" / "шықпады" is the hard case, not "done".
+  const failed = /не\s*получилось|не\s*вышло|шықпады|орындай\s*алмады/iu.test(message);
+  const done = !failed && /✅|шықты|получилось/iu.test(message);
+  const hard = failed || /⚠️|⚠|қиын|трудно/iu.test(message);
   if (done === hard) throw Error("no-outcome");
   const state = load();
   const id = Object.keys(state.results).find((x) => homeToken(x) === m[1].toUpperCase());

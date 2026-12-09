@@ -84,6 +84,10 @@ describe("client: decide, journal, answer from home", () => {
     expect(() => recordHome("Сәлеметсіз бе")).toThrow("no-code");
     expect(() => recordHome("Қадам · H-ABCDEF шықты ✅")).toThrow("unknown");
     expect(() => recordHome("Қадам · H-" + r.token)).toThrow("no-outcome");
+    // Typed by hand: a negation is the hard case, not "done".
+    expect(recordHome("H-" + r.token + " не получилось").outcome).toBe("HARD");
+    expect(recordHome("H-" + r.token + " шықпады").outcome).toBe("HARD");
+    expect(recordHome("H-" + r.token + " получилось!").outcome).toBe("DONE");
     expect(recordHome("Қадам · үй жаттығуы: қиын болды ⚠️ · H-" + r.token)).toEqual({ code: "A-07", skill: "COUNT", outcome: "HARD" });
     const [latest] = journal("A-07");
     expect(latest.id).toBe(l.id);
