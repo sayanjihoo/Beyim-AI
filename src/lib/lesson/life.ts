@@ -45,10 +45,20 @@ const emotions: Record<Emotion, { word: Bi; noun: string }> = {
 const situations: Record<Emotion, Bi[]> = {
   joy: [pair("🎁 Сыйлық алды.", "🎁 Получил подарок."), pair("🍦 Балмұздақ жеді.", "🍦 Ест мороженое.")],
   sad: [pair("🎈 Шар ұшты.", "🎈 Шарик улетел."), pair("🧸 Ойыншық сынды.", "🧸 Игрушка сломалась.")],
-  anger: [pair("🧱 Мұнараны құлатты.", "🧱 Башню сломали."), pair("🛝 Кезегін алды.", "🛝 Отняли качели.")],
+  anger: [pair("🧱 Мұнарасын бұзды.", "🧱 Башню сломали."), pair("🛝 Әткеншегін алды.", "🛝 Отняли качели.")],
   fear: [pair("⛈️ Күн күркіреді.", "⛈️ Гремит гром."), pair("🐕 Ит үрді.", "🐕 Собака рычит.")],
   surprise: [pair("🐱 Қораптан мысық!", "🐱 Неожиданно котёнок!"), pair("🎆 Кенет салют!", "🎆 Вдруг салют!")],
   calm: [pair("🛁 Жылы ванна.", "🛁 Тёплая ванна."), pair("📖 Ертегі тыңдайды.", "📖 Слушает сказку.")],
+};
+// Emotions a child could reasonably name for the same situation are never offered together
+// (a gift can also surprise, thunder can also startle), unless the teacher asked for exactly them.
+const close: Record<Emotion, Emotion[]> = {
+  joy: ["surprise", "calm"],
+  surprise: ["joy", "fear"],
+  calm: ["joy"],
+  sad: ["anger"],
+  anger: ["sad"],
+  fear: ["surprise"],
 };
 const byNoun = Object.fromEntries(emotionKeys.map((k) => [emotions[k].noun, k])) as Record<string, Emotion>;
 
@@ -64,11 +74,10 @@ export function emotionMaterial(topic: string, p: AdaptationParams, generic: boo
   const tasks = Array.from({ length: p.tasksPerLesson }, (_, i) => {
     const target = order[i % order.length];
     const visual = situations[target][Math.floor(i / order.length) % 2];
-    const others = rotate(
-      pool.filter((k) => k !== target),
-      i,
-    );
-    const pick = [target, ...others].slice(0, Math.min(optionCount(p), Math.max(2, pool.length)));
+    const rest = pool.filter((k) => k !== target);
+    const clear = rest.filter((k) => !close[target].includes(k));
+    const others = rotate(clear.length ? clear : rest, i);
+    const pick = [target, ...others].slice(0, optionCount(p));
     const options = rotate(pick, i % pick.length).map((k) => emotions[k].word);
     return {
       steps: steps(pair("Ол не сезінеді?", "Что он чувствует?"), pair("Суретке қара.", "Посмотри на картинку."), p),

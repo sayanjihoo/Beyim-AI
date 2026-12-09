@@ -63,6 +63,25 @@ describe("2.1 life skills: emotions and daily routine", () => {
     expect(r.material.tasks[0].steps[0].ru).toBe("Что он чувствует?");
   });
 
+  it("never offers a second plausible emotion in the same task", () => {
+    const close: Record<string, string[]> = {
+      "😊 Қуанады": ["😮 Таң қалады", "😌 Тыныш"],
+      "😮 Таң қалады": ["😊 Қуанады", "😨 Қорқады"],
+      "😌 Тыныш": ["😊 Қуанады"],
+      "😢 Мұңаяды": ["😠 Ашуланады"],
+      "😠 Ашуланады": ["😢 Мұңаяды"],
+      "😨 Қорқады": ["😮 Таң қалады"],
+    };
+    let tasks = 0;
+    for (const p of all.filter((p) => p.answerFormat === "CHOOSE"))
+      for (const topic of ["Сезімдерді тану", "Эмоции", "Қорқыныш", "Радость и грусть"])
+        for (const t of localMaterial({ skill: "EMOTION", topic }, p).material.tasks) {
+          tasks++;
+          for (const o of t.options) expect(close[t.answer.kk], t.visual.kk + " " + o.kk).not.toContain(o.kk);
+        }
+    expect(tasks).toBeGreaterThan(500);
+  });
+
   it("routine tasks show the first steps and ask for the next one", () => {
     const p = { ...base, answerFormat: "POINT" as const, maxSentenceWords: 6, tasksPerLesson: 3 };
     const r = localMaterial({ skill: "ROUTINE", topic: "Мыть руки" }, p);
