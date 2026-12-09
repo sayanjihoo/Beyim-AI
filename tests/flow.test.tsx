@@ -287,3 +287,36 @@ it("one-button mode highlights the answers in turn and a single key selects the 
     vi.useRealTimers();
   }
 });
+
+it("exports the skill dynamics as an anonymous CSV for the pilot", async () => {
+  const blobs: Blob[] = [];
+  const create = vi.fn((b: Blob) => (blobs.push(b), "blob:test"));
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: () => {} });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Алмаларды санау" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  for (let i = 0; i < 3; i++)
+    fireEvent.click(screen.getByRole("button", { name: i === 2 ? "Аяқтау" : "Келесі" }));
+  const fields = screen.getAllByRole("group");
+  fireEvent.click(within(fields[0]).getByRole("button", { name: "Өздігінен" }));
+  for (const field of fields.slice(1))
+    fireEvent.click(within(field).getByRole("button", { name: "Көмекпен" }));
+  fireEvent.click(screen.getByRole("button", { name: "Нәтижені сақтау" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Пилот үшін CSV жүктеу" }));
+  expect(click).toHaveBeenCalled();
+  // jsdom's Blob has no .text(); read it the way a browser file reader would.
+  const text = await new Promise<string>((ok) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.readAsText(blobs[0]);
+  });
+  const lines = text.replace(/^\uFEFF/, "").split("\n");
+  expect(lines[0]).toBe("student,skill,lesson,independent,tasks,independent_pct");
+  // The demo student already has earlier lessons; this lesson is the last row.
+  expect(lines.at(-1)).toMatch(/^B-12,COUNT,\d+,1,3,33$/);
+  for (const l of lines.slice(1)) expect(l).toMatch(/^B-12,(COUNT|ADD|READ|CLASSIFY),\d+,\d+,\d+,\d+$/);
+  click.mockRestore();
+});

@@ -1005,6 +1005,32 @@ export function App({ offline = false }: { offline?: boolean }) {
                                 </li>
                               ))}
                           </ul>
+                          <Button
+                            onClick={() => {
+                              // Pilot log: only the anonymous code, skill and counts — no names, no answers.
+                              const rows = [
+                                ["student", "skill", "lesson", "independent", "tasks", "independent_pct"],
+                                ...result.points.map((p) => [
+                                  code,
+                                  p.skill,
+                                  String(p.sequence),
+                                  String(p.alone),
+                                  String(p.total),
+                                  String(Math.round((100 * p.alone) / p.total)),
+                                ]),
+                              ];
+                              const blob = new Blob(["\ufeff" + rows.map((r) => r.join(",")).join("\n")], {
+                                type: "text/csv;charset=utf-8",
+                              });
+                              const a = document.createElement("a");
+                              a.href = URL.createObjectURL(blob);
+                              a.download = `qadam-${code}-dynamics.csv`;
+                              a.click();
+                              setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                            }}
+                          >
+                            {t("Пилот үшін CSV жүктеу", "Скачать CSV для пилота")}
+                          </Button>
                         </>
                       ) : (
                         <p>

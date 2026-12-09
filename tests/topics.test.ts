@@ -122,6 +122,13 @@ it("covers the eight categories and avoids substring and duplicate IDs", () => {
   expect(recognize("көкөністер").groups).toContain("vegetable");
   expect(recognize("фруктами").groups).toContain("fruit");
   expect(recognize("китобой алмастыру архитектор").items).toEqual([]);
+  // 1.4: a hyphenated compound is one word, not two concepts.
+  expect(recognize("Ыдыс-аяқ").items).toEqual([]);
+  expect(recognize("Эмоции: радость и грусть").items.map((c) => c.ru)).toEqual(["радость", "грусть"]);
+  expect(recognize("Көңіл-күй").named).toContain("emotion");
+  expect(recognize("Құстар").named).toContain("bird");
+  expect(recognize("Считаем пальчики").items.map((c) => c.ru)).toEqual(["палец"]);
+  expect(recognize("голубой").items.map((c) => c.category)).toEqual(["color"]);
 });
 it("counts ten touch targets and clips answers to the requested range", () => {
   const r = localMaterial(

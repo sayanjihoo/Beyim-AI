@@ -253,7 +253,7 @@ describe("stage 1-FIX rules", () => {
   });
   it("has at least 12 bilingual concepts with a picture in every new group", () => {
     const groups = [
-      ...(["toy", "home", "job", "season", "weather", "body", "food"] as Category[]),
+      ...(["toy", "home", "job", "season", "weather", "body", "food", "emotion", "bird"] as Category[]),
       ...(Object.keys(subgroups) as (keyof typeof subgroups)[]),
     ];
     for (const g of groups) {
@@ -266,7 +266,7 @@ describe("stage 1-FIX rules", () => {
       }
       expect(groupLabel(g).every((s) => s.length > 0)).toBe(true);
     }
-    expect(Object.keys(categories)).toHaveLength(15);
+    expect(Object.keys(categories)).toHaveLength(17);
   });
   it("keeps every shared card reproducible for subgroups and 'other'", () => {
     for (const topic of ["Жабайы және үй жануарлары", "Киімдерді топтастыр", "Үй жануарлары"]) {
