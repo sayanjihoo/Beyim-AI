@@ -79,6 +79,15 @@ const skillIcons: Record<Skill, typeof CircleDot> = {
   EMOTION: Smile,
   ROUTINE: ListOrdered,
 };
+// Example topics under the topic field, for the chosen skill.
+const topicHints: Record<Skill, [string, string]> = {
+  COUNT: ["Мысалы: «Қарындаштарды санау», «Тостағандарды санау».", "Например: «Считаем карандаши», «Считаем чашки»."],
+  ADD: ["Мысалы: «4 + 1», «1 + 5».", "Например: «4 + 1», «1 + 5»."],
+  READ: ["Мысалы: «Ай мен күн. Аспанда жұлдыз бар», «Отбасы». Таныс сөздер тапсырмаға кіреді.", "Например: «Луна и звезда. В небе ракета», «Семья». Знакомые слова попадут в задания."],
+  CLASSIFY: ["Мысалы: «Көлік пен жануарлар», «Киім мен тағам».", "Например: «Транспорт и животные», «Одежда и еда»."],
+  EMOTION: ["Мысалы: «Сезімдерді тану» немесе нақты сезімдер: «Қуаныш пен қайғы».", "Например: «Узнаём эмоции» или конкретные: «Радость и грусть»."],
+  ROUTINE: ["Мысалы: «Қол жуу», «Тіс тазалау», «Киіну», «Сөмке жинау».", "Например: «Мыть руки», «Чистить зубы», «Одеваться», «Собрать рюкзак»."],
+};
 // Short button labels; the full names (skillNames) go into the topic field.
 const skillShort: Record<Skill, [string, string]> = {
   COUNT: ["Санау", "Счёт"],
@@ -342,7 +351,8 @@ export function App({ offline = false }: { offline?: boolean }) {
             "Әрекет орындалмады. Қайталап көріңіз.",
             "Не удалось выполнить действие. Попробуйте ещё раз.",
           );
-  if (card) return <Parent card={card} initial={lang} token={token} />;
+  // A new card link (hash) remounts the page, so its own language from the link applies.
+  if (card) return <Parent key={card.home.kk + lang + token} card={card} initial={lang} token={token} />;
   const count = lesson?.material.tasks.length ?? 0;
   return (
     <div className={calm ? "shell calm" : "shell"} lang={lang}>
@@ -632,10 +642,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                   />
                   <p className="small">
                     {mode === "demo"
-                      ? t(
-                          "Санау: «Алмаларды санау». Оқу: «Ай мен күн. Аспанда жұлдыз бар». Таныс сөздер тапсырмаға кіреді.",
-                          "Счёт: «Считаем яблоки». Чтение: «Луна и звезда. В небе ракета». Знакомые слова попадут в задания.",
-                        )
+                      ? t(...topicHints[skill])
                       : t(
                           "Оқулық мәтінін де енгізуге болады. Жеке деректерді жазбаңыз.",
                           "Можно вставить фрагмент учебника. Используйте только учебный текст.",
@@ -1098,7 +1105,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                         <Button variant="primary" onClick={reset}>
                           {t(
                             "Келесі сабақты дайындау",
-                            "Подготовить следующий урок",
+                            "Подготовить следующее занятие",
                           )}
                         </Button>
                         <Button
@@ -1140,12 +1147,13 @@ export function App({ offline = false }: { offline?: boolean }) {
                               <BarChart
                                 data={result.points
                                   .filter((p) => p.skill === graphSkill)
-                                  .map((p) => ({
+                                  .map((p, n) => ({
                                     ...p,
-                                    label: t("Сабақ ", "Урок ") + p.sequence,
+                                    // Lessons of this skill counted 1, 2, 3… (the internal sequence is shared by all skills).
+                                    label: t("Сабақ ", "Занятие ") + (n + 1),
                                     pct: Math.round((100 * p.alone) / p.total),
                                   }))}
-                                margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+                                margin={{ top: 24, right: 8, bottom: 0, left: 0 }}
                                 barCategoryGap="30%"
                               >
                                 <CartesianGrid
@@ -1183,9 +1191,9 @@ export function App({ offline = false }: { offline?: boolean }) {
                           <ul>
                             {result.points
                               .filter((p) => p.skill === graphSkill)
-                              .map((p) => (
+                              .map((p, n) => (
                                 <li key={p.sequence}>
-                                  {t("Сабақ", "Занятие")} {p.sequence} ·{" "}
+                                  {t("Сабақ", "Занятие")} {n + 1} ·{" "}
                                   {p.alone} / {p.total}
                                 </li>
                               ))}

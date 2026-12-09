@@ -704,3 +704,11 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .homepaste h2{display:flex;align-items:center;gap:.5rem;font-size:1.1rem;margin:0}
 .homereply .toolbar{gap:.6rem}
 @media print{.homereply,.homepaste,.noprint{display:none!important}.note textarea{border:0;resize:none;padding:0}}
+
+/* 2.4 QA: the child top line on phones — the back button and the counter never wrap word by word */
+.child .topline{flex-wrap:wrap}
+.child .topline > .btn,.child .topline > button{white-space:nowrap}
+.child .topline > span{white-space:nowrap}
+@media (max-width:560px){.child .topline .scanctl{order:3;width:100%;margin:0;justify-content:flex-start}}
+.printonly{display:none}
+@media print{.journal .note{display:none!important}.printonly{display:block}.journal-list>li{break-inside:avoid}}

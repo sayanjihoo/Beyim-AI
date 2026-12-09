@@ -15,6 +15,12 @@ import {
   isDemo,
 } from "../lib/students";
 
+/** Russian plural: 1 занятие, 2–4 занятия, 5–20 занятий, 21 занятие… */
+export function ruLessons(n: number) {
+  const d = n % 10,
+    h = n % 100;
+  return d === 1 && h !== 11 ? "занятие" : d >= 2 && d <= 4 && (h < 12 || h > 14) ? "занятия" : "занятий";
+}
 const T = (lang: Lang) => (kk: string, ru: string) => (lang === "kk" ? kk : ru);
 
 const reading = {
@@ -259,7 +265,7 @@ export function Students({
             </h3>
             <p className="small">
               {demoCard ? t("Демо · ойдан алынған", "Демо · вымышленный") + " · " : ""}
-              {st ? st.lessons + " " + t("сабақ", "занятий") : t("Жаңа", "Новый")}
+              {st ? st.lessons + " " + t("сабақ", ruLessons(st.lessons)) : t("Жаңа", "Новый")}
               {st?.lastSkill ? " · " + skillNames[st.lastSkill][lang] : ""}
             </p>
           </div>

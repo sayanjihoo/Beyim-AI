@@ -140,3 +140,20 @@ describe("2.1 life skills: emotions and daily routine", () => {
     expect(first.params.tasksPerLesson).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("QA 9.12: routine topics teachers write", () => {
+  const base = adapt(profiles[0], "ROUTINE", []).params;
+  it.each([
+    ["Утро", "routine-mix"],
+    ["Таңертеңгі тәртіп", "routine-mix"],
+    ["Перед сном", "routine-sleep"],
+    ["Кешкі тәртіп", "routine-sleep"],
+    ["Мектепке дайындалу", "routine-bag"],
+    ["Собираемся в школу", "routine-bag"],
+  ])("%s → %s", (topic, variant) => {
+    expect(localMaterial({ skill: "ROUTINE", topic }, base).variant).toBe(variant);
+  });
+  it("flowers are refused, not turned into colours", () => {
+    expect(localMaterial({ skill: "COUNT", topic: "Считаем цветы" }, adapt(profiles[0], "COUNT", []).params).variant).toBe("unknown");
+  });
+});

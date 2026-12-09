@@ -157,7 +157,13 @@ export function Child({
     const goal = task.answer[lang];
     // Pictures cannot be typed: a written answer is checked only against letters or digits.
     if (!exact && !plain(goal)) return;
-    const right = exact ? value === goal : plain(value) === plain(goal);
+    // Life skills: a written answer is a whole phrase ("Шалбар ки"); its main word is enough.
+    const key = (g: string) =>
+      (g.normalize("NFC").toLowerCase().match(/\p{L}{3,}/gu) ?? []).sort((x, y) => y.length - x.length)[0] ?? "";
+    const life = lesson.skill === "EMOTION" || lesson.skill === "ROUTINE";
+    const right = exact
+      ? value === goal
+      : plain(value) === plain(goal) || (life && key(goal) !== "" && plain(value).includes(plain(key(goal))));
     const c = checks.current[i];
     c.attempts++;
     if (c.attempts === 1) c.firstTry = right;

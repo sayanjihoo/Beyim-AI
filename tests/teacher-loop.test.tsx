@@ -156,3 +156,12 @@ describe("screens", () => {
     expect(screen.getByText("Демо-тарих · Онға дейін санау")).toBeTruthy();
   });
 });
+
+describe("QA 9.12", () => {
+  it("Russian plural for the number of lessons", async () => {
+    const { ruLessons } = await import("../src/components/Students");
+    expect([1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111].map(ruLessons)).toEqual([
+      "занятие", "занятия", "занятия", "занятий", "занятий", "занятий", "занятий", "занятие", "занятия", "занятий", "занятие", "занятий",
+    ]);
+  });
+});

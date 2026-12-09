@@ -214,7 +214,7 @@ it("gives soft feedback, keeps only the service result and lets the teacher corr
   ]);
   expect(JSON.stringify(stored)).not.toContain('"response"');
   // After the next lesson of the skill has started, a correction is refused clearly.
-  fireEvent.click(screen.getByRole("button", { name: "Подготовить следующий урок" }));
+  fireEvent.click(screen.getByRole("button", { name: "Подготовить следующее занятие" }));
   fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
   await screen.findByRole("button", { name: "Открыть режим ребёнка" });
 });
@@ -460,4 +460,21 @@ it("2.4: a presentation clicker (PageDown) works as the big button", async () =>
   await new Promise((r) => setTimeout(r, 320));
   fireEvent.keyDown(window, { key: "PageDown" });
   expect(screen.getByRole("button", { name: "жабайы аңдар" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("QA: a written answer in the daily routine is accepted by its main word", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "C-03" } });
+  fireEvent.click(screen.getByRole("button", { name: "Қазақша" }));
+  fireEvent.click(screen.getByRole("button", { name: "Күн тәртібі" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Киіну" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  const box = screen.getByRole("textbox");
+  fireEvent.change(box, { target: { value: "күрте" } });
+  fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
+  await screen.findByText(/Тағы/);
+  fireEvent.change(box, { target: { value: "шалбар" } });
+  fireEvent.click(screen.getByRole("button", { name: "Тексеру" }));
+  await screen.findByText("Жарайсың!");
 });

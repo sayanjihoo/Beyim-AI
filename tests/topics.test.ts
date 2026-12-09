@@ -193,3 +193,16 @@ it("keeps the same summary and exercise on the second device for generic and mul
     });
   }
 });
+
+describe("QA 9.12: words a teacher really types", () => {
+  it("Russian genitive plural with a fleeting vowel and Kazakh dropped vowels are recognised", () => {
+    // "қайғы" (sorrow) must stay an emotion, not "қайық" (boat).
+    expect(recognize("Қуаныш пен қайғы").items.map((c) => c.kk)).toEqual(["қуаныш", "қайғы"]);
+    const of = (t: string) => recognize(t).items.map((c) => c.kk);
+    expect(of("Считаем 5 кошек")).toContain("мысық");
+    expect(of("Считаем 7 машинок")).toContain("ойыншық көлік");
+    expect(of("Считаем кукол")).toContain("қуыршақ");
+    expect(of("Мұрныңды көрсет")).toContain("мұрын");
+    expect(of("Аузыңды аш")).toContain("ауыз");
+  });
+});

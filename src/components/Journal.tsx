@@ -9,7 +9,12 @@ import { skillNames, marksNames, type Lang } from "../lib/lesson/material";
 import { journal, setNote, type JournalEntry } from "../lib/client";
 
 const T = (lang: Lang) => (kk: string, ru: string) => (lang === "kk" ? kk : ru);
-const day = (iso: string) => iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
+// The teacher's own calendar day (an ISO time is UTC: 01:00 in Almaty would show the day before).
+const day = (iso: string) => {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return two(d.getDate()) + "." + two(d.getMonth() + 1) + "." + d.getFullYear();
+};
 
 function Note({ entry, lang, onSaved }: { entry: JournalEntry; lang: Lang; onSaved: () => void }) {
   const t = T(lang);
@@ -117,7 +122,7 @@ export function Journal({ student, lang, onBack }: { student: Profile; lang: Lan
               </p>
               {e.decisions.map((d, i) => (
                 <p key={i} className={d.vetoed ? "small vetoed" : "small"}>
-                  {d.vetoed ? t("✗ Өзгертілмеді: ", "✗ Не менять: ") : t("✓ Қабылданды: ", "✓ Принято: ")}
+                  {d.vetoed ? t("✗ Қабылданбады: ", "✗ Не принято: ") : t("✓ Қабылданды: ", "✓ Принято: ")}
                   {d.explanation[lang]}
                 </p>
               ))}
@@ -133,6 +138,11 @@ export function Journal({ student, lang, onBack }: { student: Profile; lang: Lan
               {e.id && e.marks.length > 0 ? (
                 <Note entry={e} lang={lang} onSaved={() => setVersion((v) => v + 1)} />
               ) : null}
+              {e.note && (
+                <p className="printonly">
+                  <b>{t("Педагог жазбасы", "Заметка педагога")}:</b> {e.note}
+                </p>
+              )}
             </li>
           ))}
         </ol>

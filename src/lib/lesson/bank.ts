@@ -287,8 +287,8 @@ const rows: Record<Category, string> = {
 🦶|аяқ|нога|ног,аяғ
 👁️|көз|глаз
 👂|құлақ|ухо|уш,құлағ
-👃|мұрын|нос
-👄|ауыз|рот|рт
+👃|мұрын|нос|мұрн
+👄|ауыз|рот|рт,ауз
 🦷|тіс|зуб
 💇|шаш|волосы|волос
 ☝️|саусақ|палец|пальц,пальчик,саусағ
@@ -386,12 +386,20 @@ const kkEnd =
   /^(?:лар|лер|дар|дер|тар|тер)?(?:ымыз|іміз|мыз|міз|ыңыз|іңіз|сы|сі|ым|ім|ың|ің|сың|сің|м|ң|ы|і)?(?:ның|нің|дың|дің|тың|тің|ны|ні|ды|ді|ты|ті|на|не|ға|ге|қа|ке|да|де|та|те|нан|нен|дан|ден|тан|тен|мен|пен|бен|нда|нде|н)?$/u;
 const ruEnd =
   /^(?:а|я|о|е|ь|й|и|ы|у|ю|ой|ою|ей|ем|ом|ам|ям|ах|ях|ами|ями|ов|ев|ый|ая|ое|ые|ых|ого|ому|ыми|ую|ий|яя|ее|ие|их|его|ей|ым|им|ую|ью|ей|ейшем)$/u;
+const vowels = "аәеиоөұүуыіэюяё";
+const consonant = (c: string | undefined) => !!c && /\p{L}/u.test(c) && !vowels.includes(c);
 function matches(word: string, base: string) {
   const root = normalize(base);
   if (word === root) return true;
-  if (!word.startsWith(root)) return false;
-  const suffix = word.slice(root.length);
-  return kkEnd.test(suffix) || ruEnd.test(suffix);
+  if (word.startsWith(root)) {
+    const suffix = word.slice(root.length);
+    if (kkEnd.test(suffix) || ruEnd.test(suffix)) return true;
+  }
+  // Russian fleeting vowel in the genitive plural: кошка → «5 кошек», ложка → ложек, кукла → кукол.
+  const stem = root.replace(/[аяиыо]$/u, "");
+  if (!/[әғқңөұүһі]/u.test(root) && stem.length >= 3 && consonant(stem.at(-1)) && consonant(stem.at(-2)))
+    for (const v of ["е", "о"]) if (word === stem.slice(0, -1) + v + stem.at(-1)) return true;
+  return false;
 }
 // Common words whose spelling collides with a bank stem ("басқа" = other, not "бас" + dative).
 const stop = new Set([
@@ -406,6 +414,13 @@ const stop = new Set([
   "қасына",
   "қысқа",
   "қысқаша",
+  // "цветы" are flowers, not colours ("цвет"); there are no flowers in the bank yet,
+  // so the topic is refused instead of turning into red circles.
+  "цветы",
+  "цветок",
+  "цветочки",
+  "цветочек",
+  "цветков",
 ]);
 export interface Token {
   raw: string;

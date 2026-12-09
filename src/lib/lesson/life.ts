@@ -148,8 +148,8 @@ const routineWords: [Routine, RegExp][] = [
   ["hands", /қол\s*жу|қолды\s*жу|мыть\s*рук|мыть[её]\s*рук|моем\s*рук|гигиен/iu],
   ["teeth", /тіс|зуб/iu],
   ["breakfast", /таңғы\s*ас|завтрак/iu],
-  ["bag", /сөмке|рюкзак|портфел|мектепке\s*жина|собира/iu],
-  ["sleep", /ұйқ|\bсон\b|спать|ко\s*сну|кешкі/iu],
+  ["bag", /сөмке|рюкзак|портфел|мектепке\s*(?:жина|дайында)|в\s*школу|собира/iu],
+  ["sleep", /ұйқ|ұйықта|спать|ко\s*сну|перед\s*сном|\bсна\b|кешкі|вечер/iu],
   ["dress", /киін|одева|оден|одежд|киім/iu],
 ];
 const mix: Routine[] = ["hands", "teeth", "dress", "breakfast"];
@@ -160,7 +160,7 @@ export const emotionCardTopic = (keys: string[]) =>
 
 export function routineMaterial(topic: string, p: AdaptationParams, generic: boolean): LifeLocal | null {
   const chosen = routineWords.filter(([, re]) => re.test(topic)).map(([k]) => k);
-  const mixed = !chosen.length && (generic || /күн\s*тәртіб|распоряд|режим|күнделікті|бытов|самообслуж|өзіне-өзі\s*қызмет/iu.test(topic));
+  const mixed = !chosen.length && (generic || /күн\s*тәртіб|распоряд|режим|күнделікті|бытов|самообслуж|өзіне-өзі\s*қызмет|утр|таңертең|таңғы\s*тәртіп/iu.test(topic));
   if (!chosen.length && !mixed) return null;
   const list: Routine[] = chosen.length ? chosen : mix;
   const many = p.maxSentenceWords > 3;
