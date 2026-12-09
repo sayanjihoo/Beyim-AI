@@ -187,3 +187,12 @@ describe("QA 9.12: the easiest profile does not get the same routine task three 
     expect(tasks.map((t) => t.answer.kk)).toEqual(["🧼 Қолды сабында", "💧 Көбікті шай", "🧻 Қолды сүрт"]);
   });
 });
+
+describe("QA 9.12 round 5: «сна» as a whole word", () => {
+  it.each(["Режим сна", "Подготовка ко сну", "Перед сном"])("%s → routine-sleep", (topic) => {
+    expect(localMaterial({ skill: "ROUTINE", topic }, base).variant).toBe("routine-sleep");
+  });
+  it("«сначала» is not sleep", () => {
+    expect(localMaterial({ skill: "ROUTINE", topic: "Сначала моем руки" }, base).variant).toBe("routine-hands");
+  });
+});
