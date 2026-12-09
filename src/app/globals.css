@@ -721,3 +721,34 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 @media (max-width:560px){.child .topline .scanctl{order:3;width:100%;margin:0;justify-content:flex-start}}
 .printonly{display:none}
 @media print{.journal .note{display:none!important}.printonly{display:block}.journal-list>li{break-inside:avoid}}
+
+/* ---------- 2.5: registration, the teacher's chip, the class at a glance ---------- */
+.me{display:inline-flex;align-items:center;gap:.5rem;min-height:48px;padding:.25rem .8rem .25rem .3rem;border:1px solid #c8d5cc;border-radius:999px;background:#fff;color:#1c4435;font:inherit;cursor:pointer;max-width:16rem}
+.me > span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2f5d4f;color:#fff;font-weight:700;flex:none}
+.me b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me small{color:#4d6358;white-space:nowrap}
+.me:focus-visible{outline:3px solid #2f5d4f;outline-offset:2px}
+@media (max-width:740px){.me b,.me small{display:none}.me{padding:0;width:52px;height:52px;flex:none;justify-content:center}}
+.register{max-width:40rem;margin:0 auto}
+.register h1{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.register form{display:grid;gap:.55rem}
+.register label{font-weight:620;margin-top:.4rem}
+.register input{min-height:48px}
+.registerstep{margin:0 0 .3rem;color:#4d6358;font-weight:620}
+.register .privacy{display:flex;gap:.5rem;align-items:flex-start;margin-top:.6rem}
+.register .privacy svg{flex:none;color:#2f5d4f}
+.invite{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.invite p{margin:0;flex:1 1 18rem}
+.classboard{margin:0 0 1.2rem}
+.classboard .tiles{list-style:none;margin:0 0 1rem;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.classboard .tiles li{background:#fff;border:1px solid #dbe5de;border-radius:16px;padding:.9rem 1rem;display:grid;gap:.15rem}
+.classboard .tiles b{font-size:2rem;line-height:1.05;color:#1c4435;font-variant-numeric:tabular-nums}
+.classboard .tiles span{color:#2c4a3d;font-weight:600}
+.classboard .tiles small{color:#4d6358}
+.classboard .due{background:#fff;border:1px solid #dbe5de;border-radius:16px;padding:1rem}
+.classboard .due h2{margin:0;font-size:1.15rem}
+.classboard .due ul{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.5rem}
+.classboard .due li{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.35rem 0;border-top:1px solid #eef2ef}
+.classboard .due li:first-child{border-top:0}
+@media (max-width:740px){.classboard .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.me,.invite,.classboard .due button{display:none}}

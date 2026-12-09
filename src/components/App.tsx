@@ -48,6 +48,8 @@ import { Parent } from "./Parent";
 import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, type StudentStats } from "../lib/client";
 import { Students } from "./Students";
 import { Settings, LockScreen } from "./Settings";
+import { Register } from "./Register";
+import { teacher as loadTeacher, teacherLabel, type Teacher } from "../lib/teacher";
 import { unlocked } from "../lib/pin";
 import "../lib/pwa";
 import { isDemo, resetDemoStory } from "../lib/students";
@@ -179,7 +181,12 @@ export function App({ offline = false }: { offline?: boolean }) {
     setWelcome(false);
   }
   useEffect(() => setOpen(!offline || unlocked()), [offline]);
-  const [view, setView] = useState<"lesson" | "students" | "settings">("lesson"),
+  // 2.5: the teacher's account on this device (registration), null until they register.
+  const [me, setMe] = useState<Teacher | null>(null);
+  useEffect(() => {
+    if (offline) setMe(loadTeacher());
+  }, [offline]);
+  const [view, setView] = useState<"lesson" | "students" | "settings" | "register">("lesson"),
     [newStudent, setNewStudent] = useState(false),
     [stats, setStats] = useState<Record<string, StudentStats>>({});
   const requestId = useRef(""),
@@ -386,6 +393,13 @@ export function App({ offline = false }: { offline?: boolean }) {
             </nav>
           )}
           <div className="barEnd">
+            {offline && open && me && !(stage === "child" && lesson && view === "lesson") && (
+              <button className="me" onClick={() => go("students")} aria-label={t("Менің сыныбым", "Мой класс") + ": " + teacherLabel(me, lang)}>
+                <span aria-hidden="true">{(me.name || teacherLabel(me, lang)).slice(0, 1).toUpperCase()}</span>
+                <b>{teacherLabel(me, lang)}</b>
+                {me.group && <small>{me.group}</small>}
+              </button>
+            )}
             <div className="langs" aria-label={t("Тіл", "Язык")}>
               {(["kk", "ru"] as const).map((l) => (
                 <button
@@ -452,6 +466,18 @@ export function App({ offline = false }: { offline?: boolean }) {
           </section>
         ) : !ws ? (
           <p role="status">{t("Жүктелуде…", "Загрузка…")}</p>
+        ) : offline && view === "register" ? (
+          <Register
+            lang={lang}
+            initial={me}
+            onCancel={() => setView(me ? "settings" : "lesson")}
+            onDone={(next, acc) => {
+              setMe(acc);
+              if (next === "student") go("students", true);
+              else if (next === "settings") go("settings");
+              else setView("lesson");
+            }}
+          />
         ) : offline && view === "students" ? (
           <Students
             key={newStudent ? "new" : "list"}
@@ -459,6 +485,8 @@ export function App({ offline = false }: { offline?: boolean }) {
             students={ws.profiles}
             stats={stats}
             startNew={newStudent}
+            teacher={me}
+            onRegister={() => setView("register")}
             onChanged={() => {
               setNewStudent(false);
               void refreshStudents();
@@ -472,6 +500,8 @@ export function App({ offline = false }: { offline?: boolean }) {
         ) : offline && view === "settings" ? (
           <Settings
             lang={lang}
+            teacher={me}
+            onTeacher={(acc) => (acc === "edit" ? setView("register") : setMe(acc))}
             onChanged={async () => {
               const w = await refreshStudents();
               if (!w.profiles.some((x) => x.code === code)) pick(w.profiles[0]);
@@ -558,10 +588,11 @@ export function App({ offline = false }: { offline?: boolean }) {
                     variant="primary"
                     onClick={() => {
                       closeWelcome();
-                      go("students", true);
+                      if (me) go("students", true);
+                      else setView("register");
                     }}
                   >
-                    {t("Өз оқушымды қосу", "Добавить своего ученика")}
+                    {me ? t("Өз оқушымды қосу", "Добавить своего ученика") : t("Тіркелу және өз оқушымды қосу", "Зарегистрироваться и добавить ученика")}
                   </Button>
                   <Button onClick={closeWelcome}>{t("Демо-оқушымен байқау", "Попробовать на демо-ученике")}</Button>
                 </div>

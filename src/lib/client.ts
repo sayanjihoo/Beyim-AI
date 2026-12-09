@@ -1,7 +1,7 @@
 import { adapt } from "./adaptation/engine";
 import type { Decision, Veto } from "./adaptation/engine";
 import type { Mark, Profile } from "./adaptation/types";
-import { allStudents, findStudent, initialDemoState } from "./students";
+import { allStudents, findStudent, initialDemoState, ownStudents } from "./students";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
 import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
@@ -327,4 +327,49 @@ export function journal(code: string): JournalEntry[] {
       note: null,
     });
   return entries.sort((a, b) => b.sequence - a.sequence);
+}
+
+// ---------- 2.5: the class at a glance («Менің сыныбым») ----------
+
+export interface ClassSummary {
+  /** The teacher's own students (demo profiles excluded when there are own ones). */
+  codes: string[];
+  lessonsWeek: number;
+  homeWeek: number;
+  /** Lessons saved in the last 14 days whose parent card has no answer from home yet. */
+  waitingHome: number;
+  /** Students whose share of independent tasks grew from their first to their last lesson. */
+  growing: string[];
+  /** Students without a saved lesson in the last 3 days, oldest first ("кімге сабақ керек"). */
+  due: string[];
+}
+const DAY = 86_400_000;
+export function classSummary(now = Date.now()): ClassSummary {
+  const state = load();
+  const own = ownStudents();
+  const codes = (own.length ? own : allStudents()).map((p) => p.code);
+  const mine = new Set(codes);
+  let lessonsWeek = 0,
+    homeWeek = 0,
+    waitingHome = 0;
+  const last = new Map<string, number>();
+  for (const l of Object.values(state.lessons)) {
+    if (!mine.has(l.code)) continue;
+    const saved = state.results[l.id];
+    const at = l.createdAt ? Date.parse(l.createdAt) : NaN;
+    if (!saved || Number.isNaN(at)) continue;
+    last.set(l.code, Math.max(last.get(l.code) ?? 0, at));
+    if (now - at <= 7 * DAY) lessonsWeek++;
+    if (saved.home && now - Date.parse(saved.home.at) <= 7 * DAY) homeWeek++;
+    if (!saved.home && now - at <= 14 * DAY) waitingHome++;
+  }
+  const stats = studentStats();
+  const growing = codes.filter((c) => {
+    const t = stats[c]?.trend ?? [];
+    return t.length >= 2 && t.at(-1)! > t[0];
+  });
+  const due = codes
+    .filter((c) => now - (last.get(c) ?? 0) > 3 * DAY)
+    .sort((a, b) => (last.get(a) ?? 0) - (last.get(b) ?? 0));
+  return { codes, lessonsWeek, homeWeek, waitingHome, growing, due };
 }

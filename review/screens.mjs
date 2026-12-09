@@ -150,6 +150,22 @@ try {
   }
   await locked.getByRole("button", { name: "PIN-ді ұмыттыңыз ба?" }).click();
   await shot(locked, "24-lock-forgot-pin");
+  // 2.5: registration and «Менің сыныбым» on a phone.
+  const regCtx = await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const reg = await regCtx.newPage();
+  await reg.goto(url);
+  await reg.getByRole("button", { name: "Тіркелу және өз оқушымды қосу" }).click();
+  await reg.getByRole("button", { name: "Дефектолог" }).click();
+  await reg.getByLabel("Атыңыз (міндетті емес)").fill("Айгүл Серікқызы");
+  await reg.getByLabel("Сынып немесе топ (міндетті емес)").fill("2 «Б» инклюзив");
+  await shot(reg, "25-register");
+  await reg.getByRole("button", { name: "Әрі қарай" }).click();
+  await reg.getByRole("button", { name: "Кейінірек" }).click();
+  await reg.getByRole("button", { name: "Бірінші оқушыны қосу" }).click();
+  await reg.getByLabel("Оқушы коды").fill("D-01");
+  await reg.getByRole("button", { name: "Сақтау", exact: true }).click();
+  await reg.getByRole("heading", { name: "Менің сыныбым" }).waitFor();
+  await shot(reg, "26-my-class");
   // Keyboard only: Tab to controls, Space on an answer, Enter on "next", Enter on a group card.
   const kb = await (await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 } })).newPage();
   await kb.goto(url);

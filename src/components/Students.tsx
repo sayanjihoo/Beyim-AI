@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle } from "lucide-react";
+import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle, UserRoundPlus } from "lucide-react";
 import { Journal } from "./Journal";
-import { recordHome } from "../lib/client";
+import { recordHome, classSummary } from "../lib/client";
+import { roles, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Profile } from "../lib/adaptation/types";
 import type { Lang } from "../lib/lesson/material";
@@ -231,6 +232,8 @@ export function Students({
   onOpen,
   onChanged,
   startNew = false,
+  teacher = null,
+  onRegister,
 }: {
   lang: Lang;
   students: Profile[];
@@ -238,6 +241,8 @@ export function Students({
   onOpen: (p: Profile) => void;
   onChanged: () => void;
   startNew?: boolean;
+  teacher?: Teacher | null;
+  onRegister?: () => void;
 }) {
   const t = T(lang);
   const [editing, setEditing] = useState<Profile | "new" | null>(startNew ? "new" : null);
@@ -341,15 +346,31 @@ export function Students({
     <section aria-labelledby="students-title">
       <div className="heading">
         <h1 id="students-title" tabIndex={-1}>
-          {t("Оқушылар", "Ученики")}
+          {teacher ? t("Менің сыныбым", "Мой класс") : t("Оқушылар", "Ученики")}
         </h1>
         <p>
-          {t(
-            "Әр оқушының профилі сабақты бейімдейді, ал белгілеріңіз келесі сабақты өзгертеді.",
-            "Профиль каждого ученика адаптирует занятие, а ваши отметки меняют следующее.",
-          )}
+          {teacher
+            ? [roles[teacher.role][lang === "kk" ? 0 : 1], teacher.name, teacher.school, teacher.group].filter(Boolean).join(" · ")
+            : t(
+                "Әр оқушының профилі сабақты бейімдейді, ал белгілеріңіз келесі сабақты өзгертеді.",
+                "Профиль каждого ученика адаптирует занятие, а ваши отметки меняют следующее.",
+              )}
         </p>
       </div>
+      {!teacher && onRegister && (
+        <div className="panel invite">
+          <p>
+            <b>{t("Өз кабинетіңізді ашыңыз", "Откройте свой кабинет")}</b>
+            {" — "}
+            {t("рөліңіз, сыныбыңыз және PIN. Бір минут, тек осы құрылғыда.", "роль, класс и PIN. Одна минута, только на этом устройстве.")}
+          </p>
+          <Button variant="primary" onClick={onRegister}>
+            <UserRoundPlus />
+            {t("Тіркелу", "Регистрация")}
+          </Button>
+        </div>
+      )}
+      {own.length > 0 && <ClassBoard lang={lang} students={students} onOpen={onOpen} />}
       <HomeReply lang={lang} onSaved={onChanged} />
       <ul className="studentgrid">
         <li className="studentcard addcard">
@@ -371,6 +392,51 @@ export function Students({
       )}
       <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
       <ul className="studentgrid">{demo.map(card)}</ul>
+    </section>
+  );
+}
+
+/** 2.5: the class at a glance — what happened this week and who needs a lesson next. */
+function ClassBoard({ lang, students, onOpen }: { lang: Lang; students: Profile[]; onOpen: (p: Profile) => void }) {
+  const t = T(lang);
+  const c = classSummary();
+  const due = c.due.map((code) => students.find((s) => s.code === code)).filter((s): s is Profile => !!s);
+  const tiles: [number, string, string][] = [
+    [c.codes.length, t("оқушы", "учеников"), ""],
+    [c.lessonsWeek, t("сабақ осы аптада", "занятий за неделю"), ""],
+    [c.homeWeek, t("үйден жауап", "ответов из дома"), c.waitingHome ? t("күтуде: ", "ждём: ") + c.waitingHome : ""],
+    [c.growing.length, t("оқушы өсіп келеді", "учеников растут"), c.growing.slice(0, 3).join(", ")],
+  ];
+  return (
+    <section className="classboard" aria-label={t("Сынып бір қарағанда", "Класс одним взглядом")}>
+      <ul className="tiles">
+        {tiles.map(([n, label, sub]) => (
+          <li key={label}>
+            <b>{n}</b>
+            <span>{label}</span>
+            {sub && <small>{sub}</small>}
+          </li>
+        ))}
+      </ul>
+      {due.length > 0 && (
+        <div className="due">
+          <h2>{t("Кімге сабақ керек", "Кому нужно занятие")}</h2>
+          <p className="small">{t("Соңғы 3 күнде сабақ болмаған оқушылар.", "Ученики без занятия за последние 3 дня.")}</p>
+          <ul>
+            {due.slice(0, 4).map((s) => (
+              <li key={s.code}>
+                <span>
+                  {themeEmoji[s.interestTheme]} {t("Оқушы", "Ученик")} {s.code}
+                </span>
+                <Button onClick={() => onOpen(s)} aria-label={t("Сабақ дайындау", "Готовить занятие") + " " + s.code}>
+                  <Play />
+                  {t("Сабақ дайындау", "Готовить занятие")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

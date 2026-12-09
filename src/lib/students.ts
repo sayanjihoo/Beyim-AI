@@ -5,6 +5,8 @@ import { profiles as demo, outcomes } from "./fixtures";
 import { z } from "zod";
 
 export const STUDENTS_KEY = "qadam.students.v1";
+// Kept here (not imported from ./teacher) so the backup code has no dependency on the validator.
+export const TEACHER_KEY = "qadam.teacher.v1";
 export const DEMO_KEY = "qadam.demo.v1";
 
 const store = () => (typeof localStorage === "undefined" ? null : localStorage);
@@ -124,6 +126,10 @@ const backupSchema = z.object({
   history: z.array(markSchema),
   lessons: z.record(z.unknown()).default({}),
   results: z.record(z.unknown()).default({}),
+  // 2.5: the teacher's account (role, optional name, school, class) moves with the backup.
+  teacher: z
+    .object({ role: z.string(), name: z.string(), school: z.string(), group: z.string(), since: z.string() })
+    .optional(),
 });
 export type Backup = z.infer<typeof backupSchema>;
 
@@ -145,7 +151,15 @@ export function exportBackup(): Backup {
     history: (s.history ?? []).filter((m) => own.has(m.studentCode)),
     lessons,
     results: Object.fromEntries(Object.entries(s.results ?? {}).filter(([id]) => id in lessons)),
+    ...(teacherRaw() ? { teacher: teacherRaw() } : {}),
   };
+}
+function teacherRaw() {
+  try {
+    return JSON.parse(store()?.getItem(TEACHER_KEY) ?? "null") ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Merges a backup into this device. Returns how many students were added or updated. */
@@ -168,12 +182,14 @@ export function importBackup(json: string): number {
   s.lessons = { ...(s.lessons ?? {}), ...b.lessons };
   s.results = { ...(s.results ?? {}), ...b.results };
   store()?.setItem(DEMO_KEY, JSON.stringify(s));
+  // A device without an account takes the one from the backup (a new tablet of the same teacher).
+  if (b.teacher && !store()?.getItem(TEACHER_KEY)) store()?.setItem(TEACHER_KEY, JSON.stringify(b.teacher));
   return b.students.length;
 }
 
 /** Deletes everything Қадам AI keeps on this device. */
 export function wipeDevice() {
-  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1"])
+  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY])
     store()?.removeItem(k);
 }
 

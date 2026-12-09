@@ -1,13 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Download, Upload, Lock, Smartphone, Trash2, ShieldCheck } from "lucide-react";
+import { Download, Upload, Lock, Smartphone, Trash2, ShieldCheck, UserRound } from "lucide-react";
+import { roles, removeTeacher, teacher as loadTeacher, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Lang } from "../lib/lesson/material";
 import { exportBackup, importBackup, wipeDevice, ownStudents } from "../lib/students";
 import { hasPin, setPin, clearPin, validPin, checkPin } from "../lib/pin";
 import { canInstall, install, installed, onInstallChange } from "../lib/pwa";
 
-export function Settings({ lang, onChanged }: { lang: Lang; onChanged: () => void | Promise<void> }) {
+export function Settings({
+  lang,
+  onChanged,
+  teacher = null,
+  onTeacher,
+}: {
+  lang: Lang;
+  onChanged: () => void | Promise<void>;
+  teacher?: Teacher | null;
+  /** "edit" opens the registration form; null = the account was removed; Teacher = restored. */
+  onTeacher?: (t: Teacher | null | "edit") => void;
+}) {
+  const [leave, setLeave] = useState(false);
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   const [status, setStatus] = useState("");
   const [pin, setPinState] = useState(hasPin());
@@ -34,6 +47,66 @@ export function Settings({ lang, onChanged }: { lang: Lang; onChanged: () => voi
         </p>
       )}
       <div className="settingsgrid">
+        <div className="panel">
+          <div className="sectiontitle">
+            <span className="icon lavender">
+              <UserRound />
+            </span>
+            <h2>{t("Педагог профилі", "Профиль педагога")}</h2>
+          </div>
+          {teacher ? (
+            <>
+              <p>
+                <b>{teacher.name || roles[teacher.role][lang === "kk" ? 0 : 1]}</b>
+                <br />
+                {[roles[teacher.role][lang === "kk" ? 0 : 1], teacher.school, teacher.group].filter(Boolean).join(" · ")}
+              </p>
+              <p className="small">
+                {t("Тіркелген күні: ", "Зарегистрирован: ") + new Date(teacher.since).toLocaleDateString(lang === "kk" ? "kk-KZ" : "ru-RU")}
+              </p>
+              {leave ? (
+                <div className="confirm" role="group" aria-label={t("Профильді өшіру", "Удалить профиль")}>
+                  <p className="small">
+                    {t(
+                      "Педагог профилі өшіріледі. Оқушылар, сабақтар мен журнал осы құрылғыда қалады.",
+                      "Профиль педагога будет удалён. Ученики, занятия и журнал останутся на этом устройстве.",
+                    )}
+                  </p>
+                  <div className="toolbar">
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        removeTeacher();
+                        setLeave(false);
+                        onTeacher?.(null);
+                      }}
+                    >
+                      {t("Иә, өшіру", "Да, удалить")}
+                    </Button>
+                    <Button onClick={() => setLeave(false)}>{t("Жоқ", "Нет")}</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="toolbar">
+                  <Button onClick={() => onTeacher?.("edit")}>{t("Өзгерту", "Изменить")}</Button>
+                  <Button onClick={() => setLeave(true)}>{t("Профильді өшіру", "Удалить профиль")}</Button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="small">
+                {t(
+                  "Тіркелу: рөліңіз, сыныбыңыз және PIN. Тек осы құрылғыда сақталады.",
+                  "Регистрация: роль, класс и PIN. Хранится только на этом устройстве.",
+                )}
+              </p>
+              <Button variant="primary" onClick={() => onTeacher?.("edit")}>
+                {t("Тіркелу", "Регистрация")}
+              </Button>
+            </>
+          )}
+        </div>
         <div className="panel">
           <div className="sectiontitle">
             <span className="icon lavender">
@@ -131,6 +204,11 @@ export function Settings({ lang, onChanged }: { lang: Lang; onChanged: () => voi
                 if (!f) return;
                 try {
                   const n = importBackup(await f.text());
+                  // The backup may bring the teacher's account to a new device.
+                  if (!teacher) {
+                    const restored = loadTeacher();
+                    if (restored) onTeacher?.(restored);
+                  }
                   await onChanged();
                   setStatus(t(`Қалпына келтірілді: ${n} оқушы.`, `Восстановлено учеников: ${n}.`));
                 } catch {

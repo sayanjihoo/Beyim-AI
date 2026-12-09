@@ -226,16 +226,16 @@
   },
   {
     "screen": "21-students-home-answer",
-    "textChecked": 42,
+    "textChecked": 45,
     "contrast": [],
-    "controls": 14,
+    "controls": 15,
     "disabled": 1,
     "small": [],
     "nonNative": [],
     "clickDivs": [],
     "focus": {
       "screen": "21-students-home-answer",
-      "focused": 13,
+      "focused": 14,
       "missing": []
     }
   },
@@ -296,6 +296,36 @@
     "focus": {
       "screen": "24-lock-forgot-pin",
       "focused": 5,
+      "missing": []
+    }
+  },
+  {
+    "screen": "25-register",
+    "textChecked": 21,
+    "contrast": [],
+    "controls": 15,
+    "disabled": 0,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "25-register",
+      "focused": 15,
+      "missing": []
+    }
+  },
+  {
+    "screen": "26-my-class",
+    "textChecked": 63,
+    "contrast": [],
+    "controls": 20,
+    "disabled": 1,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "26-my-class",
+      "focused": 19,
       "missing": []
     }
   },

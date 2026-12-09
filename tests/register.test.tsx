@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+// 2.5: registration of the teacher on the device, «Менің сыныбым», the account in the backup.
+import React from "react";
+import { afterEach, beforeAll, expect, it } from "vitest";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { App } from "../src/components/App";
+import { exportBackup, importBackup, wipeDevice, saveStudent, blankStudent } from "../src/lib/students";
+import { teacher, saveTeacher, teacherProblem, TEACHER_KEY } from "../src/lib/teacher";
+import { classSummary } from "../src/lib/client";
+import { hasPin } from "../src/lib/pin";
+
+beforeAll(() => {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    value: () => ({ createImageData: () => ({ data: new Uint8ClampedArray(208 * 208 * 4) }), putImageData() {}, clearRect() {} }),
+  });
+  HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,test";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+it("registration: role, name, school, class → PIN → «Менің сыныбым» with the first student", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Тіркелу және өз оқушымды қосу" }));
+  expect(screen.getByText("Тіркелу · 1 / 3")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Дефектолог" }));
+  fireEvent.change(screen.getByLabelText("Атыңыз (міндетті емес)"), { target: { value: "Айгүл Серікқызы" } });
+  fireEvent.change(screen.getByLabelText("Сынып немесе топ (міндетті емес)"), { target: { value: "2 «Б» инклюзив" } });
+  fireEvent.click(screen.getByRole("button", { name: "Әрі қарай" }));
+  fireEvent.change(await screen.findByLabelText("PIN (4–6 сан)"), { target: { value: "2580" } });
+  fireEvent.change(screen.getByLabelText("PIN-ді қайталаңыз"), { target: { value: "2580" } });
+  fireEvent.click(screen.getByRole("button", { name: "PIN орнату" }));
+  await screen.findByText(/Кабинет дайын/);
+  expect(hasPin()).toBe(true);
+  expect(teacher()).toMatchObject({ role: "DEFECTOLOGIST", name: "Айгүл Серікқызы", group: "2 «Б» инклюзив" });
+  fireEvent.click(screen.getByRole("button", { name: "Бірінші оқушыны қосу" }));
+  // the header greets the teacher by first name
+  expect(screen.getByRole("button", { name: "Менің сыныбым: Айгүл" })).toBeTruthy();
+  fireEvent.change(await screen.findByLabelText("Оқушы коды"), { target: { value: "D-01" } });
+  fireEvent.click(screen.getByRole("button", { name: "Сақтау" }));
+  expect(await screen.findByRole("heading", { name: "Менің сыныбым" })).toBeTruthy();
+  expect(screen.getByText("Дефектолог · Айгүл Серікқызы · 2 «Б» инклюзив")).toBeTruthy();
+});
+
+it("registration refuses a phone or a diagnosis in the profile, and «Кейінірек» skips the PIN", async () => {
+  expect(teacherProblem({ name: "Айгүл +7 707 123 45 67", school: "", group: "" })).toBe("unsafe");
+  expect(teacherProblem({ name: "", school: "", group: "ЗПР тобы" })).toBe("unsafe");
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Тіркелу және өз оқушымды қосу" }));
+  fireEvent.change(screen.getByLabelText("Сынып немесе топ (міндетті емес)"), { target: { value: "ДЦП тобы" } });
+  fireEvent.click(screen.getByRole("button", { name: "Әрі қарай" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/диагноз/);
+  fireEvent.change(screen.getByLabelText("Сынып немесе топ (міндетті емес)"), { target: { value: "1 «А»" } });
+  fireEvent.click(screen.getByRole("button", { name: "Әрі қарай" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Кейінірек" }));
+  await screen.findByText(/Кабинет дайын/);
+  expect(hasPin()).toBe(false);
+});
+
+it("the class summary counts this week's lessons, answers from home and who needs a lesson", () => {
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  saveStudent({ ...blankStudent("kk"), code: "D-02" });
+  const now = Date.parse("2026-12-09T10:00:00Z");
+  const day = 86_400_000;
+  localStorage.setItem(
+    "qadam.demo.v1",
+    JSON.stringify({
+      history: [],
+      lessons: {
+        a: { id: "a", code: "D-01", createdAt: new Date(now - day).toISOString() },
+        b: { id: "b", code: "D-02", createdAt: new Date(now - 10 * day).toISOString() },
+      },
+      results: {
+        a: { v: { marks: [] }, r: { decisions: [] }, home: { outcome: "DONE", at: new Date(now - day / 2).toISOString() } },
+        b: { v: { marks: [] }, r: { decisions: [] } },
+      },
+    }),
+  );
+  const c = classSummary(now);
+  expect(c.codes.sort()).toEqual(["D-01", "D-02"]);
+  expect(c.lessonsWeek).toBe(1);
+  expect(c.homeWeek).toBe(1);
+  expect(c.waitingHome).toBe(1);
+  expect(c.due).toEqual(["D-02"]);
+});
+
+it("the account travels in the backup file to a new device, and «delete everything» removes it", () => {
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  saveTeacher({ role: "TUTOR", name: "Дана", school: "", group: "" });
+  const file = JSON.stringify(exportBackup());
+  localStorage.clear();
+  importBackup(file);
+  expect(teacher()).toMatchObject({ role: "TUTOR", name: "Дана" });
+  wipeDevice();
+  expect(localStorage.getItem(TEACHER_KEY)).toBeNull();
+});
+
+it("Settings: the teacher's profile can be removed while students stay", async () => {
+  saveTeacher({ role: "SPEECH", name: "Ғалия", school: "", group: "" });
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Баптаулар" }));
+  expect(screen.getAllByText("Ғалия").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Профильді өшіру" }));
+  fireEvent.click(screen.getByRole("button", { name: "Иә, өшіру" }));
+  await waitFor(() => expect(teacher()).toBeNull());
+  expect(screen.getByRole("button", { name: "Тіркелу" })).toBeTruthy();
+  expect(localStorage.getItem("qadam.students.v1")).toContain("D-01");
+});
