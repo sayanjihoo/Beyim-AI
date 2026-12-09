@@ -22,6 +22,7 @@ import {
 import {
   pair,
   skillNames,
+  isGenericTopic,
   template,
   validateMaterial,
   lessonWords,
@@ -77,6 +78,16 @@ export function effectiveSkill(skill: Skill, topic: string): Skill {
     )
   )
     return "CLASSIFY";
+  // "Санау" written under another skill tab: the teacher means counting (short topics only,
+  // so a pasted reading text that happens to contain the word stays a reading lesson).
+  if (
+    (skill === "ADD" || skill === "READ") &&
+    countWords.test(topic) &&
+    !additionWords.test(topic) &&
+    !parseSum(topic, skill) &&
+    topic.trim().split(/\s+/).length <= 4
+  )
+    return "COUNT";
   if (skill === "COUNT" && !countWords.test(topic)) {
     const r = recognize(topic);
     if (r.groups.includes("fruit") && r.groups.includes("vegetable"))
@@ -103,6 +114,30 @@ function choices(n: number, low: number, high: number, i: number) {
   const values = [n, ...extra].sort((a, b) => a - b);
   const r = i % values.length;
   return numbers([...values.slice(r), ...values.slice(0, r)]);
+}
+/** Why a topic was refused, when the reason is a limit the teacher can fix (range, form of the sum). */
+export function refusalReason(skill: Skill, topic: string): Bi | undefined {
+  const s = effectiveSkill(skill, topic);
+  if (/\d\s*[-−]\s*\d/.test(topic) && !/дейін|до\s/iu.test(topic))
+    return pair("Азайту әзірге жоқ — тек қосу, мысалы «4 + 1».", "Вычитания пока нет — только сложение, например «4 + 1».");
+  if (s === "ADD") {
+    const sum = parseSum(topic, s);
+    if (/[-−]\s*\d/.test(topic))
+      return pair("Азайту әзірге жоқ — тек қосу, мысалы «4 + 1».", "Вычитания пока нет — только сложение, например «4 + 1».");
+    if (/\d[.,]\d|\+.*\+/.test(topic))
+      return pair("Тек екі бүтін санды қосу, мысалы «4 + 1».", "Только сложение двух целых чисел, например «4 + 1».");
+    if (sum && sum[0] + sum[1] > 10)
+      return pair(
+        "Қосу 10 көлемінде: " + sum[0] + " + " + sum[1] + " = " + (sum[0] + sum[1]) + " — тым үлкен.",
+        "Сложение в пределах 10: " + sum[0] + " + " + sum[1] + " = " + (sum[0] + sum[1]) + " — слишком много.",
+      );
+  }
+  if (s === "COUNT") {
+    const range = topic.match(/(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu);
+    const max = range ? Number(range[1] ?? range[2]) : 0;
+    if (max > 10) return pair("Санау 10-ға дейін ғана.", "Счёт пока только до 10.");
+  }
+  return undefined;
 }
 function unknown(): Local {
   // No child task is offered until the teacher selects a supported alternative.
@@ -188,7 +223,7 @@ function sayOnce(m: Material, skill: Skill, p: AdaptationParams) {
 export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const skill = effectiveSkill(v.skill, v.topic);
   if (skill === "EMOTION" || skill === "ROUTINE") {
-    const generic = Object.values(skillNames[skill]).includes(v.topic.trim());
+    const generic = isGenericTopic(skill, v.topic);
     const life = (skill === "EMOTION" ? emotionMaterial : routineMaterial)(v.topic, p, generic);
     return life ? { ...life, source: "demo" } : unknown();
   }
@@ -204,7 +239,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const max = range ? Number(range[1] ?? range[2]) : legacyDefault(v) ? 5 : 10;
   if (skill === "COUNT" && (max > 10 || max < 1)) return unknown();
   const generic =
-    Object.values(skillNames[skill]).includes(v.topic.trim()) ||
+    isGenericTopic(skill, v.topic) ||
     legacyDefault(v);
   const spoons = /қасық|ложк/iu.test(v.topic);
   if (skill === "READ" && !parsed.groups.length) {
@@ -451,7 +486,9 @@ const classifyPairs: [Group, Group][] = [
 ];
 export function suggestions(skill: Skill, topic: string) {
   if (skill === "EMOTION" || skill === "ROUTINE") return lifeSuggestions[skill];
-  const order: Category[] = ["family", "fruit", "school", "transport"];
+  // Counting needs countable things: fruit, toys, transport, animals — not "family" or "school".
+  const order: Category[] =
+    skill === "COUNT" ? ["fruit", "toy", "transport", "animal"] : ["family", "fruit", "school", "transport"];
   const tokens = topic.toLowerCase().match(/[\p{L}]{3,}/gu) ?? [];
   const related = bank
     .filter((c) =>
@@ -475,7 +512,9 @@ export function suggestions(skill: Skill, topic: string) {
   return groups.map((g, i) =>
     skill === "ADD"
       ? pair(i + 1 + " + 2", i + 1 + " + 2")
-      : pair(categories[g][0], categories[g][1]),
+      : skill === "COUNT"
+        ? pair("Санау: " + categories[g][0], "Считаем: " + categories[g][1])
+        : pair(categories[g][0], categories[g][1]),
   );
 }
 

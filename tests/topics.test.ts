@@ -6,6 +6,7 @@ import {
   cardTopic,
   effectiveSkill,
   localMaterial,
+  refusalReason,
   suggestions,
 } from "../src/lib/lesson/offline";
 import { adapt } from "../src/lib/adaptation/engine";
@@ -205,4 +206,43 @@ describe("QA 9.12: words a teacher really types", () => {
     expect(of("Мұрныңды көрсет")).toContain("мұрын");
     expect(of("Аузыңды аш")).toContain("ауыз");
   });
+});
+
+describe("QA 9.12 round 3: refusals explain themselves, pictures count as words", () => {
+  it("a picture-only topic is read as the word it stands for", () => {
+    const r = localMaterial({ skill: "COUNT", topic: "🍎🍎🍎" }, params);
+    expect(r.variant).not.toBe("unknown");
+    expect(r.material.tasks.length).toBeGreaterThan(0);
+    expect(recognize("🍎").items.map((c) => c.kk)).toEqual(["алма"]);
+  });
+  it("a shared picture (one bird emoji for many birds) is not guessed", () => {
+    expect(recognize("🐦").items).toEqual([]);
+  });
+  it("«санау» typed under the addition or reading tab means counting", () => {
+    expect(effectiveSkill("ADD", "Мысықтарды санау")).toBe("COUNT");
+    expect(effectiveSkill("READ", "Считаем машины")).toBe("COUNT");
+    expect(effectiveSkill("ADD", "4 + 1 санау")).toBe("ADD");
+  });
+  it("a refused sum or range says which limit was crossed", () => {
+    expect(refusalReason("ADD", "9 + 9")?.ru).toContain("9 + 9 = 18");
+    expect(refusalReason("ADD", "5 - 2")?.ru).toContain("Вычитания");
+    expect(refusalReason("COUNT", "7 - 2")?.ru).toContain("Вычитания");
+    expect(suggestions("COUNT", "Счёт до 100").map((x) => x.ru)).toContain("Считаем: фрукты");
+    expect(refusalReason("COUNT", "Счёт до 100")?.kk).toContain("10");
+    expect(refusalReason("COUNT", "Алмаларды санау")).toBeUndefined();
+  });
+});
+
+describe("QA 9.12 round 3: a one-word topic that only names the skill", () => {
+  const cases: [Parameters<typeof localMaterial>[0]["skill"], string][] = [
+    ["COUNT", "санау"], ["COUNT", "Счёт"], ["ADD", "қосу"], ["ADD", "Сложение"],
+    ["READ", "Оқу"], ["READ", "Чтение"], ["CLASSIFY", "Топтау"], ["CLASSIFY", "Группировка"],
+    ["EMOTION", "Эмоции"], ["EMOTION", "Сезімдер"], ["ROUTINE", "Режим дня"],
+  ];
+  for (const [skill, topic] of cases)
+    it(skill + " · " + topic, () => {
+      const r = localMaterial({ skill, topic }, adapt(profiles[0], skill, []).params);
+      expect(r.variant).not.toBe("unknown");
+      expect(r.material.tasks.length).toBeGreaterThan(0);
+    });
 });

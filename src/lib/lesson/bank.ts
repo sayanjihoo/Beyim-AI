@@ -453,7 +453,16 @@ export interface Recognition {
   // Words that matched nothing (original spelling).
   leftovers: string[];
 }
+// A teacher may type the picture itself ("🍎🍎🍎"): an emoji that stands for exactly one word
+// is read as that word; shared emoji (🐦 for many birds) are left alone.
+const byEmoji = new Map<string, string>();
+for (const c of bank) byEmoji.set(c.emoji, byEmoji.has(c.emoji) ? "" : c.kk);
+const emojiRe = /\p{Extended_Pictographic}\uFE0F?/gu;
 export function recognize(text: string): Recognition {
+  text = text.replace(emojiRe, (e) => {
+    const w = byEmoji.get(e) ?? byEmoji.get(e.replace("\uFE0F", ""));
+    return w ? " " + w + " " : e;
+  });
   const list = tokens(text);
   const words = list.map((t) => t.word);
   const skip = new Set<number>();

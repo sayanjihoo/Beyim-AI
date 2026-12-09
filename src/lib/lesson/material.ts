@@ -14,6 +14,19 @@ export const skillNames = {
   EMOTION: pair("Сезімдерді тану", "Узнаём эмоции"),
   ROUTINE: pair("Күн тәртібі", "Порядок действий"),
 };
+// A one-word topic that only names the skill ("санау", "Сложение") means the skill's basic lesson.
+const bare: Record<keyof typeof skillNames, string[]> = {
+  COUNT: ["санау", "сан", "счёт", "счет", "считаем", "числа", "цифры"],
+  ADD: ["қосу", "сложение", "плюс"],
+  READ: ["оқу", "чтение", "сөздер", "слова"],
+  CLASSIFY: ["топтау", "топтастыру", "группировка", "сортировка"],
+  EMOTION: ["сезімдер", "эмоции", "чувства"],
+  ROUTINE: ["күн тәртібі", "распорядок дня", "режим дня"],
+};
+export function isGenericTopic(skill: keyof typeof skillNames, topic: string): boolean {
+  const t = topic.trim().toLowerCase().replace(/[.!?]+$/, "");
+  return Object.values(skillNames[skill]).some((n) => n.toLowerCase() === t) || bare[skill].includes(t);
+}
 /** Skills built by the classic picture template (ADD and the life skills have their own generators). */
 export type BasicSkill = "COUNT" | "READ" | "CLASSIFY";
 export const formatNames = {

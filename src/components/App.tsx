@@ -40,6 +40,7 @@ import {
   parentCardFor,
   cardExtras,
   effectiveSkill,
+  refusalReason,
   suggestions,
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
@@ -655,6 +656,9 @@ export function App({ offline = false }: { offline?: boolean }) {
                       <strong>
                         {t("Тақырып танылмады", "Тема не распознана")}
                       </strong>
+                      {refusalReason(skill, topic) && (
+                        <p>{refusalReason(skill, topic)![lang]}</p>
+                      )}
                       <p>
                         {t(
                           "Тақырыпты өзгертіңіз немесе ұсынылған тақырыпты таңдаңыз.",
