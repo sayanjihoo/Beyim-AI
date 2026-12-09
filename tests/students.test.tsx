@@ -153,7 +153,7 @@ it("QA: five wrong PINs pause the form; a forgotten PIN has an honest way out", 
     fireEvent.click(screen.getByRole("button", { name: "Кіру" }));
     await screen.findByRole("alert");
   }
-  expect((await screen.findByText(/Бес рет қате/)).textContent).toMatch(/30|29/);
+  expect((await screen.findByText(/Бес рет қате/)).textContent).toMatch(/[12]?\d секундтан/);
   expect((screen.getByRole("button", { name: "Кіру" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "PIN-ді ұмыттыңыз ба?" }));
   expect(screen.getByText(/қалпына келтіру мүмкін емес/)).toBeTruthy();

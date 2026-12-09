@@ -72,8 +72,20 @@ export function Child({
   const audio = useRef<HTMLAudioElement | null>(null),
     serial = useRef(0);
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
-  const task = lesson.material.tasks[i],
-    text = task.steps.map((s) => s[lang]).join(" ");
+  const task = lesson.material.tasks[i];
+  // Life skills: the situation or the known steps are read too, without the pictures,
+  // so a child who does not read yet hears what happened ("Сыйлық алды. Ол не сезінеді?").
+  const said = (s: string) =>
+    s
+      .split("\n")
+      .map((l) => l.replace(/[\p{Extended_Pictographic}\uFE0F\u200D❓]/gu, "").trim())
+      .filter(Boolean)
+      .map((l) => (/[.!?]$/.test(l) ? l : l + "."))
+      .join(" ");
+  const text = [
+    ...(lesson.skill === "EMOTION" || lesson.skill === "ROUTINE" ? [said(task.visual[lang])] : []),
+    ...task.steps.map((s) => s[lang]),
+  ].join(" ");
   const strip =
     lesson.skill === "COUNT" ? countingObjects(task.visual[lang]) : [];
   const objects = lesson.params.usePictograms ? strip : [];
