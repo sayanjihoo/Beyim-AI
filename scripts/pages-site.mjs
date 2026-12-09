@@ -7,13 +7,22 @@ await fs.rm("site", { recursive: true, force: true });
 await fs.mkdir("site/icons", { recursive: true });
 
 let html = await fs.readFile("dist/index.html", "utf8");
+// Absolute address for link previews (messengers need a full URL for the picture).
+const site = (process.env.QADAM_SITE_URL || "https://qoldau-hackathon.vercel.app").replace(/\/$/, "");
 const head =
   '<link rel="manifest" href="manifest.webmanifest">' +
   '<meta name="theme-color" content="#2f5d4f">' +
   '<meta name="apple-mobile-web-app-capable" content="yes">' +
   '<meta name="mobile-web-app-capable" content="yes">' +
   '<meta name="apple-mobile-web-app-title" content="Қадам AI">' +
-  '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">';
+  '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">' +
+  // Link previews (WhatsApp, Telegram) when the teacher sends the site or a parent card.
+  '<meta name="description" content="Инклюзивті сынып педагогына: тапсырманы оқушы профиліне бейімдеу және үйге бір жаттығу. Адаптация заданий для инклюзивного класса и одно упражнение домой.">' +
+  '<meta property="og:type" content="website">' +
+  '<meta property="og:title" content="Қадам AI — сабақ пен үйге бір жаттығу">' +
+  '<meta property="og:description" content="Инклюзивті сынып педагогына · Для педагога инклюзивного класса. Без имени ребёнка, работает без интернета.">' +
+  `<meta property="og:image" content="${site}/icons/icon-512.png">` +
+  '<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">';
 if (!html.includes("<title>")) throw Error("dist/index.html has no <title>");
 html = html.replace("<title>", head + "<title>");
 await fs.writeFile("site/index.html", html);
