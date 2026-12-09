@@ -203,7 +203,8 @@ export function App({ offline = false }: { offline?: boolean }) {
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   function showError(e: unknown) {
     const n = (e as Error).message;
-    if (n === "401") login(true);
+    // Not signed in yet (first visit, expired session): the sign-in form is the answer, not an error.
+    if (n === "401") return login(true);
     E(
       n === "400"
         ? "topic"

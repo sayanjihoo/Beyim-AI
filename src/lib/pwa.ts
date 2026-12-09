@@ -17,7 +17,12 @@ if (typeof window !== "undefined") {
   // The service worker exists only on the hosted site (https), not in the single-file demo.
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost"))
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      // Only the static site ships sw.js; the school server version does not, so ask first.
+      fetch("sw.js", { method: "HEAD" })
+        .then((r) => {
+          if (r.ok) return navigator.serviceWorker.register("sw.js");
+        })
+        .catch(() => {});
     });
 }
 
