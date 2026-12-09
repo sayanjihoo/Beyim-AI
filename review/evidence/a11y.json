@@ -285,6 +285,21 @@
     }
   },
   {
+    "screen": "24-lock-forgot-pin",
+    "textChecked": 10,
+    "contrast": [],
+    "controls": 6,
+    "disabled": 1,
+    "small": [],
+    "nonNative": [],
+    "clickDivs": [],
+    "focus": {
+      "screen": "24-lock-forgot-pin",
+      "focused": 5,
+      "missing": []
+    }
+  },
+  {
     "screen": "keyboard",
     "keyboard": [
       {

@@ -219,7 +219,20 @@ export function Settings({ lang, onChanged }: { lang: Lang; onChanged: () => voi
 export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   const [pin, setPinV] = useState(""),
-    [error, setError] = useState(false);
+    [error, setError] = useState(false),
+    [wrong, setWrong] = useState(0),
+    [waitUntil, setWaitUntil] = useState(0),
+    [now, setNow] = useState(Date.now()),
+    [forgot, setForgot] = useState(false),
+    [sure, setSure] = useState(false);
+  // After five wrong PINs in a row the form pauses for 30 seconds (a child pressing digits,
+  // a stranger guessing): a 4-digit PIN is not tried out in a minute.
+  const waiting = Math.max(0, Math.ceil((waitUntil - now) / 1000));
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [waiting]);
   return (
     <section className="panel login" aria-labelledby="lock-title">
       <Lock />
@@ -227,8 +240,15 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (waiting) return;
           if (await checkPin(pin)) onOpen();
           else {
+            const n = wrong + 1;
+            setWrong(n % 5);
+            if (n >= 5) {
+              setWaitUntil(Date.now() + 30_000);
+              setNow(Date.now());
+            }
             setError(true);
             setPinV("");
           }
@@ -236,11 +256,50 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
       >
         <label htmlFor="lock-pin">PIN</label>
         <input id="lock-pin" inputMode="numeric" type="password" autoComplete="off" autoFocus value={pin} onChange={(e) => setPinV(e.target.value)} />
-        {error && <p role="alert">{t("PIN дұрыс емес.", "Неверный PIN.")}</p>}
-        <Button variant="primary" type="submit">
+        {waiting > 0 ? (
+          <p role="alert">{t("Бес рет қате. " + waiting + " секундтан кейін қайталаңыз.", "Пять ошибок подряд. Повторите через " + waiting + " с.")}</p>
+        ) : (
+          error && <p role="alert">{t("PIN дұрыс емес.", "Неверный PIN.")}</p>
+        )}
+        <Button variant="primary" type="submit" disabled={waiting > 0}>
           {t("Кіру", "Войти")}
         </Button>
       </form>
+      {!forgot ? (
+        <Button onClick={() => setForgot(true)}>{t("PIN-ді ұмыттыңыз ба?", "Забыли PIN?")}</Button>
+      ) : (
+        <div className="confirm" role="group" aria-label={t("PIN-ді ұмыттым", "Забыл PIN")}>
+          <p className="small">
+            {t(
+              "PIN құрылғыдағы деректерді қорғайды, сондықтан оны қалпына келтіру мүмкін емес. Шығудың бір жолы — осы құрылғыдағы барлық деректерді өшіріп, кейін көшірме файлынан қалпына келтіру (Баптаулар → Көшірмеден қалпына келтіру).",
+              "PIN защищает данные на устройстве, поэтому восстановить его нельзя. Единственный выход — удалить все данные на этом устройстве, а затем восстановить их из файла копии (Настройки → Восстановить из копии).",
+            )}
+          </p>
+          {sure ? (
+            <div className="toolbar">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  wipeDevice();
+                  location.hash = "";
+                  location.reload();
+                }}
+              >
+                {t("Иә, бәрін өшіру", "Да, удалить всё")}
+              </Button>
+              <Button onClick={() => { setSure(false); setForgot(false); }}>{t("Жоқ", "Нет")}</Button>
+            </div>
+          ) : (
+            <div className="toolbar">
+              <Button onClick={() => setSure(true)}>
+                <Trash2 />
+                {t("Құрылғыдағы деректерді өшіру", "Удалить данные на устройстве")}
+              </Button>
+              <Button onClick={() => setForgot(false)}>{t("Артқа", "Назад")}</Button>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -132,6 +132,24 @@ try {
   await parent.goto(link);
   await parent.getByRole("heading", { level: 1 }).waitFor();
   await shot(parent, "11-parent-card-phone");
+  // Lock screen after five wrong PINs, with the "forgot PIN" way out open.
+  const lockCtx = await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const lock = await lockCtx.newPage();
+  await lock.goto(url);
+  await lock.getByRole("button", { name: "Баптаулар" }).first().click();
+  await lock.getByLabel("Жаңа PIN (4–6 сан)").fill("2580");
+  await lock.getByLabel("PIN-ді қайталаңыз").fill("2580");
+  await lock.getByRole("button", { name: "PIN орнату" }).click();
+  await lock.getByText("PIN орнатылды.").waitFor();
+  const locked = await lockCtx.newPage();
+  await locked.goto(url);
+  for (let i = 0; i < 5; i++) {
+    await locked.getByLabel("PIN").fill("1111");
+    await locked.getByRole("button", { name: "Кіру" }).click();
+    await locked.getByRole("alert").waitFor();
+  }
+  await locked.getByRole("button", { name: "PIN-ді ұмыттыңыз ба?" }).click();
+  await shot(locked, "24-lock-forgot-pin");
   // Keyboard only: Tab to controls, Space on an answer, Enter on "next", Enter on a group card.
   const kb = await (await browser.newContext({ offline: true, viewport: { width: 1100, height: 900 } })).newPage();
   await kb.goto(url);
@@ -169,7 +187,7 @@ try {
   const reach = screens.filter((r) => r.focus.focused !== r.controls - r.disabled).map((r) => `${r.screen}: ${r.focus.focused} из ${r.controls - r.disabled}`);
   const native = screens.flatMap((r) => [...r.nonNative, ...r.clickDivs].map((c) => `${r.screen}: ${c}`));
   const lines = [
-    "Қадам AI 1.2 — доступность (dist/index.html, Chromium без сети, автоматическая проверка review/screens.mjs)",
+    "Қадам AI 2.4 — доступность (dist/index.html, Chromium без сети, автоматическая проверка review/screens.mjs)",
     `Экранов: ${screens.length}; скриншоты: review/evidence/screens/*.png; сырые данные: review/evidence/a11y.json`,
     "",
     `${mark(!contrastBad.length)} Контраст текста WCAG AA (4.5:1, крупный 3:1): проверено ${sum((r) => r.textChecked)} текстовых элементов, нарушений ${contrastBad.length}`,

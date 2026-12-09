@@ -143,6 +143,26 @@ it("asks for the teacher PIN before showing the teacher screens", async () => {
   expect(await screen.findByLabelText("Оқушы")).toBeTruthy();
 });
 
+it("QA: five wrong PINs pause the form; a forgotten PIN has an honest way out", async () => {
+  await setPin("2468");
+  sessionStorage.clear();
+  render(<App offline />);
+  await screen.findByRole("heading", { name: "Педагог кабинеті" });
+  for (let i = 0; i < 5; i++) {
+    fireEvent.change(screen.getByLabelText("PIN"), { target: { value: "1111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Кіру" }));
+    await screen.findByRole("alert");
+  }
+  expect((await screen.findByText(/Бес рет қате/)).textContent).toMatch(/30|29/);
+  expect((screen.getByRole("button", { name: "Кіру" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "PIN-ді ұмыттыңыз ба?" }));
+  expect(screen.getByText(/қалпына келтіру мүмкін емес/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Құрылғыдағы деректерді өшіру" }));
+  expect(screen.getByRole("button", { name: "Иә, бәрін өшіру" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Жоқ" }));
+  expect(screen.queryByRole("button", { name: "Иә, бәрін өшіру" })).toBeNull();
+});
+
 it("restarting the demo keeps the teacher's own students and their marks", () => {
   saveStudent({ ...blankStudent("kk"), code: "D-01" });
   localStorage.setItem(
