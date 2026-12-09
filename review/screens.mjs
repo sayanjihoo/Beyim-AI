@@ -214,7 +214,7 @@ try {
     ...focusBad.map((x) => "    " + x),
     `${mark(!reach.length)} Все активные элементы достижимы с клавиатуры (Tab), неактивные (disabled) пропускаются`,
     ...reach.map((x) => "    " + x),
-    `${mark(!native.length)} Только родные button/a/input/select/textarea — Enter и пробел работают без своих обработчиков`,
+    `${mark(!native.length)} Только родные button/a/input/select/textarea/summary — Enter и пробел работают без своих обработчиков`,
     ...native.map((x) => "    " + x),
     "    Сценарий только с клавиатуры:",
     ...report.find((r) => r.screen === "keyboard").keyboard.map((k) => `    ${mark(k.ok)} ${k.what}`),

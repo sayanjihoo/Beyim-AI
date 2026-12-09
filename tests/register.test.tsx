@@ -163,3 +163,30 @@ it("a registered teacher with an own class: own student first, demo folded, no �
   fireEvent.click(screen.getByRole("button", { name: "Оқушылар" }));
   expect(screen.getByText("Демо-оқушыларды көрсету")).toBeTruthy();
 });
+
+it("pilot measurement: Қадам AI preparation time is recorded, manual minutes are logged and compared", async () => {
+  const { recordPrep, pilotReport, addManualPrep } = await import("../src/lib/client");
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Демо-оқушымен байқау" }).catch(() => screen.findByRole("button", { name: "Бейімдеу" })));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Алмаларды санау" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  await screen.findByRole("button", { name: "Оқушы режимін ашу" });
+  const id = Object.keys(JSON.parse(localStorage.getItem("qadam.demo.v1")!).lessons)[0];
+  recordPrep(id, 150);
+  recordPrep(id, 999); // only the first opening counts
+  addManualPrep(20);
+  const r = pilotReport();
+  expect(r.rows).toHaveLength(1);
+  expect(r.rows[0].prepSeconds).toBe(150);
+  expect(r.medianQadamMin).toBe(2.5);
+  expect(r.medianManualMin).toBe(20);
+  expect(() => addManualPrep(0)).toThrow();
+  cleanup();
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Баптаулар" }));
+  expect(screen.getByText("Пилот өлшемі")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Қолмен дайындау, минут"), { target: { value: "30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Жазу" }));
+  expect(await screen.findByText("Жазылды.")).toBeTruthy();
+  expect(pilotReport().medianManualMin).toBe(25);
+});

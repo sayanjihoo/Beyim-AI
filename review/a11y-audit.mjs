@@ -25,7 +25,9 @@ export async function audit(page, screen) {
       return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
     };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    // Content of a closed <details> is not shown (Chrome keeps its boxes under content-visibility).
+    const folded = (el) => { const d = el.closest("details:not([open])"); return !!d && !el.closest("summary"); };
+    const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && !folded(el); };
     const name = (el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
     const contrast = [];
     let checked = 0;
@@ -43,14 +45,14 @@ export async function audit(page, screen) {
       checked++;
       if (r < need) contrast.push(`${name(el)} — ${r.toFixed(2)} < ${need}`);
     }
-    const controls = [...document.querySelectorAll("button, a[href], input, select, textarea, [role=button], [tabindex]:not([tabindex='-1'])")].filter(visible);
+    const controls = [...document.querySelectorAll("button, a[href], input, select, textarea, summary, [role=button], [tabindex]:not([tabindex='-1'])")].filter(visible);
     const disabled = controls.filter((el) => el.disabled).length;
     const small = controls
       .filter((el) => !(el.tagName === "INPUT" && ["radio", "checkbox"].includes(el.type)))
       .filter((el) => { const r = el.getBoundingClientRect(); return r.height < 48 || r.width < 48; })
       .map((el) => { const r = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()} «${name(el)}» ${Math.round(r.width)}×${Math.round(r.height)}`; });
     const nonNative = controls
-      .filter((el) => !["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA"].includes(el.tagName))
+      .filter((el) => !["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA", "SUMMARY"].includes(el.tagName))
       .map((el) => `${el.tagName.toLowerCase()} «${name(el)}»`);
     const clickDivs = [...document.querySelectorAll("div[onclick], span[onclick], li[onclick]")].map(name);
     return { screen, textChecked: checked, contrast, controls: controls.length, disabled, small, nonNative, clickDivs };

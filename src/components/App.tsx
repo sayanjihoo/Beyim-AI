@@ -46,7 +46,7 @@ import {
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
-import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, type StudentStats } from "../lib/client";
+import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, recordPrep, type StudentStats } from "../lib/client";
 import { Students } from "./Students";
 import { Settings, LockScreen } from "./Settings";
 import { Register } from "./Register";
@@ -198,7 +198,9 @@ export function App({ offline = false }: { offline?: boolean }) {
     [newStudent, setNewStudent] = useState(false),
     [stats, setStats] = useState<Record<string, StudentStats>>({});
   const requestId = useRef(""),
-    lock = useRef(false);
+    lock = useRef(false),
+    // 2.5 pilot: when the teacher started preparing this lesson (first touch of the form).
+    prepStart = useRef<number | null>(null);
   async function refreshStudents() {
     const w = await workspace(offline);
     W(w);
@@ -321,8 +323,10 @@ export function App({ offline = false }: { offline?: boolean }) {
     G("create");
     E("");
     requestId.current = "";
+    prepStart.current = null;
   }
   async function make() {
+    prepStart.current ??= Date.now();
     await action(async () => {
       requestId.current ||= uid();
       const v = await start(offline, {
@@ -696,6 +700,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                       E("");
                       T(e.target.value);
                       requestId.current = "";
+                      prepStart.current ??= Date.now();
                     }}
                   />
                   <p className="small">
@@ -825,7 +830,15 @@ export function App({ offline = false }: { offline?: boolean }) {
                   <Button
                     variant="primary"
                     disabled={editing !== null}
-                    onClick={() => G("child")}
+                    onClick={() => {
+                      if (offline && prepStart.current) {
+                        try {
+                          recordPrep(lesson.id, (Date.now() - prepStart.current) / 1000);
+                        } catch {}
+                        prepStart.current = null;
+                      }
+                      G("child");
+                    }}
                   >
                     <MousePointer2 />
                     {t("Оқушы режимін ашу", "Открыть режим ребёнка")}

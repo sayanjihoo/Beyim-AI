@@ -189,7 +189,7 @@ export function importBackup(json: string): number {
 
 /** Deletes everything Қадам AI keeps on this device. */
 export function wipeDevice() {
-  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY, "qadam.backup.v1"])
+  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY, "qadam.backup.v1", "qadam.pilot.v1"])
     store()?.removeItem(k);
 }
 

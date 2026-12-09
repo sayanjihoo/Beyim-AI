@@ -373,3 +373,77 @@ export function classSummary(now = Date.now()): ClassSummary {
     .sort((a, b) => (last.get(a) ?? 0) - (last.get(b) ?? 0));
   return { codes, lessonsWeek, homeWeek, waitingHome, growing, due };
 }
+
+// ---------- 2.5: pilot measurement («Пилот өлшемі») ----------
+// The pilot compares preparation by hand with preparation in Қадам AI. The app measures its own
+// side: seconds from the first word of the topic to "open for the child", tasks the teacher
+// edited, proposals accepted and declined. The teacher logs the minutes spent by hand.
+export const PILOT_KEY = "qadam.pilot.v1";
+interface PilotManual {
+  at: string;
+  minutes: number;
+}
+/** Remembers how long the lesson took to prepare (only the first time it is opened). */
+export function recordPrep(lessonId: string, seconds: number) {
+  const state = load();
+  const l = state.lessons[lessonId] as (LessonView & { prepSeconds?: number }) | undefined;
+  if (!l || l.prepSeconds !== undefined || !(seconds > 0) || seconds > 4 * 3600) return;
+  l.prepSeconds = Math.round(seconds);
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+function manual(): PilotManual[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PILOT_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x?.minutes === "number") : [];
+  } catch {
+    return [];
+  }
+}
+export function addManualPrep(minutes: number) {
+  if (!(minutes > 0 && minutes <= 240)) throw Error("minutes");
+  localStorage.setItem(PILOT_KEY, JSON.stringify([...manual(), { at: new Date().toISOString(), minutes: Math.round(minutes) }]));
+}
+export interface PilotRow {
+  date: string;
+  code: string;
+  skill: LessonView["skill"];
+  prepSeconds: number;
+  edited: number;
+  accepted: number;
+  declined: number;
+}
+const median = (xs: number[]) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b),
+    m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+export function pilotReport() {
+  const state = load();
+  const rows: PilotRow[] = Object.values(state.lessons)
+    .map((l) => l as LessonView & { prepSeconds?: number })
+    .filter((l) => l.prepSeconds !== undefined && !!l.createdAt)
+    .map((l) => {
+      const d = state.results[l.id]?.r.decisions ?? [];
+      return {
+        date: l.createdAt!.slice(0, 10),
+        code: l.code,
+        skill: l.skill,
+        prepSeconds: l.prepSeconds!,
+        edited: l.edited?.length ?? 0,
+        accepted: d.filter((x) => !x.vetoed && !x.learned).length,
+        declined: d.filter((x) => x.vetoed).length,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const m = manual();
+  const proposals = rows.reduce((n, r) => n + r.accepted + r.declined, 0);
+  return {
+    rows,
+    manual: m,
+    medianQadamMin: rows.length ? Math.round((median(rows.map((r) => r.prepSeconds))! / 60) * 10) / 10 : null,
+    medianManualMin: median(m.map((x) => x.minutes)),
+    editsPerLesson: rows.length ? Math.round((rows.reduce((n, r) => n + r.edited, 0) / rows.length) * 10) / 10 : null,
+    acceptedShare: proposals ? Math.round((100 * rows.reduce((n, r) => n + r.accepted, 0)) / proposals) : null,
+  };
+}

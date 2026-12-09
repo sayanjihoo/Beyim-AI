@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload, Lock, Smartphone, Trash2, ShieldCheck, UserRound } from "lucide-react";
 import { roles, removeTeacher, teacher as loadTeacher, type Teacher } from "../lib/teacher";
+import { pilotReport, addManualPrep } from "../lib/client";
+import { FlaskConical } from "lucide-react";
 import { Button } from "./ui/button";
 import type { Lang } from "../lib/lesson/material";
 import { importBackup, wipeDevice, ownStudents, downloadBackup } from "../lib/students";
@@ -158,6 +160,8 @@ export function Settings({
             </form>
           )}
         </div>
+
+        <Pilot lang={lang} />
 
         <div className="panel">
           <div className="sectiontitle">
@@ -375,5 +379,89 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
         </div>
       )}
     </section>
+  );
+}
+
+/** 2.5: the pilot's own measurement — Қадам AI time is recorded, the teacher logs the time by hand. */
+function Pilot({ lang }: { lang: Lang }) {
+  const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
+  const [r, setR] = useState(() => pilotReport());
+  const [min, setMin] = useState("");
+  const [msg, setMsg] = useState("");
+  const csv = () => {
+    const lines = [
+      "date;student;skill;source;prep_minutes;edited_tasks;accepted;declined",
+      ...r.rows.map((x) => [x.date, x.code, x.skill, "qadam", (x.prepSeconds / 60).toFixed(1), x.edited, x.accepted, x.declined].join(";")),
+      ...r.manual.map((m) => [m.at.slice(0, 10), "", "", "manual", m.minutes, "", "", ""].join(";")),
+    ];
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "qadam-pilot-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const fmt = (v: number | null, unit: string) => (v === null ? "—" : v + unit);
+  return (
+    <div className="panel pilot">
+      <div className="sectiontitle">
+        <span className="icon lavender">
+          <FlaskConical />
+        </span>
+        <h2>{t("Пилот өлшемі", "Измерение пилота")}</h2>
+      </div>
+      <p className="small">
+        {t(
+          "Қадам AI әр сабақтың дайындық уақытын өзі өлшейді: тақырыптың алғашқы сөзінен «Оқушы режимін ашу» батырмасына дейін. Қолмен дайындаған сабақтың минутын осында жазыңыз — салыстыру дайын.",
+          "Қадам AI сам измеряет время подготовки каждого занятия: от первого слова темы до кнопки «Открыть режим ребёнка». Время подготовки вручную запишите здесь — сравнение готово.",
+        )}
+      </p>
+      <dl className="pilotstats">
+        <div>
+          <dt>{t("Қадам AI-мен, медиана", "С Қадам AI, медиана")}</dt>
+          <dd>
+            {r.medianQadamMin !== null && r.medianQadamMin < 1
+              ? Math.max(1, Math.round(r.medianQadamMin * 60)) + t(" сек", " сек")
+              : fmt(r.medianQadamMin, t(" мин", " мин"))}{" "}
+            <small>({r.rows.length} {t("сабақ", "зан.")})</small>
+          </dd>
+        </div>
+        <div>
+          <dt>{t("Қолмен, медиана", "Вручную, медиана")}</dt>
+          <dd>{fmt(r.medianManualMin, t(" мин", " мин"))} <small>({r.manual.length})</small></dd>
+        </div>
+        <div>
+          <dt>{t("Түзетілген тапсырма, бір сабаққа", "Исправлено заданий на занятие")}</dt>
+          <dd>{fmt(r.editsPerLesson, "")}</dd>
+        </div>
+        <div>
+          <dt>{t("Қабылданған ұсыныстар", "Принятых предложений")}</dt>
+          <dd>{fmt(r.acceptedShare, "%")}</dd>
+        </div>
+      </dl>
+      <form
+        className="manualprep"
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            addManualPrep(Number(min.replace(",", ".")));
+            setMin("");
+            setR(pilotReport());
+            setMsg(t("Жазылды.", "Записано."));
+          } catch {
+            setMsg(t("1-ден 240-қа дейін минут жазыңыз.", "Укажите от 1 до 240 минут."));
+          }
+        }}
+      >
+        <label htmlFor="manual-min">{t("Қолмен дайындау, минут", "Подготовка вручную, минут")}</label>
+        <input id="manual-min" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />
+        <Button type="submit">{t("Жазу", "Записать")}</Button>
+      </form>
+      {msg && <p role="status" className="small">{msg}</p>}
+      <Button onClick={csv} disabled={!r.rows.length && !r.manual.length}>
+        <Download />
+        {t("Пилот есебі (CSV)", "Отчёт пилота (CSV)")}
+      </Button>
+    </div>
   );
 }
