@@ -3,6 +3,7 @@ import { profiles } from "../src/lib/fixtures";
 import { adapt } from "../src/lib/adaptation/engine";
 import {
   validateMaterial,
+  acceptable,
   template,
   type Input,
 } from "../src/lib/lesson/material";
@@ -114,4 +115,15 @@ describe("visible adaptation", () => {
     expect(v.source).toBe("fallback");
     expect(JSON.stringify(v.material)).not.toContain("Архитектурный");
   });
+});
+
+describe("QA 9.12 round 5: diagnoses in notes and lessons are caught in both languages", () => {
+  it.each(["у ребёнка ЗПР", "ДЦП, рука слабая", "СДВГ, отвлекается", "синдром Дауна", "эпилепсия", "РАС", "Ол дәрі ішті", "дәрілерін ұмытты", "таблетку выпил", "ОВЗ"])(
+    "refuses «%s»",
+    (t) => expect(acceptable(t)).toBe(false),
+  );
+  it.each(["Саусағымен көрсетті.", "Рас, бүгін жақсы оқыды.", "Раскраска понравилась", "Дәрісте отырды", "3 из 4 сам", "Устал к концу, нужна пауза"])(
+    "keeps «%s»",
+    (t) => expect(acceptable(t)).toBe(true),
+  );
 });

@@ -70,12 +70,16 @@ export const inputSchema = z
   })
   .strict();
 export type Input = z.infer<typeof inputSchema>;
+// Diagnoses, treatment and medicines never enter lessons or notes. Abbreviations are matched as
+// whole words with Unicode letters (\b does not work for Cyrillic): «ЗПР», «ДЦП», «СДВГ».
 const medical =
-  /диагноз|лечени|лечить|терапи|препарат|лекарств|медикамент|аутизм|зпр\b|емдеу|емдеңіз|дәрі-дәрмек|дозиров|назначьте|расстройств/i;
+  /диагноз|лечени|лечить|терапи|препарат|лекарств|медикамент|таблетк|аутизм|аутист|эпилеп|синдром|умственн\p{L}* отстал|расстройств|дозиров|назначьте|емдеу|емдеңіз|дәрі-дәрмек|(?<!\p{L})(?:зпр|дцп|сдвг|овз|дәрі|дәріні|дәрісін|дәріге|дәрілер\p{L}*|ауруы?)(?!\p{L})/iu;
+// «РАС» only in capitals: «рас» is an everyday Kazakh word ("true").
+const medicalCaps = /(?<!\p{L})РАС(?!\p{L})/u;
 const personal =
   /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s()-]*){8,}|https?:\/\//i;
 export function acceptable(text: string) {
-  return !medical.test(text) && !personal.test(text);
+  return !medical.test(text) && !medicalCaps.test(text) && !personal.test(text);
 }
 // Every concrete problem, in words a model (or a teacher) can act on.
 export function materialProblems(raw: unknown, p: AdaptationParams): string[] {
