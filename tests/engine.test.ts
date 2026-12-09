@@ -165,3 +165,27 @@ describe("adapt", () => {
     expect(() => adapt(input, "COUNT", [])).toThrow();
   });
 });
+
+describe("2.5: learns from the teacher's decisions", () => {
+  // Three lessons, each with two hard tasks → the "easier" rule fires in each lesson.
+  const lesson = (sequence: number): Mark[] =>
+    (["UNCOMPLETED", "UNCOMPLETED"] as const).map((outcome, i) => ({ studentCode: p.code, skill: "COUNT", sequence, position: i + 1, outcome }));
+  const history = [...lesson(1), ...lesson(2), ...lesson(3)];
+  const plain = adapt(p, "COUNT", history);
+  const fired = plain.decisions.map((d) => d.sequence);
+  it("without vetoes the rule fires in the first two lessons (then a limit is reached)", () => {
+    expect(fired).toEqual([1, 2]);
+  });
+  it("declined in two lessons → the third time it is not applied and marked as learned", () => {
+    const veto = (d: (typeof plain.decisions)[number]) => ({ studentCode: p.code, skill: "COUNT" as const, sequence: d.sequence, position: d.position, rule: d.rule });
+    const r = adapt(p, "COUNT", history, [veto(plain.decisions[0]), veto(plain.decisions[1])]);
+    expect(r.decisions[2].learned).toBe(true);
+    expect(r.decisions[2].vetoed).toBeUndefined();
+    expect(r.params).toEqual(adapt(p, "COUNT", []).params);
+  });
+  it("one decline is not enough, and another student or skill is not affected", () => {
+    const veto = { studentCode: p.code, skill: "COUNT" as const, sequence: plain.decisions[0].sequence, position: plain.decisions[0].position, rule: plain.decisions[0].rule };
+    expect(adapt(p, "COUNT", history, [veto]).decisions.some((d) => d.learned)).toBe(false);
+    expect(adapt(p, "COUNT", history, [{ ...veto, studentCode: "B-12" }, { ...veto, studentCode: "B-12", sequence: 2 }]).decisions.some((d) => d.learned)).toBe(false);
+  });
+});

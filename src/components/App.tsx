@@ -23,6 +23,7 @@ import {
   Smile,
   ListOrdered,
   MessageCircle,
+  Sparkles,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -1043,7 +1044,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                               ? hintNames[v as 0 | 1 | 2][k]
                               : String(v);
                         const span = new Map<string, { before: number | string; after: number | string }>();
-                        for (const d of result.decisions.filter((x) => !x.vetoed))
+                        for (const d of result.decisions.filter((x) => !x.vetoed && !x.learned))
                           for (const c of d.changes) {
                             const prev = span.get(c.field);
                             span.set(c.field, { before: prev ? prev.before : c.before, after: c.after });
@@ -1079,9 +1080,17 @@ export function App({ offline = false }: { offline?: boolean }) {
                         <div className="why">
                           <h3>{t("Неге?", "Почему?")}</h3>
                           {result.decisions.map((d, i) => (
-                            <div className={d.vetoed ? "decision vetoed" : "decision"} key={i}>
+                            <div className={d.vetoed || d.learned ? "decision vetoed" : "decision"} key={i}>
                               <p className="notice">{d.explanation[lang]}</p>
-                              {offline && lesson && (
+                              {d.learned ? (
+                                <p className="small learned">
+                                  <Sparkles aria-hidden="true" />
+                                  {t(
+                                    "Педагогтан үйрендім: сіз бұл ережені осы оқушыға екі рет қабылдамадыңыз, сондықтан енді ұсынбаймын — параметрлер бұрынғыдай.",
+                                    "Учусь у педагога: вы дважды не приняли это правило для этого ученика, поэтому я больше его не предлагаю — параметры остаются прежними.",
+                                  )}
+                                </p>
+                              ) : offline && lesson && (
                                 <div
                                   className="decide"
                                   role="group"
@@ -1133,7 +1142,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                         // Changed parameters are shown above as "before → after"; here only the rest.
                         const net = new Map<string, number | string>();
                         const first = new Map<string, number | string>();
-                        for (const d of result.decisions.filter((x) => !x.vetoed))
+                        for (const d of result.decisions.filter((x) => !x.vetoed && !x.learned))
                           for (const c of d.changes) {
                             if (!first.has(c.field)) first.set(c.field, c.before);
                             net.set(c.field, c.after);

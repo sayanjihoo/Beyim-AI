@@ -121,8 +121,12 @@ export function Journal({ student, lang, onBack }: { student: Profile; lang: Lan
                   : t("әлі қойылмаған", "ещё не поставлены")}
               </p>
               {e.decisions.map((d, i) => (
-                <p key={i} className={d.vetoed ? "small vetoed" : "small"}>
-                  {d.vetoed ? t("✗ Қабылданбады: ", "✗ Не принято: ") : t("✓ Қабылданды: ", "✓ Принято: ")}
+                <p key={i} className={d.vetoed || d.learned ? "small vetoed" : "small"}>
+                  {d.learned
+                    ? t("↺ Педагогтан үйренді, өзгертілмеді: ", "↺ Выучено у педагога, не изменено: ")
+                    : d.vetoed
+                      ? t("✗ Қабылданбады: ", "✗ Не принято: ")
+                      : t("✓ Қабылданды: ", "✓ Принято: ")}
                   {d.explanation[lang]}
                 </p>
               ))}

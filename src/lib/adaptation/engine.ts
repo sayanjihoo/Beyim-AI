@@ -41,7 +41,14 @@ export interface Decision {
   explanation: { kk: string; ru: string };
   /** 2.3: the teacher declined this change; the parameters stayed as they were. */
   vetoed?: boolean;
+  /**
+   * 2.5: learned from the teacher — this rule was declined for this student and skill in two
+   * earlier lessons, so it is no longer applied; shown so the teacher sees why nothing changed.
+   */
+  learned?: boolean;
 }
+/** How many earlier declines of one rule (same student and skill) silence it. */
+export const LEARN_AFTER = 2;
 /** A change the teacher declined ("Өзгертпеу"), identified by where the rule fired. */
 export interface Veto {
   studentCode: string;
@@ -138,11 +145,19 @@ export function adapt(
         v.position === mark.position &&
         v.rule === reason,
     );
+    // Learning from the teacher: declined in two earlier lessons of this skill → silenced.
+    const declinedBefore = new Set(
+      vetoes
+        .filter((v) => v.studentCode === p.code && v.skill === skill && v.rule === reason && v.sequence < mark.sequence)
+        .map((v) => v.sequence),
+    ).size;
+    const learned = !vetoed && declinedBefore >= LEARN_AFTER;
     // The teacher has the last word: a declined change is shown, but not applied.
-    if (vetoed) Object.assign(params, before);
+    if (vetoed || learned) Object.assign(params, before);
     if (changes.length)
       decisions.push({
         ...(vetoed ? { vetoed: true } : {}),
+        ...(learned ? { learned: true } : {}),
         sequence: mark.sequence,
         position: mark.position,
         rule: reason,

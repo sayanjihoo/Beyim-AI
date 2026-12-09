@@ -766,3 +766,4 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .demofold{margin-top:1.5rem}
 .demofold summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:620;color:#2c4a3d;padding:.4rem .2rem}
 .demofold summary:focus-visible{outline:3px solid #2f5d4f;outline-offset:2px;border-radius:8px}
+.learned{display:flex;gap:.45rem;align-items:flex-start;color:#2c4a3d}.learned svg{flex:none;color:#2f5d4f;margin-top:.15rem}
