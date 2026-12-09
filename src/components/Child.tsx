@@ -110,7 +110,24 @@ export function Child({
       list[pos.current].focus();
     };
     const timer = window.setInterval(tick, scan.ms);
+    // 2.4: a press of the Arduino button over USB serial — the same as Space.
+    const onSerial = () => {
+      const list = items();
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement && list.includes(active)) {
+        hold.current = true;
+        active.click();
+        return;
+      }
+      tick();
+    };
     const onKey = (e: KeyboardEvent) => {
+      // 2.4: a presentation clicker sends PageDown / PageUp — it works as the big button too.
+      if (e.key === "PageDown" || e.key === "PageUp") {
+        e.preventDefault();
+        onSerial();
+        return;
+      }
       if (e.key !== " " && e.key !== "Enter") return;
       const list = items();
       const active = document.activeElement;
@@ -123,17 +140,6 @@ export function Child({
       if (active instanceof HTMLButtonElement || active instanceof HTMLSelectElement) return;
       // Nothing highlighted yet: start the scan instead of scrolling the page.
       e.preventDefault();
-      tick();
-    };
-    // 2.4: a press of the Arduino button over USB serial — the same as Space.
-    const onSerial = () => {
-      const list = items();
-      const active = document.activeElement;
-      if (active instanceof HTMLButtonElement && list.includes(active)) {
-        hold.current = true;
-        active.click();
-        return;
-      }
       tick();
     };
     window.addEventListener("keydown", onKey);

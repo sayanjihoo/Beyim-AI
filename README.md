@@ -10,7 +10,8 @@
 
 ## Что нового в 2.4
 
-- **Большая кнопка на любой Arduino.** Uno, Nano и Mega подключаются по USB прямо из Chrome или Edge (Web Serial): на экране ребёнка «Бір батырма» → «Arduino батырмасы» → выбрать порт. Прошивка — `hardware/big-button-serial/big-button-serial.ino`: каждое нажатие отправляет «P», защита от тремора и двойных нажатий. Leonardo и Pro Micro по-прежнему работают как USB-клавиатура. Тест `2.4: the big button on any Arduino…`. Всего 360 тестов.
+- **Большая кнопка на любой Arduino.** Uno, Nano и Mega подключаются по USB прямо из Chrome или Edge (Web Serial): на экране ребёнка «Бір батырма» → «Arduino батырмасы» → выбрать порт. Прошивка — `hardware/big-button-serial/big-button-serial.ino`: каждое нажатие отправляет «P», защита от тремора и двойных нажатий. Leonardo и Pro Micro по-прежнему работают как USB-клавиатура. Тест `2.4: the big button on any Arduino…`.
+- **Без Arduino тоже можно:** кликер для презентаций (PageDown/PageUp) работает как большая кнопка. Тест `2.4: a presentation clicker…`. Всего 361 тест.
 - В питч добавлен момент с участием жюри: член жюри как «родитель» отвечает из дома, и ответ появляется в журнале ученика (`docs/pitch.md`).
 
 ## Что нового в 2.3

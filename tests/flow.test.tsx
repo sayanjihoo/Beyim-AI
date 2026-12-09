@@ -443,3 +443,21 @@ it("2.4: the big button on any Arduino over USB serial: each 'P' is one press", 
     delete (navigator as unknown as { serial?: unknown }).serial;
   }
 });
+
+it("2.4: a presentation clicker (PageDown) works as the big button", async () => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  fireEvent.click(screen.getByRole("button", { name: "Топтау" }));
+  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
+  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  fireEvent.click(screen.getByRole("button", { name: "Бір батырма" }));
+  (document.activeElement as HTMLElement | null)?.blur();
+  const first = new KeyboardEvent("keydown", { key: "PageDown", cancelable: true });
+  window.dispatchEvent(first);
+  expect(first.defaultPrevented).toBe(true);
+  expect((document.activeElement as HTMLElement).textContent).toBe("жабайы аңдар");
+  await new Promise((r) => setTimeout(r, 320));
+  fireEvent.keyDown(window, { key: "PageDown" });
+  expect(screen.getByRole("button", { name: "жабайы аңдар" }).getAttribute("aria-pressed")).toBe("true");
+});
