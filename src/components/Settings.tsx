@@ -220,11 +220,11 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
   const t = (kk: string, ru: string) => (lang === "kk" ? kk : ru);
   const [pin, setPinV] = useState(""),
     [error, setError] = useState(false),
-    [wrong, setWrong] = useState(0),
     [waitUntil, setWaitUntil] = useState(0),
     [now, setNow] = useState(Date.now()),
     [forgot, setForgot] = useState(false),
     [sure, setSure] = useState(false);
+  const wrongCount = useRef(0);
   // After five wrong PINs in a row the form pauses for 30 seconds (a child pressing digits,
   // a stranger guessing): a 4-digit PIN is not tried out in a minute.
   const waiting = Math.max(0, Math.ceil((waitUntil - now) / 1000));
@@ -243,8 +243,9 @@ export function LockScreen({ lang, onOpen }: { lang: Lang; onOpen: () => void })
           if (waiting) return;
           if (await checkPin(pin)) onOpen();
           else {
-            const n = wrong + 1;
-            setWrong(n % 5);
+            // A ref, not state: quick submissions while the PIN check is still running all count.
+            const n = ++wrongCount.current;
+            if (n >= 5) wrongCount.current = 0;
             if (n >= 5) {
               setWaitUntil(Date.now() + 30_000);
               setNow(Date.now());

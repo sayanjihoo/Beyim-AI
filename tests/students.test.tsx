@@ -151,7 +151,8 @@ it("QA: five wrong PINs pause the form; a forgotten PIN has an honest way out", 
   for (let i = 0; i < 5; i++) {
     fireEvent.change(screen.getByLabelText("PIN"), { target: { value: "1111" } });
     fireEvent.click(screen.getByRole("button", { name: "Кіру" }));
-    await screen.findByRole("alert");
+    // the field is emptied when the check has finished
+    await waitFor(() => expect((screen.getByLabelText("PIN") as HTMLInputElement).value).toBe(""));
   }
   expect((await screen.findByText(/Бес рет қате/)).textContent).toMatch(/[12]?\d секундтан/);
   expect((screen.getByRole("button", { name: "Кіру" }) as HTMLButtonElement).disabled).toBe(true);

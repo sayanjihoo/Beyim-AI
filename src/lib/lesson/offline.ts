@@ -234,7 +234,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const sum = parseSum(v.topic, skill);
   const invalidSum =
     sum &&
-    (sum[0] + sum[1] > 10 || /[-−]\s*\d|\d[.,]\d|\+.*\+/.test(v.topic));
+    (sum[0] + sum[1] > 10 || sum[0] + sum[1] === 0 || /[-−]\s*\d|\d[.,]\d|\+.*\+/.test(v.topic));
   if (skill === "ADD" && invalidSum) return unknown();
   const range = v.topic.match(
     /(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu,
@@ -542,7 +542,12 @@ export function parentCardFor(
   skill: Skill,
   variant: string,
   params: AdaptationParams,
-) {
+): { summary: Bi; home: Bi; broken?: true } {
+  // A cut or edited link must not show the parent "Тақырып танылмады" as homework.
+  const word = /^word-(\d+)$/.exec(variant);
+  if (word && !lessonWords[Number(word[1])]) return { ...brokenCard };
+  if (skill === "COUNT" && variant.startsWith("item-") && !bank.some((c) => "item-" + c.id === variant))
+    return { ...brokenCard };
   if (
     (skill === "COUNT" || skill === "READ" || skill === "CLASSIFY") &&
     /^(base|spoon|apple|word-\d+)$/.test(variant)
@@ -565,8 +570,14 @@ export function parentCardFor(
       };
   }
   const m = localMaterial({ skill, topic: cardTopic(skill, variant) }, params).material;
+  if (!m.tasks.length) return { ...brokenCard };
   return { summary: m.summary, home: m.home };
 }
+const brokenCard = {
+  summary: pair("Сілтеме толық емес.", "Ссылка неполная."),
+  home: pair("Педагогтан жаңа сілтеме сұраңыз.", "Попросите у педагога новую ссылку."),
+  broken: true as const,
+};
 
 // Parent card extras: a picture of the exercise and one line for a hard moment.
 const ifHard: Record<Skill, Bi> = {

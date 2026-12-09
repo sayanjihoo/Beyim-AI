@@ -79,6 +79,8 @@ export interface Card {
   // Picture of the home exercise and a line "if it is hard…" (derived, not stored).
   icon?: string;
   ifHard?: Bi;
+  /** The link was cut or edited: the page asks for a new link instead of showing homework. */
+  broken?: boolean;
 }
 export interface Point {
   skill: Skill;

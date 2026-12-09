@@ -15,6 +15,28 @@ export function Parent({
   token?: string;
 }) {
   const [l, set] = useState<Lang>(initial);
+  if (card.broken)
+    return (
+      <main lang={l} className="parent">
+        <div className="topline">
+          <b className="brand">
+            <Sprout /> Қадам AI
+          </b>
+          <Button onClick={() => set(l === "kk" ? "ru" : "kk")}>
+            {l === "kk" ? "Русский" : "Қазақша"}
+          </Button>
+        </div>
+        <h1>{card.summary[l]}</h1>
+        <div className="panel" role="alert">
+          <p>{card.home[l]}</p>
+          <p className="small">
+            {l === "kk"
+              ? "WhatsApp кейде ұзын сілтемені қысқартып жібереді. Сілтемені толық көшіріңіз немесе QR-кодты сканерлеңіз."
+              : "WhatsApp иногда обрезает длинную ссылку. Скопируйте ссылку целиком или отсканируйте QR-код."}
+          </p>
+        </div>
+      </main>
+    );
   return (
     <main lang={l} className="parent">
       <div className="topline">

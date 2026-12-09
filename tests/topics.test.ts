@@ -259,3 +259,17 @@ describe("QA 9.12 round 4: a grouping card never repeats its group's name", () =
       }
     });
 });
+
+describe("QA 9.12 round 5: a cut or edited parent link asks for a new one", () => {
+  const p5 = adapt(profiles[0], "COUNT", []).params;
+  for (const [skill, variant] of [["COUNT", "item-fruit-99"], ["READ", "word-99"], ["ADD", "sum-9-9"], ["ADD", "sum-0-0"], ["CLASSIFY", "group-foo-bar"]] as const)
+    it(skill + " " + variant, () => {
+      const c = parentCardFor(skill, variant, p5);
+      expect(c.broken).toBe(true);
+      expect(c.home.ru).toBe("Попросите у педагога новую ссылку.");
+    });
+  it("a real link still works", () => {
+    expect(parentCardFor("COUNT", "item-animal-0", p5).broken).toBeUndefined();
+    expect(parentCardFor("ADD", "sum-3-2", p5).home.kk).toContain("3+2");
+  });
+});
