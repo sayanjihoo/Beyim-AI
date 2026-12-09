@@ -186,6 +186,13 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     if (offline) setMe(loadTeacher());
   }, [offline]);
+  // A registered teacher with own students opens on their own first student, not on demo A-07.
+  useEffect(() => {
+    if (!offline || !me || !ws || !isDemo(code) || lesson) return;
+    const first = ws.profiles.find((p) => !isDemo(p.code));
+    if (first) pick(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offline, me, ws]);
   const [view, setView] = useState<"lesson" | "students" | "settings" | "register">("lesson"),
     [newStudent, setNewStudent] = useState(false),
     [stats, setStats] = useState<Record<string, StudentStats>>({});
@@ -524,11 +531,11 @@ export function App({ offline = false }: { offline?: boolean }) {
             <div className="heading">
               <div className="eyebrow">
                 <span className="dot" />
-                {offline || mode === "demo"
+                {(offline ? !me : mode === "demo")
                   ? t("Демо режимі", "Деморежим")
-                  : t("Педагог кабинеті", "Кабинет педагога")}
+                  : t("Педагог кабинеті", "Кабинет педагога") + (me?.group ? " · " + me.group : "")}
               </div>
-              {offline && stage === "create" && (
+              {offline && !me && stage === "create" && (
                 <Button
                   variant="plain"
                   className="demoreset"
@@ -615,12 +622,26 @@ export function App({ offline = false }: { offline?: boolean }) {
                       pick(ws.profiles.find((p) => p.code === e.target.value)!)
                     }
                   >
-                    {ws.profiles.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {p.code}
-                        {offline && isDemo(p.code) ? " · " + t("демо", "демо") : ""}
-                      </option>
-                    ))}
+                    {ws.profiles
+                      .filter((p) => !(offline && me && isDemo(p.code)))
+                      .map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.code}
+                          {offline && isDemo(p.code) ? " · " + t("демо", "демо") : ""}
+                        </option>
+                      ))}
+                    {/* A registered teacher's own class comes first; the fictional profiles stay one tap away. */}
+                    {offline && me && ws.profiles.some((p) => isDemo(p.code)) && (
+                      <optgroup label={t("Демо-оқушылар", "Демо-ученики")}>
+                        {ws.profiles
+                          .filter((p) => isDemo(p.code))
+                          .map((p) => (
+                            <option key={p.code} value={p.code}>
+                              {p.code} · {t("демо", "демо")}
+                            </option>
+                          ))}
+                      </optgroup>
+                    )}
                   </select>
                   {offline && (
                     <Button variant="plain" className="addinline" onClick={() => go("students", true)}>

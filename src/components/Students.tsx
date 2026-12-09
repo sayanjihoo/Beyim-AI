@@ -394,8 +394,18 @@ export function Students({
           )}
         </p>
       )}
-      <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
-      <ul className="studentgrid">{demo.map(card)}</ul>
+      {teacher && own.length ? (
+        // A registered teacher sees the own class; the fictional profiles are folded away.
+        <details className="demofold">
+          <summary>{t("Демо-оқушыларды көрсету", "Показать демо-учеников")}</summary>
+          <ul className="studentgrid">{demo.map(card)}</ul>
+        </details>
+      ) : (
+        <>
+          <h2 className="demotitle">{t("Демо-оқушылар", "Демо-ученики")}</h2>
+          <ul className="studentgrid">{demo.map(card)}</ul>
+        </>
+      )}
       <Feedback lang={lang} />
     </section>
   );

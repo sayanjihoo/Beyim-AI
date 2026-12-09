@@ -152,3 +152,14 @@ it("«Менің сыныбым»: weekly report table, and the feedback link ca
   const fb = screen.getByRole("link", { name: /пікір жазу/i }).getAttribute("href")!;
   expect(decodeURIComponent(fb)).toBe("https://wa.me/?text=Қадам AI туралы пікір: ");
 });
+
+it("a registered teacher with an own class: own student first, demo folded, no «Демо режимі»", async () => {
+  saveTeacher({ role: "TEACHER", name: "Дана", school: "", group: "1 «А»" });
+  saveStudent({ ...blankStudent("kk"), code: "D-01" });
+  render(<App offline />);
+  await waitFor(() => expect((screen.getByLabelText("Оқушы") as HTMLSelectElement).value).toBe("D-01"));
+  expect(screen.queryByText("Демо режимі")).toBeNull();
+  expect(screen.getByText("Педагог кабинеті · 1 «А»")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Оқушылар" }));
+  expect(screen.getByText("Демо-оқушыларды көрсету")).toBeTruthy();
+});
