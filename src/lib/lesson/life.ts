@@ -111,7 +111,7 @@ export function emotionMaterial(topic: string, p: AdaptationParams, generic: boo
 }
 
 // ---------------- Daily routine: "what comes next?" ----------------
-export const routineKeys = ["hands", "teeth", "dress", "breakfast", "bag", "sleep"] as const;
+export const routineKeys = ["hands", "teeth", "dress", "breakfast", "bag", "sleep", "toys"] as const;
 type Routine = (typeof routineKeys)[number];
 const routines: Record<Routine, { name: Bi; home: Bi; steps: Bi[] }> = {
   hands: {
@@ -139,6 +139,11 @@ const routines: Record<Routine, { name: Bi; home: Bi; steps: Bi[] }> = {
     home: pair("Сөмкені бірге жинаңыз.", "Соберите рюкзак вместе."),
     steps: [pair("📚 Кітапты сал", "📚 Положи книги"), pair("✏️ Қаламды сал", "✏️ Положи ручку"), pair("🎒 Сөмкені жап", "🎒 Закрой рюкзак"), pair("👋 Қоштас", "👋 Попрощайся")],
   },
+  toys: {
+    name: pair("Ойыншық жинау", "Убрать игрушки"),
+    home: pair("Ойыншықты бірге жинаңыз.", "Уберите игрушки вместе."),
+    steps: [pair("🧸 Ойыншықты жина", "🧸 Подними игрушки"), pair("🧺 Себетті толтыр", "🧺 Наполни корзину"), pair("🗄️ Себетті қой", "🗄️ Убери корзину"), pair("👏 Өзіңді мақта", "👏 Похвали себя")],
+  },
   sleep: {
     name: pair("Ұйқыға дайындалу", "Готовиться ко сну"),
     home: pair("Бірге ұйқыға дайындалыңыз.", "Вместе готовьтесь спать."),
@@ -152,6 +157,7 @@ const routineWords: [Routine, RegExp][] = [
   ["bag", /сөмке|рюкзак|портфел|мектепке\s*(?:жина|дайын)|в\s*школу|собира/iu],
   ["sleep", /ұйқ|ұйықта|спать|ко\s*сну|перед\s*сном|(?<!\p{L})сна(?!\p{L})|кешкі|вечер/iu],
   ["dress", /киін|одева|оден|одежд|киім/iu],
+  ["toys", /ойыншық|игрушк|уборк|жинастыр/iu],
 ];
 const mix: Routine[] = ["hands", "teeth", "dress", "breakfast"];
 export const routineCardTopic = (key: string) =>
@@ -160,7 +166,9 @@ export const emotionCardTopic = (keys: string[]) =>
   keys.map((k) => (emotions as Record<string, { noun: string }>)[k]?.noun).filter(Boolean).join(", ");
 
 export function routineMaterial(topic: string, p: AdaptationParams, generic: boolean): LifeLocal | null {
-  const chosen = routineWords.filter(([, re]) => re.test(topic)).map(([k]) => k);
+  const found = routineWords.filter(([, re]) => re.test(topic)).map(([k]) => k);
+  // "Собираем игрушки" is tidying up, not packing the school bag.
+  const chosen = found.includes("toys") ? found.filter((k) => k !== "bag") : found;
   const mixed = !chosen.length && (generic || /күн\s*тәртіб|распоряд|режим|күнделікті|бытов|самообслуж|өзіне-өзі\s*қызмет|утр|таңертең|таңғы\s*тәртіп/iu.test(topic));
   if (!chosen.length && !mixed) return null;
   const list: Routine[] = chosen.length ? chosen : mix;

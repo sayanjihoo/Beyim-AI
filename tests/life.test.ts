@@ -21,7 +21,7 @@ for (const words of [3, 4, 6, 9])
         all.push({ ...base, maxSentenceWords: words, stepsPerTask: steps, tasksPerLesson: tasks, answerFormat });
 
 const emotionTopics = ["Сезімдерді тану", "Узнаём эмоции", "Қуаныш пен қайғы", "Радость и грусть", "Злость и страх", "Эмоции", "Қорқыныш"];
-const routineTopics = ["Күн тәртібі", "Порядок действий", "Қол жуу", "Мыть руки", "Тіс тазалау", "Одеваться", "Завтрак", "Собрать рюкзак", "Готовиться ко сну", "Режим дня"];
+const routineTopics = ["Күн тәртібі", "Порядок действий", "Қол жуу", "Мыть руки", "Тіс тазалау", "Одеваться", "Завтрак", "Собрать рюкзак", "Готовиться ко сну", "Режим дня", "Убрать игрушки"];
 
 describe("2.1 life skills: emotions and daily routine", () => {
   it("every emotion and routine lesson passes the validator for all 256 parameter sets", () => {
@@ -205,5 +205,16 @@ describe("QA 9.12 round 6: one named emotion leads the lesson", () => {
   });
   it.each(["Мою руки", "Помой руки"])("%s → routine-hands", (topic) => {
     expect(localMaterial({ skill: "ROUTINE", topic }, base).variant).toBe("routine-hands");
+  });
+});
+
+describe("QA 9.12 round 6: tidying up toys", () => {
+  it.each(["Уборка игрушек", "Собираем игрушки", "Ойыншықтарды жинау"])("%s → routine-toys", (topic) => {
+    const r = localMaterial({ skill: "ROUTINE", topic }, base);
+    expect(r.variant).toBe("routine-toys");
+    expect(parentCardFor("ROUTINE", r.variant, base).home.ru).toBe("Уберите игрушки вместе.");
+  });
+  it("«Собираем рюкзак» is still the bag", () => {
+    expect(localMaterial({ skill: "ROUTINE", topic: "Собираем рюкзак" }, base).variant).toBe("routine-bag");
   });
 });
