@@ -99,7 +99,8 @@ export function emotionMaterial(topic: string, p: AdaptationParams, generic: boo
   );
   return {
     material,
-    variant: "emotion-" + (named.length >= 2 ? named.join("-") : "base"),
+    // One named emotion leads the lesson too, and the parent card repeats that lesson.
+    variant: "emotion-" + (named.length >= 1 ? named.join("-") : "base"),
     notice: unsupported.length
       ? pair(
           "«" + unsupported.map((c) => c.kk).join(", ") + "» әзірге жоқ — негізгі сезімдер көрсетілді.",
@@ -145,7 +146,7 @@ const routines: Record<Routine, { name: Bi; home: Bi; steps: Bi[] }> = {
   },
 };
 const routineWords: [Routine, RegExp][] = [
-  ["hands", /қол\s*жу|қолды\s*жу|мыть\s*рук|мыть[её]\s*рук|моем\s*рук|гигиен/iu],
+  ["hands", /қол\s*жу|қолды\s*жу|мыть\s*рук|мыть[её]\s*рук|мо[ею]м?\s*рук|помой\s*рук|руки\s*мо|гигиен/iu],
   ["teeth", /тіс|зуб/iu],
   ["breakfast", /таңғы\s*ас|завтрак/iu],
   ["bag", /сөмке|рюкзак|портфел|мектепке\s*(?:жина|дайын)|в\s*школу|собира/iu],

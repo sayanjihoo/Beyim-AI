@@ -196,3 +196,14 @@ describe("QA 9.12 round 5: «сна» as a whole word", () => {
     expect(localMaterial({ skill: "ROUTINE", topic: "Сначала моем руки" }, base).variant).toBe("routine-hands");
   });
 });
+
+describe("QA 9.12 round 6: one named emotion leads the lesson", () => {
+  it.each([["Страх", "fear"], ["Грусть", "sad"], ["Мұң", "sad"], ["Злость", "anger"]])("%s → emotion-%s, first task is that emotion", (topic, key) => {
+    const r = localMaterial({ skill: "EMOTION", topic }, base);
+    expect(r.variant).toBe("emotion-" + key);
+    expect(parentCardFor("EMOTION", r.variant, base).broken).toBeUndefined();
+  });
+  it.each(["Мою руки", "Помой руки"])("%s → routine-hands", (topic) => {
+    expect(localMaterial({ skill: "ROUTINE", topic }, base).variant).toBe("routine-hands");
+  });
+});
