@@ -2,7 +2,7 @@
 
 > До 9.12.2026 проект назывался «Қадам AI». Название сменили, когда узнали, что у другой команды хакатона есть проект с похожим именем; код и история коммитов те же.
 
-[![ci](https://github.com/sayanjihoo/Qoldau-Hackathon/actions/workflows/pages.yml/badge.svg)](https://github.com/sayanjihoo/Qoldau-Hackathon/actions/workflows/pages.yml)
+[![ci](https://github.com/sayanjihoo/Beyim-AI/actions/workflows/pages.yml/badge.svg)](https://github.com/sayanjihoo/Beyim-AI/actions/workflows/pages.yml)
 
 Инструмент для педагога инклюзивного класса. Полный цикл: функциональный профиль → адаптированные задания → занятие → оценка педагогом → объяснимое изменение следующего материала → карточка домой.
 
@@ -14,7 +14,7 @@
 
 Маршрут за 2 минуты: «Алмаларды санау» → «Бейімдеу» → «Оқушы режимін ашу» → ответить на 4 задания → три «Өздігінен», одна «Көмекпен» → «Нәтижені сақтау» → блок «Келесі сабақ» объясняет, что изменится завтра и почему.
 
-Публичная версия 2.5 (тот же файл, что dist/index.html): https://qoldau-hackathon.vercel.app (Vercel обновляется после каждого push в main; репозиторий https://github.com/sayanjihoo/Qoldau-Hackathon). На каждый push CI (.github/workflows/pages.yml) запускает все тесты, проверку типов и офлайн-сборку. Пошаговый деплой — docs/deploy.md, настройки Vercel — vercel.json. В браузерной версии история вымышленных учеников сохраняется в localStorage данного браузера. Личные сведения вводить нельзя. Для повторения исходного сценария используйте новое приватное окно.
+Публичная версия 2.5 (тот же файл, что dist/index.html): https://qoldau-hackathon.vercel.app (Vercel обновляется после каждого push в main; репозиторий https://github.com/sayanjihoo/Beyim-AI). На каждый push CI (.github/workflows/pages.yml) запускает все тесты, проверку типов и офлайн-сборку. Пошаговый деплой — docs/deploy.md, настройки Vercel — vercel.json. В браузерной версии история вымышленных учеников сохраняется в localStorage данного браузера. Личные сведения вводить нельзя. Для повторения исходного сценария используйте новое приватное окно.
 
 
 ## Что нового в 2.5 — кабинет педагога
