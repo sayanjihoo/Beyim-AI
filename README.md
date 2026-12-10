@@ -1,6 +1,5 @@
 # Бейім AI · версия 2.5
 
-> До 9.12.2026 проект назывался «Қадам AI». Название сменили, когда узнали, что у другой команды хакатона есть проект с похожим именем; код и история коммитов те же.
 
 [![ci](https://github.com/sayanjihoo/Beyim-AI/actions/workflows/pages.yml/badge.svg)](https://github.com/sayanjihoo/Beyim-AI/actions/workflows/pages.yml)
 
