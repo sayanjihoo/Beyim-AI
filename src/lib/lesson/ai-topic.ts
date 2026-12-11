@@ -46,26 +46,28 @@ export function aiConfig() {
   return apiKey && /^gemini-[a-z0-9][a-z0-9.-]*$/i.test(model) ? { apiKey, model } : undefined;
 }
 
-// Model names change over time: if the configured one is gone (404), use the newest available
-// «flash» model that can generate content. Found once per function instance.
-let fallbackModel: string | null = null;
-async function availableFlash(apiKey: string): Promise<string | null> {
-  if (fallbackModel) return fallbackModel;
+// Model names change over time and a model can be busy: when the configured one is gone (404)
+// or overloaded (429/500/503), try the other «flash» models that can generate content.
+let flashModels: string[] | null = null;
+async function availableFlash(apiKey: string): Promise<string[]> {
+  if (flashModels) return flashModels;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
     headers: { "x-goog-api-key": apiKey },
     signal: AbortSignal.timeout(8000),
   });
-  if (!r.ok) return null;
+  if (!r.ok) return [];
   const list: { name: string; supportedGenerationMethods?: string[] }[] = (await r.json()).models ?? [];
   const names = list
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => /^gemini-[\d.]+-flash(?:-lite)?$/.test(n) || /^gemini-[\d.]+-flash/.test(n));
+    .filter((n) => /^gemini-(?:[\d.]+-)?flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
   const score = (n: string) =>
-    (/preview|exp|image|tts|audio|live|thinking/.test(n) ? -100 : 0) + (/lite/.test(n) ? -1 : 0) + parseFloat(n.slice(7)) * 10;
-  const latest = list.some((m) => m.name === "models/gemini-flash-latest") ? "gemini-flash-latest" : null;
-  fallbackModel = latest ?? names.sort((a, b) => score(b) - score(a))[0] ?? null;
-  return fallbackModel;
+    (n === "gemini-flash-latest" ? 1000 : 0) +
+    (/preview|exp/.test(n) ? -50 : 0) +
+    (/lite/.test(n) ? -5 : 0) +
+    (parseFloat(n.slice(7)) || 0) * 10;
+  flashModels = names.sort((x, y) => score(y) - score(x)).slice(0, 4);
+  return flashModels;
 }
 
 async function ask(
@@ -101,11 +103,12 @@ async function ask(
       }),
     },
   );
-  let response = await call(fallbackModel ?? config.model);
-  if (response.status === 404) {
-    const other = await availableFlash(config.apiKey);
-    if (other) response = await call(other);
-  }
+  let response = await call(config.model);
+  if ([404, 429, 500, 503].includes(response.status))
+    for (const other of (await availableFlash(config.apiKey)).filter((m) => m !== config.model)) {
+      response = await call(other);
+      if (![404, 429, 500, 503].includes(response.status)) break;
+    }
   if (!response.ok) {
     // Only the status and the provider's short reason go back: never the key or the topic.
     let why = "";

@@ -5486,20 +5486,19 @@ function aiConfig() {
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
   return apiKey && /^gemini-[a-z0-9][a-z0-9.-]*$/i.test(model) ? { apiKey, model } : void 0;
 }
-var fallbackModel = null;
+var flashModels = null;
 async function availableFlash(apiKey) {
-  if (fallbackModel) return fallbackModel;
+  if (flashModels) return flashModels;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
     headers: { "x-goog-api-key": apiKey },
     signal: AbortSignal.timeout(8e3)
   });
-  if (!r.ok) return null;
+  if (!r.ok) return [];
   const list = (await r.json()).models ?? [];
-  const names = list.filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /^gemini-[\d.]+-flash(?:-lite)?$/.test(n) || /^gemini-[\d.]+-flash/.test(n));
-  const score = (n) => (/preview|exp|image|tts|audio|live|thinking/.test(n) ? -100 : 0) + (/lite/.test(n) ? -1 : 0) + parseFloat(n.slice(7)) * 10;
-  const latest = list.some((m) => m.name === "models/gemini-flash-latest") ? "gemini-flash-latest" : null;
-  fallbackModel = latest ?? names.sort((a, b) => score(b) - score(a))[0] ?? null;
-  return fallbackModel;
+  const names = list.filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /^gemini-(?:[\d.]+-)?flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
+  const score = (n) => (n === "gemini-flash-latest" ? 1e3 : 0) + (/preview|exp/.test(n) ? -50 : 0) + (/lite/.test(n) ? -5 : 0) + (parseFloat(n.slice(7)) || 0) * 10;
+  flashModels = names.sort((x, y) => score(y) - score(x)).slice(0, 4);
+  return flashModels;
 }
 async function ask(config, r, repair) {
   const user = JSON.stringify({
@@ -5530,11 +5529,12 @@ async function ask(config, r, repair) {
       })
     }
   );
-  let response = await call(fallbackModel ?? config.model);
-  if (response.status === 404) {
-    const other = await availableFlash(config.apiKey);
-    if (other) response = await call(other);
-  }
+  let response = await call(config.model);
+  if ([404, 429, 500, 503].includes(response.status))
+    for (const other of (await availableFlash(config.apiKey)).filter((m) => m !== config.model)) {
+      response = await call(other);
+      if (![404, 429, 500, 503].includes(response.status)) break;
+    }
   if (!response.ok) {
     let why = "";
     try {
