@@ -4,6 +4,7 @@ import { adapt } from "../src/lib/adaptation/engine";
 import { template, materialProblems, validateMaterial, teacherProblem, type Input } from "../src/lib/lesson/material";
 import { generate } from "../src/lib/lesson/generate";
 import { evaluate, main, topics } from "../scripts/eval-ai";
+import { evaluateTopics, predictTopic, trainTopics } from "../scripts/train-topics";
 import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,23 @@ const input: Input = {
   mode: "ai",
 };
 const good = () => template("COUNT", params);
+
+it("learns topic labels from examples and evaluates on separate bilingual topics", () => {
+  const labels = [
+    { skill: "READ", language: "ru", topic: "Разбери слоги" },
+    { skill: "COUNT", language: "kk", topic: "Текшелерді сана" },
+  ] as const;
+  const training = labels.map((row) => ({ ...row }));
+  expect(predictTopic(trainTopics(training), labels[0].topic)).toBe("READ");
+  expect(predictTopic(trainTopics(training.map((row) => ({
+    ...row,
+    skill: row.skill === "READ" ? "COUNT" : "READ",
+  }))), labels[0].topic)).toBe("COUNT");
+  const report = evaluateTopics(trainTopics());
+  expect(report.languages.map(({ language }) => language)).toEqual(["kk", "ru"]);
+  expect(report.details).toHaveLength(report.evaluation);
+});
+
 describe("AI repair instead of blind retries", () => {
   it("lists every concrete problem the validator finds", () => {
     const m = good();

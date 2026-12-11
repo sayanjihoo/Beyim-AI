@@ -76,11 +76,14 @@ const countWords = /сана|сч[еиё]|посчит/iu;
 const letterA = /^(?:(?:чтение|оқу|ана тілі)\s*:\s*)?(?:буква\s+(?:[аa]|«[аa]»|"[аa]")|(?:[аa]|«[аa]»|"[аa]")\s+әрпі)[.!?]*$/iu;
 const letterAVariant = "letter-a";
 const letterATopic = "А әрпі";
+const syllablesA = /^(?:(?:чтение|оқу|ана тілі)\s*:\s*)?(?:слоги\s+с\s+(?:[аa]|«[аa]»|"[аa]")|(?:[аa]|«[аa]»|"[аa]")\s+әрпі\s+бар\s+буындар)[.!?]*$/iu;
+const syllablesAVariant = "syllables-a";
+export const syllablesATopic = pair("А әрпі бар буындар", "Слоги с А");
 
 export function effectiveSkill(skill: Skill, topic: string): Skill {
   // Life skills are chosen explicitly by the teacher; their topics never turn into arithmetic.
   if (skill === "EMOTION" || skill === "ROUTINE") return skill;
-  if (letterA.test(topic.trim())) return "READ";
+  if (letterA.test(topic.trim()) || syllablesA.test(topic.trim())) return "READ";
   if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
     return "ADD";
   if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";
@@ -147,10 +150,10 @@ export function refusalReason(skill: Skill, topic: string): Bi | undefined {
         "Сложение в пределах 10: " + sum[0] + " + " + sum[1] + " = " + (sum[0] + sum[1]) + " — слишком много.",
       );
   }
-  if (!letterA.test(topic.trim()) && /букв|слог|әр[і]?п|буын/iu.test(topic))
+  if (!letterA.test(topic.trim()) && !syllablesA.test(topic.trim()) && /букв|слог|әр[і]?п|буын/iu.test(topic))
     return pair(
-      "Әріптерден әзірге «А әрпі» ғана бар. Буындарға арналған сабақ әзірге жоқ.",
-      "Из букв пока доступна тема «Буква А». Уроков по слогам пока нет.",
+      "Әзірге «А әрпі» және «А әрпі бар буындар» тақырыптары бар.",
+      "Из букв пока доступна тема «Буква А», из слогов — «Слоги с А».",
     );
   if (s === "COUNT") {
     const range = topic.match(/(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu);
@@ -286,6 +289,37 @@ function letterAMaterial(p: AdaptationParams): Local {
   material.home = pair("«алма». «а» әрпін тап.", "«арбуз». Найди букву «а».");
   return { material: validateMaterial(material, p), source: "demo", variant: letterAVariant };
 }
+function syllablesAMaterial(p: AdaptationParams): Local {
+  const material = template("READ", p);
+  const syllables = ["ма", "па", "ба", "та", "са"];
+  const instructions = {
+    POINT: pair("Буын құрап, көрсет.", "Покажи готовый слог."),
+    CHOOSE: pair("Буын құрап, таңда.", "Выбери готовый слог."),
+    SAY: pair("Буын құрап, айт.", "Произнеси слог слитно."),
+    WRITE: pair("Буын құрап, жаз.", "Запиши готовый слог."),
+  };
+  material.tasks.forEach((task, i) => {
+    const syllable = syllables[i];
+    const letters = [...syllable].join(" + ");
+    task.visual = pair(letters, letters);
+    task.answer = pair(syllable, syllable);
+    if (task.options.length) {
+      const options = syllables.filter((value) => value !== syllable).slice(0, 2);
+      options.splice((i + 1) % 3, 0, syllable);
+      task.options = options.map((value) => pair(value, value));
+    }
+    task.steps = [
+      ...(p.stepsPerTask >= 2 ? [pair("Әріптерді қос.", "Соедини две буквы.")] : []),
+      ...(p.stepsPerTask >= 4 ? [pair("Сол жақтан баста.", "Начни слева.")] : []),
+      instructions[task.format],
+      ...(p.stepsPerTask >= 3 ? [pair("Жауабыңды тексер.", "Проверь свой ответ.")] : []),
+    ];
+    task.hint = pair("Буын: «" + syllable + "».", "Слог: «" + syllable + "».");
+  });
+  material.summary = pair("Буын құрап оқыдық.", "Мы читали слоги.");
+  material.home = pair("Бірге оқыңдар: «ма».", "Прочитайте вместе: «ма».");
+  return { material: validateMaterial(material, p), source: "demo", variant: syllablesAVariant };
+}
 export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const skill = effectiveSkill(v.skill, v.topic);
   if (skill === "EMOTION" || skill === "ROUTINE") {
@@ -294,6 +328,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     return life ? { ...life, source: "demo" } : unknown();
   }
   if (skill === "READ" && letterA.test(v.topic.trim())) return letterAMaterial(p);
+  if (skill === "READ" && syllablesA.test(v.topic.trim())) return syllablesAMaterial(p);
   const parsed = recognize(v.topic);
   const sum = parseSum(v.topic, skill);
   const invalidSum =
@@ -554,6 +589,7 @@ export function additionPlan(a: number, b: number, n: number) {
 }
 export function cardTopic(skill: Skill, variant: string) {
   if (skill === "READ" && variant === letterAVariant) return letterATopic;
+  if (skill === "READ" && variant === syllablesAVariant) return syllablesATopic.kk;
   if (skill === "EMOTION") {
     const keys = variant.replace(/^emotion-/, "");
     return keys === "base" ? skillNames.EMOTION.kk : emotionCardTopic(keys.split("-")) || skillNames.EMOTION.kk;
@@ -718,6 +754,14 @@ const ifHard: Record<Skill, Bi> = {
   ),
 };
 export function cardExtras(skill: Skill, variant = "base") {
+  if (skill === "READ" && variant === syllablesAVariant)
+    return {
+      icon: "м + а",
+      ifHard: pair(
+        "Қиын болса, екі әріпті қосып, буынды бірге айтыңыз.",
+        "Если трудно, соедините звуки и произнесите слог вместе.",
+      ),
+    };
   if (skill === "READ" && variant === letterAVariant)
     return {
       icon: "А а",

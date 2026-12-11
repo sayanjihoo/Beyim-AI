@@ -329,6 +329,32 @@ it("recognises letter A in both languages and keeps exercises and homework about
   }
 });
 
+it("builds syllables with A in both languages and shares the same home exercise", () => {
+  for (const topic of ["Слоги с А", "Чтение: слоги с «а».", "А әрпі бар буындар"]) {
+    expect(effectiveSkill("COUNT", topic)).toBe("READ");
+    expect(refusalReason("READ", topic)).toBeUndefined();
+    expect(localMaterial({ skill: "COUNT", topic }, p).variant).toBe("syllables-a");
+  }
+  const parentParams = adapt(profiles[0], "READ", []).params;
+  for (const answerFormat of ["CHOOSE", "POINT", "SAY", "WRITE"] as const) {
+    const params = { ...p, answerFormat, maxSentenceWords: 3, stepsPerTask: 4, tasksPerLesson: 5 };
+    const { material, variant } = localMaterial({ skill: "READ", topic: "А әрпі бар буындар" }, params);
+    expect(material.tasks.map((task) => task.answer.kk)).toEqual(["ма", "па", "ба", "та", "са"]);
+    for (const task of material.tasks) {
+      expect(task.visual.kk.replaceAll(" + ", "")).toBe(task.answer.kk);
+      expect(task.answer.ru).toBe(task.answer.kk);
+      if (answerFormat === "CHOOSE" || answerFormat === "POINT") {
+        expect(task.options).toHaveLength(3);
+        expect(task.options).toContainEqual(task.answer);
+      } else expect(task.options).toEqual([]);
+    }
+    expect(parentCardFor("READ", variant, parentParams)).toEqual({
+      summary: material.summary,
+      home: material.home,
+    });
+  }
+});
+
 describe("QA 9.12: the parent card names the counted object in proper Kazakh", () => {
   const pc = adapt(profiles[0], "COUNT", []).params;
   it("interest cat: «🐈 Мысықтарды санадық.» / «Екі мысықты сана.»", () => {

@@ -16,7 +16,8 @@
     "start": "next start",
     "setup": "node scripts/setup.mjs && npm run db:setup",
     "build:demo": "node scripts/build-demo.mjs",
-    "eval:ai": "node --env-file-if-exists=.env --import tsx scripts/eval-ai.ts"
+    "eval:ai": "node --env-file-if-exists=.env --import tsx scripts/eval-ai.ts",
+    "train:topics": "node --import tsx scripts/train-topics.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",

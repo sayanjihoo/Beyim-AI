@@ -43,6 +43,7 @@ import {
   effectiveSkill,
   refusalReason,
   suggestions,
+  syllablesATopic,
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
@@ -92,7 +93,7 @@ const demoTopic = pair("Алмаларды санау", "Считаем ябло
 export const topicExamples: Record<Skill, Bi[]> = {
   COUNT: [demoTopic, pair("Қарындаштарды санау", "Считаем карандаши")],
   ADD: [pair("4 + 1", "4 + 1"), pair("1 + 5", "1 + 5")],
-  READ: [pair("А әрпі", "Буква А"), pair("Отбасы", "Семья")],
+  READ: [pair("А әрпі", "Буква А"), syllablesATopic, pair("Отбасы", "Семья")],
   CLASSIFY: [pair("Көлік пен жануарлар", "Транспорт и животные"), pair("Киім мен тағам", "Одежда и еда")],
   EMOTION: [pair("Сезімдерді тану", "Узнаём эмоции"), pair("Қуаныш пен қайғы", "Радость и грусть")],
   ROUTINE: [
@@ -270,7 +271,7 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     function readCard() {
       const match =
-        /^#home\/(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE)\/(base|apple|spoon|letter-a|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2}|plus-\d{1,2}|emotion-[a-z]+(?:-[a-z]+){0,5}|routine-(?:hands|teeth|dress|breakfast|bag|sleep|toys|mix))(?:\/(kk|ru))?(?:\/h-([0-9A-F]{6}))?$/.exec(
+        /^#home\/(COUNT|ADD|READ|CLASSIFY|EMOTION|ROUTINE)\/(base|apple|spoon|letter-a|syllables-a|word-\d{1,2}|item-[a-z]+-\d{1,2}|group-[a-z]+-[a-z]+|sum-\d{1,2}-\d{1,2}|plus-\d{1,2}|emotion-[a-z]+(?:-[a-z]+){0,5}|routine-(?:hands|teeth|dress|breakfast|bag|sleep|toys|mix))(?:\/(kk|ru))?(?:\/h-([0-9A-F]{6}))?$/.exec(
           location.hash,
         );
       if (offline && match) {
