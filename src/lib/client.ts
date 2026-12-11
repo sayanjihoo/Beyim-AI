@@ -1,13 +1,13 @@
 import { adapt } from "./adaptation/engine";
 import type { Decision, Veto } from "./adaptation/engine";
 import type { Mark, Profile } from "./adaptation/types";
-import { allStudents, findStudent, initialDemoState, ownStudents } from "./students";
+import { allStudents, DEMO_KEY, findStudent, initialDemoState, ownStudents } from "./students";
 import { template, validateMaterial, acceptable } from "./lesson/material";
 import type { Input } from "./lesson/material";
 import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
 import { points } from "./lesson/session";
-import { applyEdit } from "./lesson/session";
-import type { LessonView, Result, Finish, Workspace, Edit } from "./lesson/session";
+import { applyEdit, lessonDraftSchema } from "./lesson/session";
+import type { LessonView, Result, Finish, Workspace, Edit, LessonDraft } from "./lesson/session";
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(
@@ -38,6 +38,7 @@ interface DemoState {
   history: Mark[];
   lessons: Record<string, LessonView>;
   results: Record<string, Saved>;
+  drafts?: Record<string, { updatedAt: number; progress: LessonDraft }>;
 }
 function vetoesOf(state: DemoState, skipLesson?: string): Veto[] {
   return Object.entries(state.results).flatMap(([id, s]) => {
@@ -71,10 +72,49 @@ const laterLesson = (state: DemoState, lesson: LessonView) =>
   Object.values(state.lessons).some(
     (l) => l.code === lesson.code && l.skill === lesson.skill && l.sequence > lesson.sequence,
   );
-const KEY = "qadam.demo.v1";
+const laterResult = (state: DemoState, lesson: LessonView) =>
+  state.history.some(
+    (m) => m.studentCode === lesson.code && m.skill === lesson.skill && m.sequence > lesson.sequence,
+  );
+const KEY = DEMO_KEY;
 function load(): DemoState {
   const data = localStorage.getItem(KEY);
   return data ? JSON.parse(data) : (initialDemoState() as unknown as DemoState);
+}
+export function unfinishedLesson(id?: string): { lesson: LessonView; progress: LessonDraft } | null {
+  try {
+    const state = load();
+    const drafts = Object.entries(state.drafts ?? {}).reverse()
+      .sort(([, a], [, b]) => (b?.updatedAt ?? 0) - (a?.updatedAt ?? 0));
+    for (const [lessonId, entry] of drafts) {
+      if (id && lessonId !== id) continue;
+      const lesson = state.lessons[lessonId];
+      if (!lesson || state.results[lessonId] || !findStudent(lesson.code) || laterResult(state, lesson)) continue;
+      const draft = lessonDraftSchema.safeParse(entry?.progress);
+      if (!draft.success) continue;
+      const progress = draft.data;
+      const count = lesson.material?.tasks?.length;
+      if (!count) continue;
+      if (progress.stage !== "prepare" && progress.checks.length !== count) continue;
+      if (progress.stage === "child" && progress.step >= count) continue;
+      if (progress.stage === "rate" && progress.marks.length !== count) continue;
+      return { lesson, progress };
+    }
+  } catch {}
+  return null;
+}
+
+export function checkpointLesson(id: string, progress: LessonDraft) {
+  try {
+    const state = load();
+    const lesson = state.lessons[id];
+    if (!lesson || !state.drafts?.[id] || state.results[id] || laterResult(state, lesson)) return;
+    delete state.drafts[id];
+    state.drafts[id] = { updatedAt: Date.now(), progress };
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // The current lesson can still be completed when the browser refuses a draft write.
+  }
 }
 export const workspace = (offline: boolean): Promise<Workspace> =>
   offline ? Promise.resolve({ profiles: allStudents(), ai: false }) : api("session");
@@ -111,6 +151,10 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
     ...(notice ? { notice } : {}),
   };
   state.lessons[lesson.id] = lesson;
+  (state.drafts ??= {})[lesson.id] = {
+    updatedAt: Date.now(),
+    progress: { stage: "prepare", language: v.language },
+  };
   localStorage.setItem(KEY, JSON.stringify(state));
   return lesson;
 }
@@ -124,16 +168,7 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
   const same = saved && JSON.stringify(saved.v.marks) === JSON.stringify(v.marks);
   if (same) return saved.r;
   // Marks may be corrected until the next lesson of this skill is started.
-  const later = saved
-    ? Object.values(state.lessons).some(
-        (l) => l.code === lesson.code && l.skill === lesson.skill && l.sequence > lesson.sequence,
-      )
-    : state.history.some(
-        (m) =>
-          m.studentCode === lesson.code &&
-          m.skill === lesson.skill &&
-          m.sequence > lesson.sequence,
-      );
+  const later = saved ? laterLesson(state, lesson) : laterResult(state, lesson);
   if (later) throw Error("409");
   const p = findStudent(lesson.code);
   if (!p) throw Error("422");
@@ -158,6 +193,11 @@ export async function finish(offline: boolean, v: Finish): Promise<Result> {
     ...(saved?.home ? { home: saved.home } : {}),
     ...(saved?.note ? { note: saved.note } : {}),
   };
+  for (const id of Object.keys(state.drafts ?? {})) {
+    const draft = state.lessons[id];
+    if (id === v.id || (draft && draft.code === lesson.code && draft.skill === lesson.skill && draft.sequence < lesson.sequence))
+      delete state.drafts![id];
+  }
   localStorage.setItem(KEY, JSON.stringify(state));
   return r;
 }

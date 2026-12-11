@@ -46,7 +46,7 @@ import {
 } from "../lib/lesson/offline";
 import { Child } from "./Child";
 import { Parent } from "./Parent";
-import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, recordPrep, type StudentStats } from "../lib/client";
+import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, recordPrep, checkpointLesson, unfinishedLesson, type StudentStats } from "../lib/client";
 import { Students } from "./Students";
 import { Settings, LockScreen } from "./Settings";
 import { Register } from "./Register";
@@ -74,6 +74,7 @@ import type {
   Workspace,
   Card,
   Check as TaskCheck,
+  ChildProgress,
 } from "../lib/lesson/session";
 type Stage = "create" | "prepare" | "child" | "rate" | "result";
 const skills = Object.keys(skillNames) as Skill[];
@@ -172,6 +173,8 @@ export function App({ offline = false }: { offline?: boolean }) {
     [link, H] = useState("");
   const [checks, setChecks] = useState<TaskCheck[]>([]),
     [correcting, setCorrecting] = useState(false);
+  const [draft, setDraft] = useState<ReturnType<typeof unfinishedLesson>>(null);
+  const childProgress = useRef<ChildProgress | undefined>(undefined);
   const [editing, setEditing] = useState<number | null>(null),
     [editProblems, setEditProblems] = useState<string[]>([]);
   const [token, setToken] = useState("");
@@ -212,8 +215,13 @@ export function App({ offline = false }: { offline?: boolean }) {
     prepStart = useRef<number | null>(null);
   const lessonHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (stage === "prepare" || stage === "result") lessonHeading.current?.focus();
+    if (stage === "prepare" || stage === "rate" || stage === "result") lessonHeading.current?.focus();
   }, [stage]);
+  useEffect(() => {
+    if (offline && ws && open && stage === "create" && view === "lesson") {
+      setDraft(unfinishedLesson());
+    }
+  }, [offline, ws, open, stage, view]);
   async function refreshStudents() {
     const w = await workspace(offline);
     W(w);
@@ -335,8 +343,13 @@ export function App({ offline = false }: { offline?: boolean }) {
       requestId.current = "";
     }
     L(l);
+    if (offline && lesson && (stage === "prepare" || stage === "child" || stage === "rate")) {
+      const current = unfinishedLesson(lesson.id);
+      if (current) checkpointLesson(lesson.id, { ...current.progress, language: l });
+    }
   }
   function reset() {
+    childProgress.current = undefined;
     setChecks([]);
     setCorrecting(false);
     setEditing(null);
@@ -354,12 +367,35 @@ export function App({ offline = false }: { offline?: boolean }) {
     await action(async () => {
       requestId.current ||= uid();
       const v = await start(offline, { ...input, requestId: requestId.current });
+      childProgress.current = undefined;
       S(v.skill);
       A(v);
       B(v.material.tasks.map(() => null));
       if (welcome) closeWelcome();
       G("prepare");
     });
+  }
+  function resumeLesson() {
+    if (!draft) return;
+    const saved = unfinishedLesson(draft.lesson.id);
+    const profile = saved && ws?.profiles.find((item) => item.code === saved.lesson.code);
+    if (!saved || !profile) {
+      setDraft(unfinishedLesson());
+      return;
+    }
+    const { lesson, progress } = saved;
+    C(lesson.code);
+    S(lesson.skill);
+    L(progress.language);
+    T(lesson.topic ?? skillNames[lesson.skill][progress.language]);
+    M("demo");
+    calmSet(profile.calmColors);
+    A(lesson);
+    childProgress.current = progress.stage === "child" ? progress : undefined;
+    setChecks(progress.stage === "rate" ? progress.checks : []);
+    B(progress.stage === "rate" ? progress.marks : lesson.material.tasks.map(() => null));
+    if (welcome) closeWelcome();
+    G(progress.stage);
   }
   function startDemoLesson() {
     const demo = ws?.profiles.find((profile) => profile.code === demoCode);
@@ -559,9 +595,21 @@ export function App({ offline = false }: { offline?: boolean }) {
             lang={lang}
             offline={offline}
             quiet={p.quietSound}
-            onBack={() => G("prepare")}
+            progress={childProgress.current}
+            onProgress={offline ? (progress) => {
+              childProgress.current = progress;
+              checkpointLesson(lesson.id, { stage: "child", language: lang, ...progress });
+            } : undefined}
+            onBack={() => {
+              childProgress.current = undefined;
+              if (offline) checkpointLesson(lesson.id, { stage: "prepare", language: lang });
+              G("prepare");
+            }}
             onDone={(c) => {
+              childProgress.current = undefined;
               setChecks(c);
+              if (offline)
+                checkpointLesson(lesson.id, { stage: "rate", language: lang, checks: c, marks });
               G("rate");
             }}
           />
@@ -612,6 +660,15 @@ export function App({ offline = false }: { offline?: boolean }) {
                     skillNames[skill][lang]}
               </p>
             </div>
+            {stage === "create" && draft && (
+              <section className="panel" aria-labelledby="draft-title">
+                <h2 id="draft-title">{t("Аяқталмаған сабақ", "Незавершённое занятие")}</h2>
+                <p>{draft.lesson.code} · {skillNames[draft.lesson.skill][lang]}</p>
+                <Button variant="primary" disabled={busy} onClick={resumeLesson}>
+                  {t("Сабақты жалғастыру", "Продолжить занятие")}
+                </Button>
+              </section>
+            )}
             {stage === "create" && welcome && (
               <section className="panel welcome" aria-labelledby="welcome-title">
                 <h2 id="welcome-title">{t("Демо сабақты байқап көріңіз", "Попробуйте демоурок")}</h2>
@@ -895,6 +952,13 @@ export function App({ offline = false }: { offline?: boolean }) {
                         } catch {}
                         prepStart.current = null;
                       }
+                      if (offline)
+                        checkpointLesson(lesson.id, {
+                          stage: "child",
+                          language: lang,
+                          step: 0,
+                          checks: lesson.material.tasks.map(() => ({ firstTry: null, attempts: 0 })),
+                        });
                       G("child");
                     }}
                   >
@@ -1067,9 +1131,12 @@ export function App({ offline = false }: { offline?: boolean }) {
                         <Button
                           key={o}
                           aria-pressed={marks[i] === o}
-                          onClick={() =>
-                            B(marks.map((v, j) => (j === i ? o : v)))
-                          }
+                          onClick={() => {
+                            const next = marks.map((v, j) => (j === i ? o : v));
+                            B(next);
+                            if (offline && !correcting)
+                              checkpointLesson(lesson.id, { stage: "rate", language: lang, checks, marks: next });
+                          }}
                         >
                           {marksNames[o][lang]}
                         </Button>

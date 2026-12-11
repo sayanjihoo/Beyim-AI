@@ -62,6 +62,52 @@ it("fills a reading example without preparing it and localizes the example when 
   expect(screen.getByLabelText("Тақырып және мақсат")).toHaveProperty("value", "Читаем слова про семью");
 });
 
+it("continues an offline lesson at preparation, an exercise and partial teacher marks after reopening", async () => {
+  let app = render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Демо сабақты дайындау" }));
+  await screen.findByRole("heading", { name: "Сабақ дайын" });
+
+  async function reopen() {
+    app.unmount();
+    app = render(<App offline />);
+    fireEvent.click(await screen.findByRole("button", { name: "Сабақты жалғастыру" }));
+  }
+
+  await reopen();
+  fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
+  fireEvent.click(screen.getByRole("button", { name: "2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Келесі" }));
+  await reopen();
+  expect(await screen.findByText("2 / 4")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Келесі" }));
+  fireEvent.click(screen.getByRole("button", { name: "Келесі" }));
+  fireEvent.click(screen.getByRole("button", { name: "Аяқтау" }));
+  fireEvent.click(within(screen.getAllByRole("group")[0]).getByRole("button", { name: "Өздігінен" }));
+
+  await reopen();
+  expect(screen.getByText(/әрекет саны: 1/)).toBeTruthy();
+  const groups = screen.getAllByRole("group");
+  expect(within(groups[0]).getByRole("button", { name: "Өздігінен" }).getAttribute("aria-pressed")).toBe("true");
+  for (const [i, group] of groups.entries()) {
+    if (i === 0) continue;
+    fireEvent.click(within(group).getByRole("button", { name: i === 3 ? "Көмекпен" : "Өздігінен" }));
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Нәтижені сақтау" }));
+  await screen.findByRole("heading", { name: "Келесі сабақ" });
+  const state = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
+  expect(state.drafts).toEqual({});
+  expect(Object.keys(state.results)).toHaveLength(1);
+  expect(Object.values(state.results)).toEqual([
+    expect.objectContaining({
+      v: expect.objectContaining({ checks: expect.arrayContaining([{ firstTry: false, attempts: 1 }]) }),
+    }),
+  ]);
+  app.unmount();
+  render(<App offline />);
+  await screen.findByLabelText("Оқушы");
+  expect(screen.queryByRole("button", { name: "Сабақты жалғастыру" })).toBeNull();
+});
+
 it.each(profiles)(
   "complete bilingual demo and open the parent view for $code",
   async (p) => {

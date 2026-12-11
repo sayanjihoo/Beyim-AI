@@ -25,6 +25,7 @@ export function initialDemoState() {
   return {
     lessons: {} as Record<string, unknown>,
     results: {} as Record<string, unknown>,
+    drafts: {} as Record<string, unknown>,
     history: demo.flatMap((p, i) =>
       outcomes[i].map((outcome, j) => ({
         studentCode: p.code,
@@ -70,6 +71,7 @@ export function removeStudent(code: string) {
       if ((l as { code?: string }).code === code) {
         delete s.lessons[id];
         delete s.results?.[id];
+        delete s.drafts?.[id];
       }
   });
 }
@@ -181,6 +183,7 @@ export function importBackup(json: string): number {
   s.history = [...s.history.filter((m: Mark) => !codes.has(m.studentCode)), ...b.history];
   s.lessons = { ...(s.lessons ?? {}), ...b.lessons };
   s.results = { ...(s.results ?? {}), ...b.results };
+  if (s.drafts) for (const id of Object.keys(b.lessons)) delete s.drafts[id];
   store()?.setItem(DEMO_KEY, JSON.stringify(s));
   // A device without an account takes the one from the backup (a new tablet of the same teacher).
   if (b.teacher && !store()?.getItem(TEACHER_KEY)) store()?.setItem(TEACHER_KEY, JSON.stringify(b.teacher));
@@ -208,6 +211,7 @@ export function resetDemoStory() {
       if (own.has((l as { code?: string }).code ?? "")) {
         fresh.lessons[id] = l;
         if (s.results?.[id]) fresh.results[id] = s.results[id];
+        if (s.drafts?.[id]) fresh.drafts[id] = s.drafts[id];
       }
   }
   store()?.setItem(DEMO_KEY, JSON.stringify(fresh));

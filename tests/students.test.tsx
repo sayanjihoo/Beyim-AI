@@ -171,6 +171,7 @@ it("restarting the demo keeps the teacher's own students and their marks", () =>
     JSON.stringify({
       lessons: { x: { code: "D-01" }, y: { code: "A-07" } },
       results: { x: { r: 1 }, y: { r: 2 } },
+      drafts: { x: { progress: { stage: "prepare" } }, y: { progress: { stage: "child" } } },
       history: [
         { studentCode: "D-01", skill: "COUNT", sequence: 1, position: 1, outcome: "ALONE" },
         { studentCode: "A-07", skill: "COUNT", sequence: 2, position: 1, outcome: "ALONE" },
@@ -181,6 +182,7 @@ it("restarting the demo keeps the teacher's own students and their marks", () =>
   const s = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
   expect(Object.keys(s.lessons)).toEqual(["x"]);
   expect(Object.keys(s.results)).toEqual(["x"]);
+  expect(Object.keys(s.drafts)).toEqual(["x"]);
   expect(s.history.filter((m: { studentCode: string }) => m.studentCode === "D-01")).toHaveLength(1);
   expect(s.history.some((m: { studentCode: string; sequence: number }) => m.studentCode === "A-07" && m.sequence === 2)).toBe(false);
   expect(ownStudents().map((p) => p.code)).toEqual(["D-01"]);

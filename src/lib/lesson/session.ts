@@ -65,6 +65,28 @@ export const checkSchema = z
   })
   .strict();
 export type Check = z.infer<typeof checkSchema>;
+export interface ChildProgress {
+  step: number;
+  checks: Check[];
+}
+const draftLanguage = z.enum(["kk", "ru"]);
+const draftChecks = z.array(checkSchema).min(2).max(5);
+export const lessonDraftSchema = z.discriminatedUnion("stage", [
+  z.object({ stage: z.literal("prepare"), language: draftLanguage }),
+  z.object({
+    stage: z.literal("child"),
+    language: draftLanguage,
+    step: z.number().int().min(0).max(4),
+    checks: draftChecks,
+  }),
+  z.object({
+    stage: z.literal("rate"),
+    language: draftLanguage,
+    checks: draftChecks,
+    marks: z.array(outcomeSchema.nullable()).min(2).max(5),
+  }),
+]);
+export type LessonDraft = z.infer<typeof lessonDraftSchema>;
 export const finishSchema = z
   .object({
     id: z.string().uuid(),

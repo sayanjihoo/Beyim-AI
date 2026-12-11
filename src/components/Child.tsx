@@ -12,7 +12,7 @@ import {
 import { Button } from "./ui/button";
 import { CountingBoard, countingObjects, rowsOfFive } from "./CountingBoard";
 import { formatNames, type Lang } from "../lib/lesson/material";
-import type { LessonView, Check as Result } from "../lib/lesson/session";
+import type { LessonView, Check as Result, ChildProgress } from "../lib/lesson/session";
 
 // «Бір батырма» (one-button / switch access): the buttons of the task are highlighted
 // one after another and the child presses ONE big button (Space, Enter, or a USB switch
@@ -32,6 +32,8 @@ export function Child({
   lang,
   offline,
   quiet,
+  progress,
+  onProgress,
   onDone,
   onBack,
 }: {
@@ -39,15 +41,18 @@ export function Child({
   lang: Lang;
   offline: boolean;
   quiet: boolean;
+  progress?: ChildProgress;
+  onProgress?: (progress: ChildProgress) => void;
   onDone: (checks: Result[]) => void;
   onBack: () => void;
 }) {
   // Service result per task: correct on the first try and attempts. Never the answer itself.
   const checks = useRef<Result[]>(
-    lesson.material.tasks.map(() => ({ firstTry: null, attempts: 0 })),
+    progress?.checks.map((c) => ({ ...c })) ??
+      lesson.material.tasks.map(() => ({ firstTry: null, attempts: 0 })),
   );
   const [feedback, setFeedback] = useState<"" | "right" | "again">("");
-  const [i, setI] = useState(0),
+  const [i, setI] = useState(progress?.step ?? 0),
     [hint, setHint] = useState(false),
     [response, setResponse] = useState(""),
     [message, setMessage] = useState("");
@@ -191,8 +196,9 @@ export function Child({
       ? value === goal
       : plain(value) === plain(goal) || (life && key(goal) !== "" && plain(value).includes(plain(key(goal))));
     const c = checks.current[i];
-    c.attempts++;
+    c.attempts = Math.min(c.attempts + 1, 50);
     if (c.attempts === 1) c.firstTry = right;
+    onProgress?.({ step: i, checks: checks.current.map((item) => ({ ...item })) });
     setFeedback(right ? "right" : "again");
     if (right) chime(quiet);
     else setHint(true);
@@ -495,7 +501,10 @@ export function Child({
             lastNext.current = e.timeStamp;
             if (i + 1 === lesson.material.tasks.length)
               onDone(checks.current.map((c) => ({ ...c })));
-            else setI(i + 1);
+            else {
+              onProgress?.({ step: i + 1, checks: checks.current.map((c) => ({ ...c })) });
+              setI(i + 1);
+            }
           }}
         >
           {i + 1 === lesson.material.tasks.length
