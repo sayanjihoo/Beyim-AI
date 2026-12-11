@@ -38,7 +38,9 @@ const system =
   "include the answer, otherwise an empty options list. Put one matching emoji at the start of visuals and options " +
   "when usePictograms is true. Correct, simple Kazakh with proper vowel harmony. Plain everyday words, no names of " +
   "people, no medical words, no contacts or links. Provide 2-5 schedule entries, a short past-tense summary and " +
-  "one concrete home exercise.";
+  "one concrete home exercise. Never write the answer in visual or steps. For counting and addition the visual is " +
+  "only the picture repeated N times (for example 🥒🥒🥒, or 🍎🍎 + 🍎🍎🍎), with no number words; answers are numbers " +
+  "1-10 and sums never exceed 10. For reading, the visual is the word to read.";
 
 export function aiConfig() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
