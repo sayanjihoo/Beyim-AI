@@ -5515,20 +5515,34 @@ async function ask(config, r, repair) {
         parts: [{ text: "The school validator rejected this JSON. Fix exactly these problems and return the full JSON:\n- " + repair.problems.join("\n- ") }]
       }
     );
-  const call = (model) => fetch(
+  let lowThinking = true;
+  const send = (model) => fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
       redirect: "error",
-      signal: AbortSignal.timeout(2e4),
+      signal: AbortSignal.timeout(25e3),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents,
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, temperature: 0.4 }
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          temperature: 0.4,
+          ...lowThinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}
+        }
       })
     }
   );
+  const call = async (model) => {
+    let r2 = await send(model);
+    if (r2.status === 400 && lowThinking) {
+      lowThinking = false;
+      r2 = await send(model);
+    }
+    return r2;
+  };
   let response = await call(config.model);
   if ([404, 429, 500, 503].includes(response.status))
     for (const other of (await availableFlash(config.apiKey)).filter((m) => m !== config.model)) {
@@ -5560,7 +5574,9 @@ async function draftLesson(raw, config = aiConfig()) {
   let problems = [];
   let failed = false;
   let detail = "";
+  const started = Date.now();
   for (let round = 0; round < 2; round++) {
+    if (round && Date.now() - started > 25e3) break;
     try {
       previous = await ask(config, r, round && previous !== void 0 ? { previous, problems } : void 0);
       failed = false;
@@ -5603,7 +5619,7 @@ async function POST(req) {
     r.reason === "input" ? 422 : r.reason === "config" ? 503 : 502
   );
 }
-var maxDuration = 30;
+var maxDuration = 60;
 export {
   GET,
   POST,

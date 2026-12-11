@@ -141,7 +141,7 @@ async function cloudDraft(v: Input, params: AdaptationParams): Promise<Material 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(28000),
+      signal: AbortSignal.timeout(58000),
       body: JSON.stringify({ topic: v.topic.trim().slice(0, 200), skill: v.skill, language: v.language, params }),
     });
     if (!r.ok) return null;

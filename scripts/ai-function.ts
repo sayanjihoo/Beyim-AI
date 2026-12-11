@@ -34,4 +34,4 @@ export async function POST(req: Request): Promise<Response> {
   );
 }
 
-export const maxDuration = 30;
+export const maxDuration = 60;

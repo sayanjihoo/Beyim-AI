@@ -89,20 +89,36 @@ async function ask(
         parts: [{ text: "The school validator rejected this JSON. Fix exactly these problems and return the full JSON:\n- " + repair.problems.join("\n- ") }],
       },
     );
-  const call = (model: string) => fetch(
+  // Short lessons need no long «thinking»: ask for the lowest level; a model that does not know the
+  // setting (400) is asked again without it.
+  let lowThinking = true;
+  const send = (model: string) => fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
       redirect: "error",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents,
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, temperature: 0.4 },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          temperature: 0.4,
+          ...(lowThinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
+        },
       }),
     },
   );
+  const call = async (model: string) => {
+    let r = await send(model);
+    if (r.status === 400 && lowThinking) {
+      lowThinking = false;
+      r = await send(model);
+    }
+    return r;
+  };
   let response = await call(config.model);
   if ([404, 429, 500, 503].includes(response.status))
     for (const other of (await availableFlash(config.apiKey)).filter((m) => m !== config.model)) {
@@ -141,7 +157,10 @@ export async function draftLesson(raw: unknown, config = aiConfig()): Promise<Ai
   let problems: string[] = [];
   let failed = false;
   let detail = "";
+  const started = Date.now();
   for (let round = 0; round < 2; round++) {
+    // A repair round only if the first answer came back quickly enough.
+    if (round && Date.now() - started > 25000) break;
     try {
       previous = await ask(config, r, round && previous !== undefined ? { previous, problems } : undefined);
       failed = false;
