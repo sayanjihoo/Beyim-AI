@@ -292,6 +292,14 @@ export function App({ offline = false }: { offline?: boolean }) {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  // After «Нәтижені сақтау» the long marking form is gone; without this the page stays
+  // scrolled down at the chart and the teacher never sees «Келесі сабақ».
+  useEffect(() => {
+    if (stage !== "result") return;
+    const h = document.getElementById("next-lesson");
+    h?.scrollIntoView?.({ block: "start" });
+    h?.focus?.({ preventScroll: true });
+  }, [stage]);
   useEffect(() => {
     if (!result) return;
     let active = true;
@@ -1161,7 +1169,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                 <div className="layout">
                   <div>
                     <div className="panel">
-                      <h2>{t("Келесі сабақ", "Следующее занятие")}</h2>
+                      <h2 id="next-lesson" tabIndex={-1}>{t("Келесі сабақ", "Следующее занятие")}</h2>
                       {(() => {
                         // One row per changed parameter: first "before", last "after".
                         const order = [
