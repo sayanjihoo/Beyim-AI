@@ -685,7 +685,9 @@ export function App({ offline = false }: { offline?: boolean }) {
                         <option value="demo">
                           {t("Сақталған үлгі", "Сохранённый пример")}
                         </option>
-                        <option value="ai">OpenAI</option>
+                        <option value="ai">
+                          {ws.geminiTopics ? t("Gemini (сынақ)", "Gemini (эксперимент)") : "OpenAI"}
+                        </option>
                       </select>
                     </label>
                   )}
@@ -706,11 +708,27 @@ export function App({ offline = false }: { offline?: boolean }) {
                   <p className="small">
                     {mode === "demo"
                       ? t(...topicHints[skill])
-                      : t(
-                          "Оқулық мәтінін де енгізуге болады. Жеке деректерді жазбаңыз.",
-                          "Можно вставить фрагмент учебника. Используйте только учебный текст.",
-                        )}
+                      : ws.geminiTopics
+                        ? t(
+                            "Gemini екі дайын оқу үлгісімен жұмыс істейді. Сынау үшін B-12 профилін таңдаңыз.",
+                            "Gemini работает с двумя готовыми примерами чтения. Для прогона выберите профиль B-12.",
+                          )
+                        : t(
+                            "Оқулық мәтінін де енгізуге болады. Жеке деректерді жазбаңыз.",
+                            "Можно вставить фрагмент учебника. Используйте только учебный текст.",
+                          )}
                   </p>
+                  {mode === "ai" && ws.geminiTopics && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        choose("READ");
+                        T(ws.geminiTopics![lang]);
+                      }}
+                    >
+                      {t("Сынақ тақырыбын қою", "Вставить тему эксперимента")}
+                    </Button>
+                  )}
                   {error === "topic" && (
                     <section className="notice" role="alert">
                       <strong>
@@ -742,7 +760,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                           ),
                         )}
                       </div>
-                      {ws.ai && (
+                      {ws.ai && !ws.geminiTopics && (
                         <Button
                           onClick={() => {
                             M("ai");

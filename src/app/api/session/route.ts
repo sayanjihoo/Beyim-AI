@@ -8,12 +8,15 @@ import {
   token,
 } from "../../../lib/server";
 import { cookies } from "next/headers";
+import { geminiConfig, geminiTopics } from "../../../lib/lesson/gemini";
 export const dynamic = "force-dynamic";
 export async function GET() {
   if (!(await signedIn())) return fail(401);
+  const gemini = geminiConfig();
   return Response.json({
     profiles: await db.student.findMany({ orderBy: { code: "asc" } }),
-    ai: !!process.env.OPENAI_API_KEY,
+    ai: !!(gemini || process.env.OPENAI_API_KEY),
+    ...(gemini ? { geminiTopics } : {}),
   });
 }
 export async function POST(req: Request) {

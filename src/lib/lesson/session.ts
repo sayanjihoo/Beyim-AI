@@ -100,6 +100,7 @@ export interface Result {
 export interface Workspace {
   profiles: Profile[];
   ai: boolean;
+  geminiTopics?: Bi;
 }
 export function points(history: Mark[]): Point[] {
   const rows = new Map<string, Point>();

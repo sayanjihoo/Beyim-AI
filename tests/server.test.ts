@@ -1,9 +1,11 @@
 import { ensureSqlite } from "../scripts/init-sqlite.mjs";
-import { beforeAll, afterAll, expect, it, vi } from "vitest";
+import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { geminiSampleParams, geminiTopics } from "../src/lib/lesson/gemini";
+import { localMaterial } from "../src/lib/lesson/offline";
 const cookies = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -22,6 +24,8 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "file:" + join(directory, "test.db"));
   vi.stubEnv("TEACHER_SECRET", "synthetic-test-secret-more-than-24");
   vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("GEMINI_MODEL", "");
   ensureSqlite(process.env.DATABASE_URL);
   execFileSync(
     "node",
@@ -200,4 +204,85 @@ it("corrects marks before the next lesson, recalculates adaptation and keeps the
   expect((await srv.db.task.findFirstOrThrow({ where: { lessonId: view.id, position: 1 } })).autoCheck).toEqual(checks[0]);
   await lessons.POST(post({ ...input, requestId: crypto.randomUUID() }));
   expect((await finish.POST(post({ id: view.id, marks: Array(n).fill("ALONE") }))).status).toBe(409);
+});
+
+describe("school Gemini experiment", () => {
+  const preset = {
+    code: "B-12",
+    topic: geminiTopics.kk,
+    language: "kk",
+    skill: "READ",
+    mode: "ai",
+  };
+  const prepare = (input = preset) =>
+    lessons.POST(post({ ...input, requestId: crypto.randomUUID() }));
+
+  beforeEach(async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("GEMINI_MODEL", "gemini-test");
+    await login.POST(post({ password: process.env.TEACHER_SECRET }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("GEMINI_MODEL", "");
+  });
+
+  it("advertises the examples and sends only the fixed bilingual exercise request", async () => {
+    const fetchGemini = vi.fn(async (_url: string, options: RequestInit) => {
+      const body = JSON.parse(String(options.body));
+      const topic = body.contents[0].parts[0].text;
+      const { material } = localMaterial({ skill: "READ", topic }, geminiSampleParams);
+      return Response.json({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(material) }] } }],
+      });
+    });
+    vi.stubGlobal("fetch", fetchGemini);
+    const workspace = await (await login.GET()).json();
+    expect(workspace).toMatchObject({ ai: true, geminiTopics });
+    expect(workspace).not.toHaveProperty("apiKey");
+    for (const language of ["kk", "ru"] as const) {
+      const response = await prepare({ ...preset, topic: geminiTopics[language], language });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ source: "ai", repairs: 0 });
+    }
+    expect(fetchGemini).toHaveBeenCalledTimes(2);
+    for (const [i, [url, options]] of fetchGemini.mock.calls.entries()) {
+      expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent");
+      expect(options.headers).toMatchObject({ "x-goog-api-key": "test-key" });
+      expect(options.body).not.toMatch(/B-12|code|attentionMinutes|history|test-key/);
+      expect(JSON.parse(String(options.body)).contents).toEqual([
+        { parts: [{ text: i === 0 ? geminiTopics.kk : geminiTopics.ru }] },
+      ]);
+    }
+  });
+
+  it("keeps other topics and the local demo off the provider, even when configured", async () => {
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    const otherTopic = await prepare({ ...preset, topic: "Семья" });
+    expect(otherTopic.status).toBe(200);
+    expect(await otherTopic.json()).toMatchObject({ source: "fallback" });
+    expect(await (await prepare({ ...preset, mode: "demo" })).json()).toMatchObject({ source: "demo" });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("uses the local lesson after quota errors or invalid Gemini material", async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(Response.json({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"tasks":[]}' }] } }],
+      }));
+    vi.stubGlobal("fetch", request);
+    for (let i = 0; i < 2; i++) {
+      const result = await prepare();
+      expect(result.status).toBe(200);
+      expect(await result.json()).toMatchObject({
+        source: "fallback",
+        notice: { ru: expect.stringContaining("Ответ Gemini недоступен или не прошёл проверку") },
+      });
+    }
+    expect(request).toHaveBeenCalledTimes(2);
+  });
 });

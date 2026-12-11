@@ -1,4 +1,5 @@
 import { localMaterial } from "./offline";
+import { askGemini, geminiConfig, geminiSampleParams, geminiTopics } from "./gemini";
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import {
@@ -65,7 +66,43 @@ export async function generate(
 ): Promise<Generated> {
   let repairs = 0;
   let tried = false;
-  if (input.mode === "ai" && (ask || process.env.OPENAI_API_KEY)) {
+  let geminiNotice: Bi | undefined;
+  const gemini = input.mode === "ai" && !ask ? geminiConfig() : undefined;
+  if (gemini) {
+    const topic = input.topic.trim();
+    const language = topic === geminiTopics.kk ? "kk" : topic === geminiTopics.ru ? "ru" : undefined;
+    if (input.skill !== "READ" || !language) {
+      geminiNotice = pair(
+        "Gemini тек дайын оқу үлгілерімен жұмыс істейді. Жергілікті материал қолданылды.",
+        "Gemini работает только с готовыми примерами чтения. Использован местный материал.",
+      );
+    } else if (p.answerFormat !== geminiSampleParams.answerFormat || p.tasksPerLesson !== geminiSampleParams.tasksPerLesson) {
+      geminiNotice = pair(
+        "Gemini үлгісі сабақ параметрлеріне сәйкес келмеді. Жергілікті материал қолданылды.",
+        "Пример Gemini не подошёл к параметрам урока. Использован местный материал.",
+      );
+    } else {
+      try {
+        const material = await askGemini(gemini, language);
+        if (!materialProblems(material, geminiSampleParams).length && !materialProblems(material, p).length)
+          return {
+            material: materialSchema.parse(material),
+            source: "ai",
+            repairs: 0,
+            notice: pair(
+              "Gemini дайындаған үлгі тексеруден өтті. Тапсырмаларды қарап шығыңыз.",
+              "Формат примера Gemini прошёл проверку. Просмотрите задания.",
+            ),
+          };
+      } catch {
+        // Invalid or unavailable provider output follows the same local path.
+      }
+      geminiNotice = pair(
+        "Gemini жауабы қолжетімсіз немесе тексеруден өтпеді. Жергілікті материал қолданылды.",
+        "Ответ Gemini недоступен или не прошёл проверку. Использован местный материал.",
+      );
+    }
+  } else if (input.mode === "ai" && (ask || process.env.OPENAI_API_KEY)) {
     tried = true;
     const call = ask ?? openAiAsk(input, p);
     let previous: unknown;
@@ -93,6 +130,15 @@ export async function generate(
   }
   const local = localMaterial(input, p);
   if (input.mode === "demo") return local;
+  if (geminiNotice)
+    return {
+      ...local,
+      source: "fallback",
+      notice: pair(
+        geminiNotice.kk + (local.notice ? " " + local.notice.kk : ""),
+        geminiNotice.ru + (local.notice ? " " + local.notice.ru : ""),
+      ),
+    };
   return {
     ...local,
     source: "fallback",
