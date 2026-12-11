@@ -31,6 +31,37 @@ afterEach(() => {
   location.hash = "";
   localStorage.clear();
 });
+it.each([
+  { lang: "kk", action: "Демо сабақты дайындау", ready: "Сабақ дайын", topic: "Алмаларды санау" },
+  { lang: "ru", action: "Подготовить демоурок", ready: "Занятие готово", topic: "Считаем яблоки" },
+])("prepares the A-07 demo in one action ($lang)", async ({ lang, action, ready, topic }) => {
+  render(<App offline />);
+  fireEvent.change(await screen.findByLabelText("Оқушы"), { target: { value: "B-12" } });
+  if (lang === "ru") fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  fireEvent.click(screen.getByRole("button", { name: action }));
+  const heading = await screen.findByRole("heading", { name: ready });
+  expect(document.activeElement).toBe(heading);
+  const history = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
+  expect(Object.values(history.lessons)).toEqual([
+    expect.objectContaining({ code: "A-07", skill: "COUNT", topic, variant: "apple" }),
+  ]);
+  expect(localStorage.getItem("qadam.welcome.v1")).toBe("1");
+});
+
+it("fills a reading example without preparing it and localizes the example when switching language", async () => {
+  render(<App offline />);
+  fireEvent.click(await screen.findByRole("button", { name: "Оқу" }));
+  fireEvent.click(screen.getByRole("button", { name: "А әрпі" }));
+  expect(screen.getByLabelText("Тақырып және мақсат")).toHaveProperty("value", "А әрпі");
+  expect(localStorage.getItem("qadam.demo.v1")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  const topic = screen.getByLabelText("Тема и цель");
+  expect(topic).toHaveProperty("value", "Буква А");
+  fireEvent.change(topic, { target: { value: "Читаем слова про семью" } });
+  fireEvent.click(screen.getByRole("button", { name: "Қазақша" }));
+  expect(screen.getByLabelText("Тақырып және мақсат")).toHaveProperty("value", "Читаем слова про семью");
+});
+
 it.each(profiles)(
   "complete bilingual demo and open the parent view for $code",
   async (p) => {
@@ -328,12 +359,14 @@ it("restarts the demo story from the start screen", async () => {
   try {
     localStorage.setItem("qadam.demo.v1", "{}");
     localStorage.setItem("qadam:scan", '{"on":true,"ms":2000}');
+    localStorage.setItem("qadam.welcome.v1", "1");
     render(<App offline />);
     fireEvent.click(await screen.findByRole("button", { name: "Демоны басынан бастау" }));
     const state = JSON.parse(localStorage.getItem("qadam.demo.v1")!);
     expect(Object.keys(state.lessons)).toEqual([]);
     expect(state.history.length).toBeGreaterThan(0);
     expect(localStorage.getItem("qadam:scan")).toBeNull();
+    expect(localStorage.getItem("qadam.welcome.v1")).toBeNull();
     expect(reload).toHaveBeenCalled();
   } finally {
     Object.defineProperty(window, "location", { configurable: true, value: loc });

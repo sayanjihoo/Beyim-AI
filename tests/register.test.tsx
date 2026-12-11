@@ -167,9 +167,7 @@ it("a registered teacher with an own class: own student first, demo folded, no �
 it("pilot measurement: Бейім AI preparation time is recorded, manual minutes are logged and compared", async () => {
   const { recordPrep, pilotReport, addManualPrep } = await import("../src/lib/client");
   render(<App offline />);
-  fireEvent.click(await screen.findByRole("button", { name: "Демо-оқушымен байқау" }).catch(() => screen.findByRole("button", { name: "Бейімдеу" })));
-  fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Алмаларды санау" } });
-  fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Демо сабақты дайындау" }));
   await screen.findByRole("button", { name: "Оқушы режимін ашу" });
   const id = Object.keys(JSON.parse(localStorage.getItem("qadam.demo.v1")!).lessons)[0];
   recordPrep(id, 150);

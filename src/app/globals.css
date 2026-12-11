@@ -680,11 +680,9 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
   .mainnav button svg{width:18px;height:18px}
 }
 .welcome{background:linear-gradient(135deg,#f2f7f1 0%,#f4f0fb 100%);border-color:#d3dfd6}
-.welcome .steps{list-style:none;counter-reset:s;margin:0 0 1.2rem;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
-.welcome .steps li{counter-increment:s;background:#fff;border-radius:16px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.3rem}
-.welcome .steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2f5d4f;color:#fff;font-weight:700;margin-bottom:.3rem}
-.welcome .steps span{color:#4d6359;line-height:1.45}
-@media (max-width:740px){.welcome .steps{grid-template-columns:1fr}}
+.welcome .toolbar{margin-bottom:0}
+.topic-examples{min-width:0}
+.topic-examples .answers{gap:.5rem}
 @media (max-width:740px){.addcard{min-height:0}.addstudent{min-height:96px;flex-direction:row}}
 
 /* 2.1 life skills */

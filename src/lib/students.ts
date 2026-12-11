@@ -212,6 +212,7 @@ export function resetDemoStory() {
   }
   store()?.setItem(DEMO_KEY, JSON.stringify(fresh));
   store()?.removeItem("qadam:scan");
+  store()?.removeItem("qadam.welcome.v1");
 }
 
 // ---------- 2.5: reminder to keep a backup (the data lives on this device only) ----------

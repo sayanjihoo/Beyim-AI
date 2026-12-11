@@ -61,7 +61,10 @@ import {
   skillNames,
   marksNames,
   formatNames,
+  pair,
   template,
+  type Bi,
+  type Input,
   type Lang,
 } from "../lib/lesson/material";
 import type { Profile, Mark, Skill } from "../lib/adaptation/types";
@@ -83,14 +86,20 @@ const skillIcons: Record<Skill, typeof CircleDot> = {
   EMOTION: Smile,
   ROUTINE: ListOrdered,
 };
-// Example topics under the topic field, for the chosen skill.
-export const topicHints: Record<Skill, [string, string]> = {
-  COUNT: ["Мысалы: «Қарындаштарды санау», «Мысықтарды санау».", "Например: «Считаем карандаши», «Считаем машины»."],
-  ADD: ["Мысалы: «4 + 1», «1 + 5».", "Например: «4 + 1», «1 + 5»."],
-  READ: ["Мысалы: «Ай мен күн. Аспанда жұлдыз бар», «Отбасы». Таныс сөздер тапсырмаға кіреді.", "Например: «Луна и звезда. В небе ракета», «Семья». Знакомые слова попадут в задания."],
-  CLASSIFY: ["Мысалы: «Көлік пен жануарлар», «Киім мен тағам».", "Например: «Транспорт и животные», «Одежда и еда»."],
-  EMOTION: ["Мысалы: «Сезімдерді тану» немесе нақты сезімдер: «Қуаныш пен қайғы».", "Например: «Узнаём эмоции» или конкретные: «Радость и грусть»."],
-  ROUTINE: ["Мысалы: «Қол жуу», «Тіс тазалау», «Киіну», «Сөмке жинау».", "Например: «Мыть руки», «Чистить зубы», «Одеваться», «Собрать рюкзак»."],
+const demoCode = "A-07";
+const demoTopic = pair("Алмаларды санау", "Считаем яблоки");
+export const topicExamples: Record<Skill, Bi[]> = {
+  COUNT: [demoTopic, pair("Қарындаштарды санау", "Считаем карандаши")],
+  ADD: [pair("4 + 1", "4 + 1"), pair("1 + 5", "1 + 5")],
+  READ: [pair("А әрпі", "Буква А"), pair("Отбасы", "Семья")],
+  CLASSIFY: [pair("Көлік пен жануарлар", "Транспорт и животные"), pair("Киім мен тағам", "Одежда и еда")],
+  EMOTION: [pair("Сезімдерді тану", "Узнаём эмоции"), pair("Қуаныш пен қайғы", "Радость и грусть")],
+  ROUTINE: [
+    pair("Қол жуу", "Мыть руки"),
+    pair("Тіс тазалау", "Чистить зубы"),
+    pair("Киіну", "Одеваться"),
+    pair("Сөмке жинау", "Собрать рюкзак"),
+  ],
 };
 // Short button labels; the full names (skillNames) go into the topic field.
 const skillShort: Record<Skill, [string, string]> = {
@@ -148,7 +157,7 @@ export function App({ offline = false }: { offline?: boolean }) {
     [ws, W] = useState<Workspace | null>(null),
     [needLogin, login] = useState(false),
     [pass, P] = useState("");
-  const [code, C] = useState("A-07"),
+  const [code, C] = useState(demoCode),
     [skill, S] = useState<Skill>("COUNT"),
     [topic, T] = useState(skillNames.COUNT.kk),
     [mode, M] = useState<"demo" | "ai">("demo");
@@ -201,6 +210,10 @@ export function App({ offline = false }: { offline?: boolean }) {
     lock = useRef(false),
     // 2.5 pilot: when the teacher started preparing this lesson (first touch of the form).
     prepStart = useRef<number | null>(null);
+  const lessonHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (stage === "prepare" || stage === "result") lessonHeading.current?.focus();
+  }, [stage]);
   async function refreshStudents() {
     const w = await workspace(offline);
     W(w);
@@ -308,8 +321,19 @@ export function App({ offline = false }: { offline?: boolean }) {
     T(skillNames[s][lang]);
     requestId.current = "";
   }
+  function changeTopic(value: string) {
+    E("");
+    T(value);
+    requestId.current = "";
+    prepStart.current ??= Date.now();
+  }
   function changeLang(l: Lang) {
-    if (topic === skillNames[skill][lang]) T(skillNames[skill][l]);
+    const example = topicExamples[skill].find((entry) => topic === entry[lang]);
+    const translated = topic === skillNames[skill][lang] ? skillNames[skill][l] : example?.[l];
+    if (translated && translated !== topic) {
+      T(translated);
+      requestId.current = "";
+    }
     L(l);
   }
   function reset() {
@@ -325,22 +349,32 @@ export function App({ offline = false }: { offline?: boolean }) {
     requestId.current = "";
     prepStart.current = null;
   }
-  async function make() {
+  async function prepareLesson(input: Omit<Input, "requestId">) {
     prepStart.current ??= Date.now();
     await action(async () => {
       requestId.current ||= uid();
-      const v = await start(offline, {
-        code,
-        skill,
-        language: lang,
-        topic,
-        mode,
-        requestId: requestId.current,
-      });
+      const v = await start(offline, { ...input, requestId: requestId.current });
       S(v.skill);
       A(v);
       B(v.material.tasks.map(() => null));
+      if (welcome) closeWelcome();
       G("prepare");
+    });
+  }
+  function startDemoLesson() {
+    const demo = ws?.profiles.find((profile) => profile.code === demoCode);
+    if (!demo) return;
+    C(demo.code);
+    S("COUNT");
+    M("demo");
+    calmSet(demo.calmColors);
+    changeTopic(demoTopic[lang]);
+    void prepareLesson({
+      code: demo.code,
+      skill: "COUNT",
+      language: lang,
+      topic: demoTopic[lang],
+      mode: "demo",
     });
   }
   async function save() {
@@ -556,7 +590,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                   {t("Демоны басынан бастау", "Начать демо заново")}
                 </Button>
               )}
-              <h1>
+              <h1 ref={lessonHeading} tabIndex={-1}>
                 {stage === "create"
                   ? t("Сабақ шеберханасы", "Мастерская урока")
                   : stage === "prepare"
@@ -580,24 +614,21 @@ export function App({ offline = false }: { offline?: boolean }) {
             </div>
             {stage === "create" && welcome && (
               <section className="panel welcome" aria-labelledby="welcome-title">
-                <h2 id="welcome-title">{t("Бейім AI-ға қош келдіңіз", "Добро пожаловать в Бейім AI")}</h2>
-                <ol className="steps">
-                  <li>
-                    <b>{t("Оқушы профилі", "Профиль ученика")}</b>
-                    <span>{t("Аты-жөнсіз: тек код, оқу деңгейі, зейін, жауап тәсілі.", "Без имени: только код, чтение, внимание, способ ответа.")}</span>
-                  </li>
-                  <li>
-                    <b>{t("Сабақ", "Занятие")}</b>
-                    <span>{t("Тақырыпты жазыңыз — тапсырмалар профильге бейімделеді.", "Напишите тему — задания подстроятся под профиль.")}</span>
-                  </li>
-                  <li>
-                    <b>{t("Белгі → келесі сабақ", "Отметка → следующее занятие")}</b>
-                    <span>{t("Белгілеріңізге қарай келесі сабақ өзгереді, себебі көрсетіледі.", "По вашим отметкам следующее занятие меняется, причина показана.")}</span>
-                  </li>
-                </ol>
+                <h2 id="welcome-title">{t("Демо сабақты байқап көріңіз", "Попробуйте демоурок")}</h2>
+                <p>{t(
+                  "A-07 профилімен санау сабағын өткізіп, белгілеріңіз келесі сабаққа қалай әсер ететінін көріңіз.",
+                  "Проведите урок счёта с профилем A-07 и посмотрите, как ваши отметки меняют следующее занятие.",
+                )}</p>
                 <div className="toolbar">
                   <Button
                     variant="primary"
+                    disabled={busy}
+                    onClick={startDemoLesson}
+                  >
+                    {t("Демо сабақты дайындау", "Подготовить демоурок")}
+                  </Button>
+                  <Button
+                    disabled={busy}
                     onClick={() => {
                       closeWelcome();
                       if (me) go("students", true);
@@ -606,7 +637,6 @@ export function App({ offline = false }: { offline?: boolean }) {
                   >
                     {me ? t("Өз оқушымды қосу", "Добавить своего ученика") : t("Тіркелу және өз оқушымды қосу", "Зарегистрироваться и добавить ученика")}
                   </Button>
-                  <Button onClick={closeWelcome}>{t("Демо-оқушымен байқау", "Попробовать на демо-ученике")}</Button>
                 </div>
               </section>
             )}
@@ -698,17 +728,28 @@ export function App({ offline = false }: { offline?: boolean }) {
                     id="topic"
                     value={topic}
                     maxLength={1000}
-                    onChange={(e) => {
-                      E("");
-                      T(e.target.value);
-                      requestId.current = "";
-                      prepStart.current ??= Date.now();
-                    }}
+                    onChange={(e) => changeTopic(e.target.value)}
                   />
-                  <p className="small">
-                    {mode === "demo"
-                      ? t(...topicHints[skill])
-                      : ws.geminiTopics
+                  {mode === "demo" && error !== "topic" && (
+                    <fieldset className="topic-examples">
+                      <legend>{t("Дайын тақырыптар", "Готовые темы")}</legend>
+                      <div className="answers">
+                        {topicExamples[skill].map((example) => (
+                          <Button
+                            key={example.kk}
+                            aria-pressed={topic === example[lang]}
+                            disabled={busy}
+                            onClick={() => changeTopic(example[lang])}
+                          >
+                            {example[lang]}
+                          </Button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {mode === "ai" && (
+                    <p className="small">
+                      {ws.geminiTopics
                         ? t(
                             "Gemini екі дайын оқу үлгісімен жұмыс істейді. Сынау үшін B-12 профилін таңдаңыз.",
                             "Gemini работает с двумя готовыми примерами чтения. Для прогона выберите профиль B-12.",
@@ -717,7 +758,8 @@ export function App({ offline = false }: { offline?: boolean }) {
                             "Оқулық мәтінін де енгізуге болады. Жеке деректерді жазбаңыз.",
                             "Можно вставить фрагмент учебника. Используйте только учебный текст.",
                           )}
-                  </p>
+                    </p>
+                  )}
                   {mode === "ai" && ws.geminiTopics && (
                     <Button
                       variant="secondary"
@@ -750,9 +792,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                               key={x.kk}
                               onClick={() => {
                                 S(effectiveSkill(skill, topic));
-                                T(x[lang]);
-                                requestId.current = "";
-                                E("");
+                                changeTopic(x[lang]);
                               }}
                             >
                               {x[lang]}
@@ -776,7 +816,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                   <Button
                     variant="primary"
                     disabled={busy || topic.trim().length < 2}
-                    onClick={make}
+                    onClick={() => prepareLesson({ code, skill, language: lang, topic, mode })}
                   >
                     <Layers3 />
                     {busy

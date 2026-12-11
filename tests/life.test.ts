@@ -159,13 +159,13 @@ describe("QA 9.12: routine topics teachers write", () => {
 });
 
 describe("QA 9.12: every example under the topic field really works", () => {
-  it("each «…» example in both languages produces a lesson", async () => {
-    const { topicHints } = await import("../src/components/App");
+  it("each selectable example in both languages produces a lesson", async () => {
+    const { topicExamples } = await import("../src/components/App");
     const base = adapt(profiles[0], "COUNT", []).params;
-    for (const [skill, pair] of Object.entries(topicHints))
-      for (const text of pair)
-        for (const [, topic] of text.matchAll(/«([^»]+)»/g))
-          expect(localMaterial({ skill: skill as never, topic }, base).variant, skill + ": " + topic).not.toBe("unknown");
+    for (const skill of ["COUNT", "ADD", "READ", "CLASSIFY", "EMOTION", "ROUTINE"] as const)
+      for (const example of topicExamples[skill])
+        for (const topic of Object.values(example))
+          expect(localMaterial({ skill, topic }, base).variant, skill + ": " + topic).not.toBe("unknown");
   });
 });
 
