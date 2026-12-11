@@ -46,6 +46,28 @@ export function aiConfig() {
   return apiKey && /^gemini-[a-z0-9][a-z0-9.-]*$/i.test(model) ? { apiKey, model } : undefined;
 }
 
+// Model names change over time: if the configured one is gone (404), use the newest available
+// «flash» model that can generate content. Found once per function instance.
+let fallbackModel: string | null = null;
+async function availableFlash(apiKey: string): Promise<string | null> {
+  if (fallbackModel) return fallbackModel;
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+    headers: { "x-goog-api-key": apiKey },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) return null;
+  const list: { name: string; supportedGenerationMethods?: string[] }[] = (await r.json()).models ?? [];
+  const names = list
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .map((m) => m.name.replace(/^models\//, ""))
+    .filter((n) => /^gemini-[\d.]+-flash(?:-lite)?$/.test(n) || /^gemini-[\d.]+-flash/.test(n));
+  const score = (n: string) =>
+    (/preview|exp|image|tts|audio|live|thinking/.test(n) ? -100 : 0) + (/lite/.test(n) ? -1 : 0) + parseFloat(n.slice(7)) * 10;
+  const latest = list.some((m) => m.name === "models/gemini-flash-latest") ? "gemini-flash-latest" : null;
+  fallbackModel = latest ?? names.sort((a, b) => score(b) - score(a))[0] ?? null;
+  return fallbackModel;
+}
+
 async function ask(
   config: NonNullable<ReturnType<typeof aiConfig>>,
   r: AiRequest,
@@ -65,8 +87,8 @@ async function ask(
         parts: [{ text: "The school validator rejected this JSON. Fix exactly these problems and return the full JSON:\n- " + repair.problems.join("\n- ") }],
       },
     );
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" + config.model + ":generateContent",
+  const call = (model: string) => fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
@@ -79,6 +101,11 @@ async function ask(
       }),
     },
   );
+  let response = await call(fallbackModel ?? config.model);
+  if (response.status === 404) {
+    const other = await availableFlash(config.apiKey);
+    if (other) response = await call(other);
+  }
   if (!response.ok) {
     // Only the status and the provider's short reason go back: never the key or the topic.
     let why = "";

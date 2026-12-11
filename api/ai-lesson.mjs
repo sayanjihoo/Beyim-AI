@@ -5486,6 +5486,21 @@ function aiConfig() {
   const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
   return apiKey && /^gemini-[a-z0-9][a-z0-9.-]*$/i.test(model) ? { apiKey, model } : void 0;
 }
+var fallbackModel = null;
+async function availableFlash(apiKey) {
+  if (fallbackModel) return fallbackModel;
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+    headers: { "x-goog-api-key": apiKey },
+    signal: AbortSignal.timeout(8e3)
+  });
+  if (!r.ok) return null;
+  const list = (await r.json()).models ?? [];
+  const names = list.filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /^gemini-[\d.]+-flash(?:-lite)?$/.test(n) || /^gemini-[\d.]+-flash/.test(n));
+  const score = (n) => (/preview|exp|image|tts|audio|live|thinking/.test(n) ? -100 : 0) + (/lite/.test(n) ? -1 : 0) + parseFloat(n.slice(7)) * 10;
+  const latest = list.some((m) => m.name === "models/gemini-flash-latest") ? "gemini-flash-latest" : null;
+  fallbackModel = latest ?? names.sort((a, b) => score(b) - score(a))[0] ?? null;
+  return fallbackModel;
+}
 async function ask(config, r, repair) {
   const user = JSON.stringify({
     skill: skillNames[r.skill][r.language] + " / " + skillNames[r.skill].kk,
@@ -5501,8 +5516,8 @@ async function ask(config, r, repair) {
         parts: [{ text: "The school validator rejected this JSON. Fix exactly these problems and return the full JSON:\n- " + repair.problems.join("\n- ") }]
       }
     );
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" + config.model + ":generateContent",
+  const call = (model) => fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
@@ -5515,6 +5530,11 @@ async function ask(config, r, repair) {
       })
     }
   );
+  let response = await call(fallbackModel ?? config.model);
+  if (response.status === 404) {
+    const other = await availableFlash(config.apiKey);
+    if (other) response = await call(other);
+  }
   if (!response.ok) {
     let why = "";
     try {
