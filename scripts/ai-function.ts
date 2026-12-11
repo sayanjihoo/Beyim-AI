@@ -1,7 +1,7 @@
 // Source of the Vercel function POST /api/ai-lesson (bundled to api/ai-lesson.mjs by
 // `npm run build:ai`, because Node ESM on Vercel cannot load extensionless TS imports).
 // The key lives only in Vercel environment variables (GEMINI_API_KEY, GEMINI_MODEL).
-import { draftLesson, aiConfig } from "../src/lib/lesson/ai-topic";
+import { draftLesson, aiConfig, availableFlash } from "../src/lib/lesson/ai-topic";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -9,8 +9,12 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-export function GET(): Response {
-  return json({ ai: !!aiConfig() });
+export async function GET(req: Request): Promise<Response> {
+  const config = aiConfig();
+  // ?models=1 lists the model names the function can fall back to (names only, no key).
+  if (config && new URL(req.url).searchParams.get("models"))
+    return json({ ai: true, configured: config.model, flash: await availableFlash(config.apiKey).catch(() => []) });
+  return json({ ai: !!config });
 }
 
 export async function POST(req: Request): Promise<Response> {

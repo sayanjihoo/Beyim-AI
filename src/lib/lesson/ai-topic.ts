@@ -49,7 +49,7 @@ export function aiConfig() {
 // Model names change over time and a model can be busy: when the configured one is gone (404)
 // or overloaded (429/500/503), try the other «flash» models that can generate content.
 let flashModels: string[] | null = null;
-async function availableFlash(apiKey: string): Promise<string[]> {
+export async function availableFlash(apiKey: string): Promise<string[]> {
   if (flashModels) return flashModels;
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
     headers: { "x-goog-api-key": apiKey },

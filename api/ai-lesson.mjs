@@ -5581,8 +5581,11 @@ var json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
 });
-function GET() {
-  return json({ ai: !!aiConfig() });
+async function GET(req) {
+  const config = aiConfig();
+  if (config && new URL(req.url).searchParams.get("models"))
+    return json({ ai: true, configured: config.model, flash: await availableFlash(config.apiKey).catch(() => []) });
+  return json({ ai: !!config });
 }
 async function POST(req) {
   const text = await req.text();
