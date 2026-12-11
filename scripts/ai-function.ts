@@ -24,7 +24,10 @@ export async function POST(req: Request): Promise<Response> {
   }
   const r = await draftLesson(body);
   if (r.ok) return json({ material: r.material, repairs: r.repairs });
-  return json({ error: r.reason }, r.reason === "input" ? 422 : r.reason === "config" ? 503 : 502);
+  return json(
+    { error: r.reason, ...("detail" in r && r.detail ? { detail: r.detail } : {}) },
+    r.reason === "input" ? 422 : r.reason === "config" ? 503 : 502,
+  );
 }
 
 export const maxDuration = 30;

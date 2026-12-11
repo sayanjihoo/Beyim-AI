@@ -79,7 +79,14 @@ async function ask(
       }),
     },
   );
-  if (!response.ok) throw Error("provider " + response.status);
+  if (!response.ok) {
+    // Only the status and the provider's short reason go back: never the key or the topic.
+    let why = "";
+    try {
+      why = String((await response.json())?.error?.status ?? "");
+    } catch {}
+    throw Error(response.status + (why ? " " + why : ""));
+  }
   const result = await response.json();
   const candidate = result.candidates?.[0];
   if (candidate?.finishReason !== "STOP") throw Error("incomplete");
@@ -92,7 +99,7 @@ async function ask(
 
 export type AiResult =
   | { ok: true; material: Material; repairs: number }
-  | { ok: false; reason: "input" | "config" | "provider" | "invalid" };
+  | { ok: false; reason: "input" | "config" | "provider" | "invalid"; detail?: string };
 
 export async function draftLesson(raw: unknown, config = aiConfig()): Promise<AiResult> {
   const parsed = aiRequestSchema.safeParse(raw);
@@ -103,11 +110,13 @@ export async function draftLesson(raw: unknown, config = aiConfig()): Promise<Ai
   let previous: unknown;
   let problems: string[] = [];
   let failed = false;
+  let detail = "";
   for (let round = 0; round < 2; round++) {
     try {
       previous = await ask(config, r, round && previous !== undefined ? { previous, problems } : undefined);
       failed = false;
-    } catch {
+    } catch (e) {
+      detail = (e as Error).message.slice(0, 80);
       failed = true;
       previous = undefined;
       continue;
@@ -115,5 +124,5 @@ export async function draftLesson(raw: unknown, config = aiConfig()): Promise<Ai
     problems = materialProblems(previous, p);
     if (!problems.length) return { ok: true, material: materialSchema.parse(previous), repairs: round };
   }
-  return { ok: false, reason: failed ? "provider" : "invalid" };
+  return failed ? { ok: false, reason: "provider", detail } : { ok: false, reason: "invalid" };
 }

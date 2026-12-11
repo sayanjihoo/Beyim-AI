@@ -5515,7 +5515,14 @@ async function ask(config, r, repair) {
       })
     }
   );
-  if (!response.ok) throw Error("provider " + response.status);
+  if (!response.ok) {
+    let why = "";
+    try {
+      why = String((await response.json())?.error?.status ?? "");
+    } catch {
+    }
+    throw Error(response.status + (why ? " " + why : ""));
+  }
   const result = await response.json();
   const candidate = result.candidates?.[0];
   if (candidate?.finishReason !== "STOP") throw Error("incomplete");
@@ -5532,11 +5539,13 @@ async function draftLesson(raw, config = aiConfig()) {
   let previous;
   let problems = [];
   let failed = false;
+  let detail = "";
   for (let round = 0; round < 2; round++) {
     try {
       previous = await ask(config, r, round && previous !== void 0 ? { previous, problems } : void 0);
       failed = false;
-    } catch {
+    } catch (e) {
+      detail = e.message.slice(0, 80);
       failed = true;
       previous = void 0;
       continue;
@@ -5544,7 +5553,7 @@ async function draftLesson(raw, config = aiConfig()) {
     problems = materialProblems(previous, p);
     if (!problems.length) return { ok: true, material: materialSchema.parse(previous), repairs: round };
   }
-  return { ok: false, reason: failed ? "provider" : "invalid" };
+  return failed ? { ok: false, reason: "provider", detail } : { ok: false, reason: "invalid" };
 }
 
 // scripts/ai-function.ts
@@ -5566,7 +5575,10 @@ async function POST(req) {
   }
   const r = await draftLesson(body);
   if (r.ok) return json({ material: r.material, repairs: r.repairs });
-  return json({ error: r.reason }, r.reason === "input" ? 422 : r.reason === "config" ? 503 : 502);
+  return json(
+    { error: r.reason, ..."detail" in r && r.detail ? { detail: r.detail } : {} },
+    r.reason === "input" ? 422 : r.reason === "config" ? 503 : 502
+  );
 }
 var maxDuration = 30;
 export {
