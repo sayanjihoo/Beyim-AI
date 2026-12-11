@@ -298,11 +298,11 @@ function RecentLessons({
                 </div>
                 {p && (
                   <div className="toolbar">
-                    <Button onClick={() => onJournal(p)} aria-label={t("Журнал", "Журнал") + " " + e.code}>
+                    <Button onClick={() => onJournal(p)} aria-label={t("Журнал", "Журнал") + " " + e.code + ", " + day(e.createdAt!)}>
                       <NotebookText />
                       {t("Журнал", "Журнал")}
                     </Button>
-                    <Button onClick={() => onOpen(p)} aria-label={t("Келесі сабақты дайындау", "Готовить следующее") + " " + e.code}>
+                    <Button onClick={() => onOpen(p)} aria-label={t("Келесі сабақты дайындау", "Готовить следующее") + " " + e.code + ", " + day(e.createdAt!)}>
                       <Play />
                       {t("Келесі сабақты дайындау", "Готовить следующее")}
                     </Button>

@@ -18,6 +18,7 @@ import {
   emotionCardTopic,
   routineCardTopic,
   lifeSuggestions,
+  lifeSkillOf,
 } from "./life";
 import {
   pair,
@@ -84,6 +85,13 @@ export function effectiveSkill(skill: Skill, topic: string): Skill {
   // Life skills are chosen explicitly by the teacher; their topics never turn into arithmetic.
   if (skill === "EMOTION" || skill === "ROUTINE") return skill;
   if (letterA.test(topic.trim()) || syllablesA.test(topic.trim())) return "READ";
+  // «Қуаныш пен мұң» or «Қол жуу» typed under «Санау»: a lesson about feelings must not turn
+  // into counting smileys. Topics that ask to count or add keep their arithmetic skill;
+  // under «Оқу» an emotion word is simply a word to read.
+  if ((skill === "COUNT" || skill === "ADD") && !countWords.test(topic) && !topic.match(operator) && !additionWords.test(topic)) {
+    const life = lifeSkillOf(topic);
+    if (life) return life;
+  }
   if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
     return "ADD";
   if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";

@@ -31,7 +31,7 @@ try {
   await page.getByRole("button", { name: "Оқушылар" }).first().click();
   await page.getByLabel(/WhatsApp-та жіберген/).fill("Қадам · үй жаттығуы: қиын болды ⚠️ · H-" + token);
   await page.getByRole("button", { name: "Журналға жазу" }).click();
-  await page.getByRole("button", { name: "Журнал D-01" }).click();
+  await page.getByRole("button", { name: "Журнал D-01", exact: true }).click();
   await page.getByLabel("Педагог жазбасы").first().fill("Саусағымен көрсетті.");
   await page.getByRole("button", { name: "Жазбаны сақтау" }).first().click();
   await page.getByText("Сақталды").first().waitFor();
@@ -79,7 +79,7 @@ try {
   await page.locator('input[type="file"]').setInputFiles(file);
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: "Оқушылар" }).first().click();
-  await page.getByRole("button", { name: "Журнал D-01" }).click();
+  await page.getByRole("button", { name: "Журнал D-01", exact: true }).click();
   await page.getByText("Саусағымен көрсетті.").first().waitFor({ timeout: 4000 }).catch(() => problems.push("note missing after restore"));
   await page.getByText("⚠️ қиын болды").first().waitFor({ timeout: 4000 }).catch(() => problems.push("home answer missing after restore"));
   log("restore checked");

@@ -104,7 +104,7 @@ await run("phone-ru", { width: 390, height: 844 }, async (page, shot) => {
   log("parent link: " + card);
   // Journal, note, answer from home.
   await page.getByRole("button", { name: "Ученики" }).first().click();
-  await page.getByRole("button", { name: "Журнал D-01" }).click();
+  await page.getByRole("button", { name: "Журнал D-01", exact: true }).click();
   await shot("journal");
   const note = page.getByLabel("Заметка педагога").first();
   await note.fill("Позвонить маме 87771234567");

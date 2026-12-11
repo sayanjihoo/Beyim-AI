@@ -159,6 +159,17 @@ const routineWords: [Routine, RegExp][] = [
   ["dress", /киін|одева|оден|одежд|киім/iu],
   ["toys", /ойыншық|игрушк|уборк|жинастыр/iu],
 ];
+/** A topic that names an emotion or a daily routine: the teacher means a life-skill lesson. */
+export function lifeSkillOf(topic: string): "EMOTION" | "ROUTINE" | null {
+  const r = recognize(topic);
+  // Only emotions the lesson can show; any other feeling word keeps the teacher's skill.
+  if (r.items.some((c) => c.category === "emotion" && byNoun[c.kk]) || /эмоци|сезім|чувств/iu.test(topic))
+    return "EMOTION";
+  // Only routine ACTIONS: «ойыншықтар», «киімдер», «завтрак: хлеб…» are objects to count or sort.
+  if (/күн\s*тәртіб|распоряд|қол(?:ды)?\s*жу|мыть\s*рук|тіс\s*тазала|чист\p{L}*\s*зуб|ойыншық\p{L}*\s*жина|убра\p{L}*\s*игрушк|убир\p{L}*\s*игрушк|ұйқыға\s*дайында|готов\p{L}*\s*ко\s*сну/iu.test(topic))
+    return "ROUTINE";
+  return null;
+}
 const mix: Routine[] = ["hands", "teeth", "dress", "breakfast"];
 export const routineCardTopic = (key: string) =>
   (routines as Record<string, { name: Bi }>)[key]?.name.kk ?? "Күн тәртібі";

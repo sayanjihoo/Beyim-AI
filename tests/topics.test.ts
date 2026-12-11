@@ -174,8 +174,11 @@ it("preserves generated and shared home cards for all eight categories", () => {
     for (const skill of ["READ", "COUNT", "CLASSIFY"] as const) {
       const r = localMaterial({ skill, topic: item.kk }, params);
       expect(r.material.tasks.length).toBeGreaterThan(0);
+      // The saved lesson keeps the skill it was actually built with (an emotion word under
+      // «Санау» becomes an emotion lesson), and its card is rebuilt with that skill.
+      const used = effectiveSkill(skill, item.kk);
       const home = localMaterial(
-        { skill, topic: cardTopic(skill, r.variant) },
+        { skill: used, topic: cardTopic(used, r.variant) },
         params,
       );
       expect(home.material.home).toEqual(r.material.home);
@@ -369,4 +372,15 @@ describe("QA 9.12: the parent card names the counted object in proper Kazakh", (
       expect(kkAcc(w)).toBe(acc);
     },
   );
+});
+
+it("an emotion or routine topic typed under «Санау» becomes a life-skill lesson, not counting", () => {
+  expect(effectiveSkill("COUNT", "Қуаныш пен мұң")).toBe("EMOTION");
+  expect(effectiveSkill("COUNT", "Радость и грусть")).toBe("EMOTION");
+  expect(effectiveSkill("COUNT", "Қол жуу")).toBe("ROUTINE");
+  expect(effectiveSkill("ADD", "Чистим зубы")).toBe("ROUTINE");
+  // Counting and sorting objects stays as it was.
+  expect(effectiveSkill("COUNT", "Алмаларды санау")).toBe("COUNT");
+  expect(effectiveSkill("COUNT", "Ойыншықтар: доп, қуыршақ")).not.toBe("ROUTINE");
+  expect(effectiveSkill("READ", "қуаныш")).toBe("READ");
 });
