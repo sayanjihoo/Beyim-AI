@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pics } from "./Pics";
 import type { Lang } from "../lib/lesson/material";
 
 // Restrict interaction to strips of repeated pictograms. Provider prose stays readable.
@@ -55,7 +56,7 @@ export function CountingBoard({
                   )
                 }
               >
-                <span aria-hidden="true">{symbol}</span>
+                <span aria-hidden="true"><Pics text={symbol} big /></span>
                 <strong aria-hidden="true">
                   {selected.includes(i) ? "✓" : ""}
                 </strong>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Sprout, Printer, Home, BookOpen } from "lucide-react";
 import { Button } from "./ui/button";
+import { Pics } from "./Pics";
 import type { Card } from "../lib/lesson/session";
 import type { Lang } from "../lib/lesson/material";
 export function Parent({
@@ -58,10 +59,12 @@ export function Parent({
         <h2>{l === "kk" ? "Үйге бір тапсырма" : "Одно упражнение дома"}</h2>
         {card.icon && (
           <div className="card-icon" aria-hidden="true">
-            {card.icon}
+            <Pics text={card.icon} big />
           </div>
         )}
-        <p className="home-task">{card.home[l]}</p>
+        <p className="home-task">
+          <Pics text={card.home[l]} />
+        </p>
         {card.ifHard && <p className="if-hard">{card.ifHard[l]}</p>}
       </div>
       {/^[0-9A-F]{6}$/.test(token) && (

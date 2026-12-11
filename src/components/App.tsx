@@ -50,6 +50,7 @@ import { Child } from "./Child";
 import { Parent } from "./Parent";
 import { workspace, api, start, finish, editTask, EditRejected, studentStats, decide, recordPrep, checkpointLesson, unfinishedLesson, type StudentStats } from "../lib/client";
 import { Students } from "./Students";
+import { Pics } from "./Pics";
 import { Settings, LockScreen } from "./Settings";
 import { Register } from "./Register";
 import { teacher as loadTeacher, teacherLabel, type Teacher } from "../lib/teacher";
@@ -1122,11 +1123,21 @@ export function App({ offline = false }: { offline?: boolean }) {
                         />
                       ) : (
                         <>
-                          <div className="taskvis">{s.visual[lang]}</div>
+                          <div className="taskvis">
+                            <Pics text={s.visual[lang]} />
+                          </div>
                           <h3>{s.steps.map((v) => v[lang]).join(" ")}</h3>
-                          <p>
-                            {s.options.map((v) => v[lang]).join(" · ") ||
-                              formatNames[s.format][lang]}
+                          <p className="taskopts">
+                            {s.options.length ? (
+                              s.options.map((v, k) => (
+                                <span key={k}>
+                                  {k > 0 && " · "}
+                                  <Pics text={v[lang]} />
+                                </span>
+                              ))
+                            ) : (
+                              formatNames[s.format][lang]
+                            )}
                           </p>
                           <Button
                             variant="plain"

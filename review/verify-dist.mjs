@@ -42,7 +42,15 @@ try {
     await page.getByLabel("Тақырып және мақсат").fill(topic);
     await press("Бейімдеу");
   };
-  const visuals = () => page.locator(".taskvis").allInnerTexts();
+  // Pictures are images with the emoji as alt text: read them back as characters.
+  const visuals = () =>
+    page.locator(".taskvis").evaluateAll((els) =>
+      els.map((el) => {
+        const c = el.cloneNode(true);
+        c.querySelectorAll("img.emo").forEach((i) => i.replaceWith(i.alt));
+        return c.textContent.trim();
+      }),
+    );
 
   await lesson("Ана тілі: Менің отбасым. Әке, шеше, бала.");
   assert.deepEqual((await visuals()).slice(0, 3), ["әке", "шеше", "бала"]);

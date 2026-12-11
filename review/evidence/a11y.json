@@ -31,7 +31,7 @@
   },
   {
     "screen": "03-prepare-count",
-    "textChecked": 42,
+    "textChecked": 50,
     "contrast": [],
     "controls": 12,
     "disabled": 0,
@@ -46,7 +46,7 @@
   },
   {
     "screen": "04-edit-task",
-    "textChecked": 61,
+    "textChecked": 67,
     "contrast": [],
     "controls": 29,
     "disabled": 4,
@@ -91,7 +91,7 @@
   },
   {
     "screen": "07-prepare-read-note",
-    "textChecked": 42,
+    "textChecked": 48,
     "contrast": [],
     "controls": 11,
     "disabled": 0,

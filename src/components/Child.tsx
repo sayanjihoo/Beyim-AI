@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Pics, PicOption } from "./Pics";
 import { Volume2, Eye, Lightbulb, Check, ChevronLeft, CircleDot, Usb } from "lucide-react";
 import {
   serialSupported,
@@ -355,7 +356,7 @@ export function Child({
         ))}
         {lesson.skill === "CLASSIFY" ? (
           <div className="classify">
-            <div className="itemcard">{item}</div>
+            <div className="itemcard"><PicOption text={item} /></div>
             {lesson.variant?.startsWith("group-") && !selectable && (
               <p className="lines caption">
                 {t("Топтар", "Группы")}: {task.hint[lang]}
@@ -371,12 +372,12 @@ export function Child({
                     aria-pressed={response === g}
                     onClick={() => answer(g, true)}
                   >
-                    {g}
+                    <Pics text={g} />
                     {response === g && <Check aria-hidden="true" />}
                   </button>
                 ) : (
                   <div className="groupcard" key={g}>
-                    {g}
+                    <Pics text={g} />
                   </div>
                 ),
               )}
@@ -391,7 +392,9 @@ export function Child({
         ) : strip.length > 5 ? (
           <div className="visual visual-rows">
             {rowsOfFive(strip).map((row, r) => (
-              <span key={r}>{row.join("")}</span>
+              <span key={r}>
+                <Pics text={row.join("")} big />
+              </span>
             ))}
           </div>
         ) : lesson.skill === "ROUTINE" ? (
@@ -402,14 +405,16 @@ export function Child({
                   ❓
                 </li>
               ) : (
-                <li key={r}>{line}</li>
+                <li key={r}>
+                  <Pics text={line} />
+                </li>
               ),
             )}
           </ol>
         ) : lesson.skill === "EMOTION" ? (
           <div className="visual scene">
             <span className="scene-pic" aria-hidden="true">
-              {task.visual[lang].split(" ")[0]}
+              <Pics text={task.visual[lang].split(" ")[0]} big />
             </span>
             <span className="scene-text">{task.visual[lang].split(" ").slice(1).join(" ")}</span>
           </div>
@@ -421,14 +426,18 @@ export function Child({
                 {k > 0 && <span className="sumplus" aria-hidden="true">+</span>}
                 <span className="sumitems">
                   {(countingObjects(g).length ? rowsOfFive(countingObjects(g)) : [[g]]).map((row, r) => (
-                    <span key={r}>{row.join("")}</span>
+                    <span key={r}>
+                      <Pics text={row.join("")} big />
+                    </span>
                   ))}
                 </span>
               </span>
             ))}
           </div>
         ) : (
-          <div className="visual">{task.visual[lang]}</div>
+          <div className="visual">
+            <Pics text={task.visual[lang]} big />
+          </div>
         )}
         {selectable && lesson.skill !== "CLASSIFY" ? (
           <div className="answers">
@@ -438,7 +447,7 @@ export function Child({
                 aria-pressed={response === o[lang]}
                 onClick={() => answer(o[lang], true)}
               >
-                {o[lang]}
+                <PicOption text={o[lang]} />
                 {response === o[lang] && <Check />}
               </Button>
             ))}
@@ -489,7 +498,9 @@ export function Child({
           )}
         </div>
         {(hint || lesson.params.hintLevel === 2) && (
-          <p className="notice lines">{task.hint[lang]}</p>
+          <p className="notice lines">
+            <Pics text={task.hint[lang]} big />
+          </p>
         )}
         {message && <p role="status">{message}</p>}
         <Button

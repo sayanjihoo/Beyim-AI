@@ -11,6 +11,13 @@ import {
 } from "@testing-library/react";
 import { App } from "../src/components/App";
 import { profiles } from "../src/lib/fixtures";
+// Lesson pictures are images with the emoji as alt text: read them as the child sees them.
+const shown = (el: Element | null) => {
+  if (!el) return null;
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll("img.emo").forEach((i) => i.replaceWith(i.getAttribute("alt") ?? ""));
+  return c.textContent;
+};
 beforeAll(() => {
   globalThis.ResizeObserver = class {
     observe() {}
@@ -304,8 +311,8 @@ it("shows classification as large cards and a hard-moment line on the parent car
   fireEvent.change(screen.getByLabelText("Тақырып және мақсат"), { target: { value: "Жабайы және үй жануарлары" } });
   fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
   fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
-  expect(document.querySelector(".itemcard")?.textContent).toBe("🐇 қоян");
-  const cards = [...document.querySelectorAll("button.groupcard")].map((b) => b.textContent);
+  expect(shown(document.querySelector(".itemcard"))).toBe("🐇 қоян");
+  const cards = [...document.querySelectorAll("button.groupcard")].map(shown);
   expect(cards).toEqual(["жабайы аңдар", "үй жануарлары"]);
   cleanup();
   location.hash = "home/CLASSIFY/group-wild-domestic/kk";
@@ -428,7 +435,7 @@ it("2.1: daily routine shows the steps as a numbered strip and checks the next s
   fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
   fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Келесі не?");
-  const steps = [...document.querySelectorAll(".visual.routine li")].map((li) => li.textContent);
+  const steps = [...document.querySelectorAll(".visual.routine li")].map(shown);
   expect(steps[0]).toBe("🚰 Суды аш");
   expect(steps.at(-1)).toBe("❓");
   fireEvent.click(screen.getByRole("button", { name: "🧼 Қолды сабында" }));
@@ -448,7 +455,7 @@ it("2.1: emotions show a situation and the emotion words as answers", async () =
   fireEvent.click(screen.getByRole("button", { name: "Бейімдеу" }));
   fireEvent.click(await screen.findByRole("button", { name: "Оқушы режимін ашу" }));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ол не сезінеді?");
-  expect(document.querySelector(".scene-pic")?.textContent).toBe("🎁");
+  expect(shown(document.querySelector(".scene-pic"))).toBe("🎁");
   expect(document.querySelector(".scene-text")?.textContent).toBe("Сыйлық алды.");
   fireEvent.click(screen.getByRole("button", { name: "😢 Мұңаяды" }));
   await screen.findByText(/Тағы/);

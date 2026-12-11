@@ -52,10 +52,10 @@ export const siblings: Partial<Record<Group, Group>> = {
 
 // emoji|kk|ru|stems for other forms (comma separated)|subgroup (d = domestic, w = wild)
 const rows: Record<Category, string> = {
-  family: `👨|әке|папа|пап
+  family: `🧔|әке|папа|пап
 👩|ана|мама|мам
 👩|шеше|мать|матер
-👦|бала|ребёнок|ребенк,дети,детей
+🧒|бала|ребёнок|ребенк,дети,детей
 👴|ата|дедушка|дедушк
 👵|әже|бабушка|бабушк
 👨|аға|старший брат
@@ -69,7 +69,7 @@ const rows: Record<Category, string> = {
 👫|егіз|близнецы|близнец
 👩|тәте|тётя|тет
 👵|апа|апа
-👨|әке|отец|отц
+🧔|әке|отец|отц
 👦|бауыр|брат
 👧|қарындас|сестрёнка|сестренк`,
   fruit: `🍎|алма|яблоко|яблок

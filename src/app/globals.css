@@ -811,3 +811,15 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .plannote svg{width:1.1rem;height:1.1rem;color:#315f50}
 .plannote label{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .plannote input[type=date],.plan-actions input[type=date]{width:auto;max-width:100%}
+
+/* Lesson pictures: one built-in set, identical on every device (see Pics.tsx) */
+img.emo{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em;object-fit:contain;user-select:none}
+img.emo.big{width:1.3em;height:1.3em}
+.picoption{display:inline-flex;flex-direction:column;align-items:center;gap:.3rem;line-height:1.15}
+img.emo.opt{width:4.4rem;height:4.4rem;vertical-align:middle}
+.answers .picoption + svg{align-self:flex-start}
+.notice img.emo.big{width:2.6rem;height:2.6rem}
+.taskopts img.emo{width:1.6em;height:1.6em;vertical-align:-.45em}
+.taskvis img.emo{width:1.4em;height:1.4em}
+.card-icon img.emo.big{width:1em;height:1em}
+.itemcard img.emo.opt{width:5rem;height:5rem}
