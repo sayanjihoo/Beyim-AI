@@ -812,7 +812,11 @@ export function App({ offline = false }: { offline?: boolean }) {
                           {t("Сақталған үлгі", "Сохранённый пример")}
                         </option>
                         <option value="ai">
-                          {ws.geminiTopics ? t("Gemini (сынақ)", "Gemini (эксперимент)") : "OpenAI"}
+                          {ws.cloudAi
+                            ? t("AI · кез келген тақырып (интернет)", "AI · любая тема (интернет)")
+                            : ws.geminiTopics
+                              ? t("Gemini (сынақ)", "Gemini (эксперимент)")
+                              : "OpenAI"}
                         </option>
                       </select>
                     </label>
@@ -845,7 +849,12 @@ export function App({ offline = false }: { offline?: boolean }) {
                   )}
                   {mode === "ai" && (
                     <p className="small">
-                      {ws.geminiTopics
+                      {ws.cloudAi
+                        ? t(
+                            "AI тек тақырып мәтінін алады: оқушы коды, профилі мен белгілері жіберілмейді. Аты-жөн мен диагнозды жазбаңыз. Интернет болмаса, сабақ жергілікті жиналады.",
+                            "AI получает только текст темы: код ученика, профиль и отметки не отправляются. Не пишите имён и диагнозов. Без интернета урок соберётся локально.",
+                          )
+                        : ws.geminiTopics
                         ? t(
                             "Gemini екі дайын оқу үлгісімен жұмыс істейді. Сынау үшін B-12 профилін таңдаңыз.",
                             "Gemini работает с двумя готовыми примерами чтения. Для прогона выберите профиль B-12.",
@@ -904,7 +913,7 @@ export function App({ offline = false }: { offline?: boolean }) {
                             requestId.current = "";
                           }}
                         >
-                          OpenAI
+                          {ws.cloudAi ? t("AI-мен жазу", "Написать с AI") : "OpenAI"}
                         </Button>
                       )}
                     </section>

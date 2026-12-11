@@ -123,6 +123,8 @@ export interface Workspace {
   profiles: Profile[];
   ai: boolean;
   geminiTopics?: Bi;
+  /** 2.7: the site's own AI function answers (offline version, online only). */
+  cloudAi?: boolean;
 }
 export function points(history: Mark[]): Point[] {
   const rows = new Map<string, Point>();

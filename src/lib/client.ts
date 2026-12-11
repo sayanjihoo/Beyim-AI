@@ -3,7 +3,7 @@ import type { Decision, Veto } from "./adaptation/engine";
 import type { AdaptationParams, Mark, Profile } from "./adaptation/types";
 import { allStudents, DEMO_KEY, findStudent, initialDemoState, ownStudents } from "./students";
 import { plans, type Plan } from "./plan";
-import { template, validateMaterial, acceptable } from "./lesson/material";
+import { template, validateMaterial, acceptable, pair } from "./lesson/material";
 import type { Input, Material } from "./lesson/material";
 import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
 import { points } from "./lesson/session";
@@ -117,8 +117,40 @@ export function checkpointLesson(id: string, progress: LessonDraft) {
     // The current lesson can still be completed when the browser refuses a draft write.
   }
 }
-export const workspace = (offline: boolean): Promise<Workspace> =>
-  offline ? Promise.resolve({ profiles: allStudents(), ai: false }) : api("session");
+export const workspace = async (offline: boolean): Promise<Workspace> => {
+  if (!offline) return api("session");
+  const cloudAi = await cloudAiAvailable();
+  return { profiles: allStudents(), ai: cloudAi, cloudAi };
+};
+/** 2.7: on the published site, /api/ai-lesson says whether a model key is configured. */
+async function cloudAiAvailable(): Promise<boolean> {
+  try {
+    if (typeof location === "undefined" || !/^https?:$/.test(location.protocol)) return false;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+    const r = await fetch("/api/ai-lesson", { cache: "no-store", signal: AbortSignal.timeout(2500) });
+    return r.ok && (await r.json()).ai === true;
+  } catch {
+    return false;
+  }
+}
+/** 2.7: the model drafts tasks for the teacher's topic; null when unavailable or rejected. */
+async function cloudDraft(v: Input, params: AdaptationParams): Promise<Material | null> {
+  if (v.mode !== "ai" || v.skill === "EMOTION" || v.skill === "ROUTINE") return null;
+  try {
+    const r = await fetch("/api/ai-lesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(28000),
+      body: JSON.stringify({ topic: v.topic.trim().slice(0, 200), skill: v.skill, language: v.language, params }),
+    });
+    if (!r.ok) return null;
+    const { material } = await r.json();
+    return validateMaterial(material, params);
+  } catch {
+    return null;
+  }
+}
 export async function start(offline: boolean, v: Input): Promise<LessonView> {
   v = { ...v, skill: effectiveSkill(v.skill, v.topic) };
   if (!offline) return api("lesson", v);
@@ -128,7 +160,27 @@ export async function start(offline: boolean, v: Input): Promise<LessonView> {
   const p = findStudent(v.code);
   if (!p) throw Error("422");
   const { params } = adapt(p, v.skill, state.history, vetoesOf(state));
-  const { material, source, variant, notice } = localMaterial(v, params);
+  const drafted = await cloudDraft(v, params);
+  const local = drafted ? null : localMaterial(v, params);
+  const { material, source, variant, notice } = drafted
+    ? {
+        material: drafted,
+        source: "ai" as const,
+        variant: undefined,
+        notice: pair(
+          "AI тапсырмаларды тақырыбыңыз бойынша жазды, мектеп тексеруінен өтті. Балаға бермес бұрын қарап шығыңыз.",
+          "AI написал задания по вашей теме, они прошли школьную проверку. Просмотрите их перед уроком.",
+        ),
+      }
+    : v.mode === "ai" && v.skill !== "EMOTION" && v.skill !== "ROUTINE"
+      ? {
+          ...local!,
+          notice: pair(
+            "AI қазір қолжетімсіз — сабақ жергілікті жиналды." + (local!.notice ? " " + local!.notice.kk : ""),
+            "AI сейчас недоступен — урок собран локально." + (local!.notice ? " " + local!.notice.ru : ""),
+          ),
+        }
+      : local!;
   if (!material.tasks.length) throw Error("400");
   const sequence =
     1 +
