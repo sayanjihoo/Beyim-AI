@@ -1,9 +1,10 @@
 import { adapt } from "./adaptation/engine";
 import type { Decision, Veto } from "./adaptation/engine";
-import type { Mark, Profile } from "./adaptation/types";
+import type { AdaptationParams, Mark, Profile } from "./adaptation/types";
 import { allStudents, DEMO_KEY, findStudent, initialDemoState, ownStudents } from "./students";
+import { plans, type Plan } from "./plan";
 import { template, validateMaterial, acceptable } from "./lesson/material";
-import type { Input } from "./lesson/material";
+import type { Input, Material } from "./lesson/material";
 import { effectiveSkill, localMaterial, cardExtras } from "./lesson/offline";
 import { points } from "./lesson/session";
 import { applyEdit, lessonDraftSchema } from "./lesson/session";
@@ -381,6 +382,39 @@ export function recentLessons(limit = 8): RecentLesson[] {
     .filter((e) => e.id && e.createdAt && e.marks.length)
     .sort((a, b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!))
     .slice(0, limit);
+}
+
+export interface PlannedLesson {
+  plan: Plan;
+  params: AdaptationParams;
+  /** How many tasks and the first task, as the teacher will see them. */
+  tasks: number;
+  first: Material["tasks"][number] | null;
+  /** Why the parameters changed after the last lesson (accepted changes only). */
+  why: Decision[];
+}
+/** The class's planned lessons, earliest day first: parameters and tasks are ready to start. */
+export function plannedLessons(): PlannedLesson[] {
+  const state = load();
+  const out: PlannedLesson[] = [];
+  for (const plan of plans()) {
+    const p = findStudent(plan.code);
+    if (!p) continue;
+    const { params } = adapt(p, plan.skill, state.history, vetoesOf(state));
+    let material: Material | null = null;
+    try {
+      material = localMaterial({ skill: plan.skill, topic: plan.topic }, params).material;
+    } catch {}
+    const last = state.results[plan.after];
+    out.push({
+      plan,
+      params,
+      tasks: material?.tasks.length ?? params.tasksPerLesson,
+      first: material?.tasks[0] ?? null,
+      why: (last?.r.decisions ?? []).filter((d) => !d.vetoed && !d.learned),
+    });
+  }
+  return out;
 }
 
 // ---------- 2.5: the class at a glance («Менің сыныбым») ----------

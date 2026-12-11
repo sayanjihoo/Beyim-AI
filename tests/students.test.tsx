@@ -76,9 +76,15 @@ it("adds an own student, prepares a lesson for them and shows it on their card",
   // One lesson: the share is a number (bars appear from the second lesson), and the last lesson is listed.
   expect(within(after).getByText("100%")).toBeTruthy();
   expect(within(after).getByText(/Соңғы сабақ/)).toBeTruthy();
-  // The class page lists past lessons («Соңғы сабақтар»).
-  const recent = screen.getByRole("region", { name: "Соңғы сабақтар" });
-  expect(within(recent).getByText(/Оқушы D-01/)).toBeTruthy();
+  // The class journal lists the past lesson and the next one, already planned and ready.
+  const journalBox = screen.getByRole("region", { name: "Сынып журналы" });
+  expect(within(journalBox).getAllByText(/Оқушы D-01/).length).toBe(2);
+  expect(within(journalBox).getByText("Жоспарланған сабақтар")).toBeTruthy();
+  expect(within(journalBox).getByText(/Тақырып: Алмаларды санау/, { selector: ".plans *" })).toBeTruthy();
+  // One button: the planned lesson opens with tasks, nothing to type.
+  fireEvent.click(within(journalBox).getByRole("button", { name: "Сабақты бастау D-01" }));
+  expect(await screen.findByRole("button", { name: "Оқушы режимін ашу" })).toBeTruthy();
+  expect(screen.getByText(/Оқушы D-01/, { selector: "p" })).toBeTruthy();
 });
 
 it("refuses a taken code and deletes a student only after confirmation", async () => {

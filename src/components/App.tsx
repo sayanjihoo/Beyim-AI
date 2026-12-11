@@ -24,6 +24,7 @@ import {
   ListOrdered,
   MessageCircle,
   Sparkles,
+  CalendarCheck,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -55,6 +56,7 @@ import { teacher as loadTeacher, teacherLabel, type Teacher } from "../lib/teach
 import { unlocked } from "../lib/pin";
 import "../lib/pwa";
 import { isDemo, resetDemoStory } from "../lib/students";
+import { savePlan, planOf, setPlanDate, nextSchoolDay, dayLabel } from "../lib/plan";
 import { TaskEditor } from "./TaskEditor";
 import { adapt } from "../lib/adaptation/engine";
 import { profiles } from "../lib/fixtures";
@@ -162,7 +164,8 @@ export function App({ offline = false }: { offline?: boolean }) {
   const [code, C] = useState(demoCode),
     [skill, S] = useState<Skill>("COUNT"),
     [topic, T] = useState(skillNames.COUNT.kk),
-    [mode, M] = useState<"demo" | "ai">("demo");
+    [mode, M] = useState<"demo" | "ai">("demo"),
+    [planDay, setPlanDay] = useState("");
   const [calm, calmSet] = useState(true),
     [stage, G] = useState<Stage>("create"),
     [lesson, A] = useState<LessonView | null>(null),
@@ -433,8 +436,30 @@ export function App({ offline = false }: { offline?: boolean }) {
       setCorrecting(false);
       R(r);
       F(skill);
+      // 2.6: the next lesson is planned right away (same skill and topic, next school day);
+      // a corrected marking keeps the day the teacher may already have chosen.
+      if (offline) {
+        const before = planOf(lesson.code);
+        savePlan({
+          code: lesson.code,
+          skill: lesson.skill,
+          topic: lesson.topic ?? topic,
+          date: before && before.after === lesson.id ? before.date : nextSchoolDay(),
+          after: lesson.id,
+        });
+        setPlanDay(planOf(lesson.code)?.date ?? "");
+      }
       G("result");
     });
+  }
+  /** Starts the planned lesson at once: the teacher sees ready tasks, nothing to type. */
+  function startPlanned(p: { code: string; skill: Skill; topic: string; language: Lang }) {
+    reset();
+    C(p.code);
+    S(p.skill);
+    T(p.topic);
+    L(p.language);
+    void prepareLesson({ code: p.code, skill: p.skill, language: p.language, topic: p.topic, mode });
   }
   const msg =
     error === "input"
@@ -586,6 +611,10 @@ export function App({ offline = false }: { offline?: boolean }) {
               reset();
               pick(s);
               setView("lesson");
+            }}
+            onStartPlan={(pl) => {
+              setView("lesson");
+              startPlanned({ ...pl, language: lang });
             }}
           />
         ) : offline && view === "settings" ? (
@@ -1317,8 +1346,42 @@ export function App({ offline = false }: { offline?: boolean }) {
                           </>
                         ) : null;
                       })()}
+                      {offline && lesson && planDay && (
+                        <div className="plannote">
+                          <p>
+                            <CalendarCheck aria-hidden="true" />
+                            <b>{t("Келесі сабақ жоспарланды", "Следующее занятие запланировано")}</b>
+                            {" · «" + (lesson.topic ?? topic) + "» · "}
+                            {dayLabel(planDay, lang)}
+                          </p>
+                          <label>
+                            {t("Күні", "День")}
+                            <input
+                              type="date"
+                              value={planDay}
+                              onChange={(e) => {
+                                setPlanDate(lesson.code, e.target.value);
+                                setPlanDay(planOf(lesson.code)?.date ?? planDay);
+                              }}
+                            />
+                          </label>
+                          <p className="small">
+                            {t(
+                              "Сабақ жаңа параметрлермен сынып журналында тұр: келесі жолы бір батырмамен ашылады.",
+                              "Занятие с новыми параметрами стоит в журнале класса: в следующий раз откроется одной кнопкой.",
+                            )}
+                          </p>
+                        </div>
+                      )}
                       <div className="toolbar">
-                        <Button variant="primary" onClick={reset}>
+                        <Button
+                          variant="primary"
+                          onClick={() =>
+                            lesson
+                              ? startPlanned({ code: lesson.code, skill: lesson.skill, topic: lesson.topic ?? topic, language: lang })
+                              : reset()
+                          }
+                        >
                           {t(
                             "Келесі сабақты дайындау",
                             "Подготовить следующее занятие",

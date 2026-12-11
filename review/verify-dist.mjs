@@ -85,7 +85,10 @@ try {
   await parent.getByText("Қос: 2+3.", { exact: true }).waitFor();
   assert.ok(!(await parent.locator("body").innerText()).includes("A-07"));
   log("ADD: 2+3; four tasks, marks saved, parent link opened in a clean context");
+  // The planned next lesson opens ready; for the next check start a new one.
   await press("Келесі сабақты дайындау");
+  await page.getByRole("button", { name: "Оқушы режимін ашу" }).waitFor();
+  await press("Жаңа сабақ");
 
   await lesson("Есептер: 3 алма қосу 4 алма");
   assert.equal((await visuals())[0], "🍎🍎🍎 + 🍎🍎🍎🍎");

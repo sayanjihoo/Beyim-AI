@@ -75,6 +75,8 @@ await run("phone-ru", { width: 390, height: 844 }, async (page, shot) => {
       log(skill + ": declined a change");
     } else log(skill + ": no change proposed (first lesson)");
     await page.getByRole("button", { name: "Подготовить следующее занятие" }).click();
+    await page.getByRole("button", { name: "Открыть режим ребёнка" }).waitFor();
+    await page.getByRole("button", { name: "Новое занятие" }).first().click();
     await page.getByRole("button", { name: "Занятие" }).first().click();
   }
   // Correct marks of the last lesson.

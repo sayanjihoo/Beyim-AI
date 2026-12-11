@@ -63,6 +63,7 @@ export async function audit(page, screen) {
 export async function focusWalk(page, screen, max = 80) {
   await page.evaluate(() => {
     document.querySelectorAll("[data-a11y-seen]").forEach((n) => n.removeAttribute("data-a11y-seen"));
+    window.__a11yLast = null;
     document.body.tabIndex = -1;
     document.body.focus();
     document.body.removeAttribute("tabindex");
@@ -75,6 +76,9 @@ export async function focusWalk(page, screen, max = 80) {
     const info = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return { body: true };
+      // A date field takes several Tabs (day, month, year) on the same element: not a loop.
+      if (el === window.__a11yLast) return { same: true };
+      window.__a11yLast = el;
       if (el.dataset.a11ySeen) return null;
       el.dataset.a11ySeen = "1";
       const s = getComputedStyle(el);
@@ -82,6 +86,7 @@ export async function focusWalk(page, screen, max = 80) {
       return { id: `${el.tagName}|${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}|${Math.round(el.getBoundingClientRect().top)}`, ring, keyboard: el.matches(":focus-visible") };
     });
     if (!info) break;
+    if (info.same) continue;
     if (info.body) { if (seen.length) break; continue; }
     seen.push(info.id);
     if (!info.ring || !info.keyboard) missing.push(info.id);

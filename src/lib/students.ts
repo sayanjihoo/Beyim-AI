@@ -4,6 +4,7 @@ import { profileSchema, markSchema, type Profile, type Mark } from "./adaptation
 import { profiles as demo, outcomes } from "./fixtures";
 import { z } from "zod";
 
+import { PLAN_KEY, keepPlansOf, removePlan } from "./plan";
 export const STUDENTS_KEY = "qadam.students.v1";
 // Kept here (not imported from ./teacher) so the backup code has no dependency on the validator.
 export const TEACHER_KEY = "qadam.teacher.v1";
@@ -65,6 +66,7 @@ export function saveStudent(p: Profile, previousCode?: string): Profile {
 export function removeStudent(code: string) {
   if (isDemo(code)) throw Error("demo");
   store()?.setItem(STUDENTS_KEY, JSON.stringify(ownStudents().filter((x) => x.code !== code)));
+  removePlan(code);
   editDemoState((s) => {
     s.history = (s.history ?? []).filter((m: Mark) => m.studentCode !== code);
     for (const [id, l] of Object.entries(s.lessons ?? {}))
@@ -192,7 +194,7 @@ export function importBackup(json: string): number {
 
 /** Deletes everything Бейім AI keeps on this device. */
 export function wipeDevice() {
-  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY, "qadam.backup.v1", "qadam.pilot.v1"])
+  for (const k of [STUDENTS_KEY, DEMO_KEY, "qadam:scan", "qadam.pin.v1", "qadam.welcome.v1", TEACHER_KEY, "qadam.backup.v1", "qadam.pilot.v1", PLAN_KEY])
     store()?.removeItem(k);
 }
 
@@ -217,6 +219,7 @@ export function resetDemoStory() {
   store()?.setItem(DEMO_KEY, JSON.stringify(fresh));
   store()?.removeItem("qadam:scan");
   store()?.removeItem("qadam.welcome.v1");
+  keepPlansOf(own);
 }
 
 // ---------- 2.5: reminder to keep a backup (the data lives on this device only) ----------

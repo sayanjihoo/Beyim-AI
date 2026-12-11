@@ -2,13 +2,15 @@
 import { useState } from "react";
 import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle, UserRoundPlus, Download, Printer, MessageSquareHeart } from "lucide-react";
 import { Journal, day } from "./Journal";
-import { recordHome, classSummary, journal, recentLessons, type RecentLesson } from "../lib/client";
+import { recordHome, classSummary, journal, recentLessons, plannedLessons, type RecentLesson } from "../lib/client";
+import { setPlanDate, removePlan, dayLabel, today } from "../lib/plan";
+import type { Skill } from "../lib/adaptation/types";
 import { backupDue, downloadBackup } from "../lib/students";
 import { roles, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Profile } from "../lib/adaptation/types";
 import type { Lang } from "../lib/lesson/material";
-import { skillNames, marksNames } from "../lib/lesson/material";
+import { skillNames, marksNames, formatNames } from "../lib/lesson/material";
 import type { StudentStats } from "../lib/client";
 import {
   saveStudent,
@@ -248,23 +250,134 @@ function homeText(e: RecentLesson, lang: Lang) {
   return e.home.outcome === "DONE" ? t("Үйде: ✅ шықты", "Дома: ✅ получилось") : t("Үйде: ⚠️ қиын болды", "Дома: ⚠️ было трудно");
 }
 
-/** «Соңғы сабақтар»: the class's past lessons in one list — date, topic, marks, home, what changes next. */
-function RecentLessons({
+const hintShort = {
+  0: ["тек сұраса", "только по просьбе"],
+  1: ["ұсынылады", "предлагается"],
+  2: ["бірден көрсетіледі", "показана сразу"],
+} as const;
+
+/**
+ * 2.6 «Сынып журналы»: one place to follow the class. Planned lessons come first — each one is
+ * ready (new parameters, tasks built) and opens with one button; below are the past lessons.
+ */
+function ClassJournal({
   lang,
   students,
   onJournal,
   onOpen,
+  onStartPlan,
 }: {
   lang: Lang;
   students: Profile[];
   onJournal: (p: Profile) => void;
   onOpen: (p: Profile) => void;
+  onStartPlan?: (p: { code: string; skill: Skill; topic: string }) => void;
 }) {
   const t = T(lang);
+  const [, refresh] = useState(0);
+  const planned = plannedLessons();
   const items = recentLessons(8);
+  const now = today();
   return (
-    <section className="recent panel" aria-labelledby="recent-title">
-      <h2 id="recent-title">{t("Соңғы сабақтар", "Последние занятия")}</h2>
+    <section className="recent panel" aria-labelledby="journal-class-title">
+      <h2 id="journal-class-title">{t("Сынып журналы", "Журнал класса")}</h2>
+      <h3>{t("Жоспарланған сабақтар", "Запланированные занятия")}</h3>
+      {!planned.length ? (
+        <p className="small">
+          {t(
+            "Сабақ сақталғанда келесісі осында өзі жоспарланады — жаңа параметрлермен, дайын тапсырмалармен.",
+            "Когда занятие сохранено, следующее планируется здесь само — с новыми параметрами и готовыми заданиями.",
+          )}
+        </p>
+      ) : (
+        <ol className="plans">
+          {planned.map(({ plan, params, tasks, first, why }) => {
+            const p = students.find((x) => x.code === plan.code);
+            const late = plan.date < now;
+            return (
+              <li key={plan.code} className={plan.date === now ? "today" : late ? "late" : ""}>
+                <div className="recent-main">
+                  <p className="recent-head">
+                    <b>{dayLabel(plan.date, lang)}</b>
+                    {late ? " · " + t("кешікті", "просрочено") : ""} · {t("Оқушы", "Ученик")} {plan.code} ·{" "}
+                    {skillNames[plan.skill][lang]}
+                  </p>
+                  <p className="small">
+                    {t("Тақырып", "Тема")}: {plan.topic}
+                  </p>
+                  <p className="recent-facts">
+                    <span>
+                      {tasks} {t("тапсырма", "заданий")}
+                    </span>
+                    <span>
+                      {params.stepsPerTask} {t("қадам", "шаг.")}
+                    </span>
+                    <span>
+                      {t("Көмек", "Подсказка")}: {hintShort[params.hintLevel][lang === "kk" ? 0 : 1]}
+                    </span>
+                    <span>
+                      {t("Жауап", "Ответ")}: {formatNames[params.answerFormat][lang].toLowerCase()}
+                    </span>
+                  </p>
+                  {first && (
+                    <p className="small plan-first">
+                      {t("1-тапсырма", "Задание 1")}: {first.steps[0][lang]} {first.visual[lang]}
+                    </p>
+                  )}
+                  {why.length > 0 && (
+                    <p className="small plan-why">
+                      {t("Неге өзгерді", "Почему изменилось")}: {why.map((d) => d.explanation[lang]).join(" ")}
+                    </p>
+                  )}
+                </div>
+                <div className="plan-actions">
+                  <label className="small">
+                    {t("Күні", "День")}
+                    <input
+                      type="date"
+                      value={plan.date}
+                      aria-label={t("Сабақ күні", "День занятия") + " " + plan.code}
+                      onChange={(e) => {
+                        setPlanDate(plan.code, e.target.value);
+                        refresh((v) => v + 1);
+                      }}
+                    />
+                  </label>
+                  <div className="toolbar">
+                    {onStartPlan && (
+                      <Button
+                        variant="primary"
+                        onClick={() => onStartPlan({ code: plan.code, skill: plan.skill, topic: plan.topic })}
+                        aria-label={t("Сабақты бастау", "Начать занятие") + " " + plan.code}
+                      >
+                        <Play />
+                        {t("Сабақты бастау", "Начать занятие")}
+                      </Button>
+                    )}
+                    {p && (
+                      <Button onClick={() => onOpen(p)} aria-label={t("Тақырыпты өзгерту", "Изменить тему") + " " + plan.code}>
+                        <PencilLine />
+                        {t("Тақырыпты өзгерту", "Изменить тему")}
+                      </Button>
+                    )}
+                    <Button
+                      onClick={() => {
+                        removePlan(plan.code);
+                        refresh((v) => v + 1);
+                      }}
+                      aria-label={t("Жоспардан алу", "Убрать из плана") + " " + plan.code}
+                    >
+                      <Trash2 />
+                      {t("Жоспардан алу", "Убрать")}
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <h3>{t("Өткен сабақтар", "Прошедшие занятия")}</h3>
       {!items.length ? (
         <p className="small">
           {t(
@@ -302,10 +415,6 @@ function RecentLessons({
                       <NotebookText />
                       {t("Журнал", "Журнал")}
                     </Button>
-                    <Button onClick={() => onOpen(p)} aria-label={t("Келесі сабақты дайындау", "Готовить следующее") + " " + e.code + ", " + day(e.createdAt!)}>
-                      <Play />
-                      {t("Келесі сабақты дайындау", "Готовить следующее")}
-                    </Button>
                   </div>
                 )}
               </li>
@@ -326,6 +435,7 @@ export function Students({
   startNew = false,
   teacher = null,
   onRegister,
+  onStartPlan,
 }: {
   lang: Lang;
   students: Profile[];
@@ -335,6 +445,7 @@ export function Students({
   startNew?: boolean;
   teacher?: Teacher | null;
   onRegister?: () => void;
+  onStartPlan?: (p: { code: string; skill: Skill; topic: string }) => void;
 }) {
   const t = T(lang);
   const [editing, setEditing] = useState<Profile | "new" | null>(startNew ? "new" : null);
@@ -476,7 +587,9 @@ export function Students({
       )}
       <BackupReminder lang={lang} />
       {own.length > 0 && <ClassBoard lang={lang} students={students} onOpen={onOpen} onReport={() => setReport(true)} />}
-      {own.length > 0 && <RecentLessons lang={lang} students={students} onJournal={setJournalOf} onOpen={onOpen} />}
+      {(own.length > 0 || plannedLessons().length > 0 || recentLessons(1).length > 0) && (
+        <ClassJournal lang={lang} students={students} onJournal={setJournalOf} onOpen={onOpen} onStartPlan={onStartPlan} />
+      )}
       <HomeReply lang={lang} onSaved={onChanged} />
       <ul className="studentgrid">
         <li className="studentcard addcard">

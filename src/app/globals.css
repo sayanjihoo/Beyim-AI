@@ -794,3 +794,20 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .trend em.up{color:#2f6b45}
 .trend em.down{color:#8a4b1f}
 @media print{.recent .toolbar{display:none}}
+
+/* 2.6 «Сынып журналы»: planned lessons and the plan note on the result screen */
+.recent h3{margin:1rem 0 .3rem;font-size:1rem;color:#294a36}
+.recent h3:first-of-type{margin-top:.4rem}
+.recent .plans li{align-items:flex-start}
+.recent .plans li.today{background:#f3f7f2;border-radius:12px;padding-left:.7rem;padding-right:.7rem}
+.recent .plans li.late .recent-head b{color:#8a4b1f}
+.plan-actions{display:grid;gap:.5rem;justify-items:start}
+.plan-actions label{display:grid;gap:.2rem}
+.plan-actions input[type=date],.plannote input[type=date]{font:inherit;padding:.35rem .5rem;border:1px solid #c5d2c8;border-radius:10px;background:#fff;min-height:48px;box-sizing:border-box}
+.plan-first,.plan-why{color:#3c5a4c}
+.plannote{margin:1rem 0 .6rem;padding:.8rem 1rem;border-radius:14px;background:#eef5f0;border:1px solid #d6e3d8;display:grid;gap:.4rem}
+.plannote p{margin:0}
+.plannote > p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.plannote svg{width:1.1rem;height:1.1rem;color:#315f50}
+.plannote label{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.plannote input[type=date],.plan-actions input[type=date]{width:auto;max-width:100%}

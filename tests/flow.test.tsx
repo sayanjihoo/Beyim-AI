@@ -291,8 +291,8 @@ it("gives soft feedback, keeps only the service result and lets the teacher corr
   ]);
   expect(JSON.stringify(stored)).not.toContain('"response"');
   // After the next lesson of the skill has started, a correction is refused clearly.
+  // 2.6: the planned next lesson opens ready at once, nothing to type.
   fireEvent.click(screen.getByRole("button", { name: "Подготовить следующее занятие" }));
-  fireEvent.click(screen.getByRole("button", { name: "Адаптировать" }));
   await screen.findByRole("button", { name: "Открыть режим ребёнка" });
 });
 

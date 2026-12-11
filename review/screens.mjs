@@ -72,6 +72,8 @@ try {
   await shot(page, "10-result-next-lesson");
   const link = await page.getByRole("link", { name: "Карточканы ашу" }).getAttribute("href");
   await press("Келесі сабақты дайындау");
+  await page.getByRole("button", { name: "Оқушы режимін ашу" }).waitFor();
+  await press("Жаңа сабақ");
   await page.getByLabel("Оқушы").selectOption("A-07");
   await press("Санау");
   await lesson("Алмаларды санау");
@@ -116,11 +118,11 @@ try {
     const card = await j.getByRole("link", { name: "Карточканы ашу" }).getAttribute("href");
     const token = /h-([0-9A-F]{6})$/.exec(card)[1];
     await j.getByRole("button", { name: "Оқушылар" }).first().click();
-    await j.getByLabel(/WhatsApp-та жіберген хабарламаны/).fill("Қадам · үй жаттығуы: шықты ✅ · H-" + token);
+    await j.getByLabel(/WhatsApp-та жіберген хабарламаны/).fill("Бейім · үй жаттығуы: шықты ✅ · H-" + token);
     await j.getByRole("button", { name: "Журналға жазу" }).click();
     await j.getByText(/Журналға жазылды/).waitFor();
     await shot(j, "21-students-home-answer");
-    await j.getByRole("button", { name: "Журнал A-07" }).click();
+    await j.getByRole("button", { name: "Журнал A-07", exact: true }).click();
     await j.getByRole("heading", { name: /Журнал · Оқушы A-07/ }).waitFor();
     await shot(j, "22-journal");
     const phone = await (await browser.newContext({ offline: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
