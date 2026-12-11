@@ -293,9 +293,40 @@ describe("QA 9.12 round 6: teachers' everyday counting and adding topics", () =>
     expect(parentCardFor("ADD", r.variant, pc).broken).toBeUndefined();
     expect(effectiveSkill("COUNT", topic)).toBe("ADD");
   });
-  it("letters and syllables are refused with a reason", () => {
-    expect(refusalReason("READ", "Буква А")?.ru).toContain("Буквы и слоги");
+  it("keeps the refusal for other letters and syllables", () => {
+    for (const topic of ["Буква Б", "Слоги", "Әріптер", "А және Б әрпі"]) {
+      expect(localMaterial({ skill: "READ", topic }, pc).variant).toBe("unknown");
+      expect(refusalReason("READ", topic)?.ru).toContain("Из букв пока доступна тема «Буква А»");
+    }
   });
+});
+
+it("recognises letter A in both languages and keeps exercises and homework about the letter", () => {
+  for (const topic of ["Буква А", "буква a", "«А» әрпі", "Оқу: А әрпі."]) {
+    expect(effectiveSkill("COUNT", topic)).toBe("READ");
+    expect(refusalReason("READ", topic)).toBeUndefined();
+    expect(localMaterial({ skill: "COUNT", topic }, p).variant).toBe("letter-a");
+  }
+  for (const answerFormat of ["CHOOSE", "POINT", "SAY", "WRITE"] as const) {
+    const params = { ...p, answerFormat, maxSentenceWords: 3, stepsPerTask: 4, tasksPerLesson: 5 };
+    const { material, variant } = localMaterial({ skill: "READ", topic: "Буква А" }, params);
+    expect(material.tasks).toHaveLength(params.tasksPerLesson);
+    for (const [i, task] of material.tasks.entries()) {
+      const answer = i === 0 ? "А" : "а";
+      expect(task.answer).toEqual({ kk: answer, ru: answer });
+      expect(task.visual.kk.startsWith(answer) && task.visual.ru.startsWith(answer)).toBe(true);
+      if (answerFormat === "CHOOSE" || answerFormat === "POINT") {
+        expect(task.options).toHaveLength(3);
+        expect(task.options).toContainEqual(task.answer);
+      } else {
+        expect(task.options).toEqual([]);
+      }
+    }
+    expect(parentCardFor("READ", variant, params)).toEqual({
+      summary: material.summary,
+      home: material.home,
+    });
+  }
 });
 
 describe("QA 9.12: the parent card names the counted object in proper Kazakh", () => {

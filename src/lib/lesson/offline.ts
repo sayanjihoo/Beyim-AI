@@ -73,9 +73,14 @@ export function parseSum(topic: string, skill: Skill): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 const countWords = /сана|сч[еиё]|посчит/iu;
+const letterA = /^(?:(?:чтение|оқу|ана тілі)\s*:\s*)?(?:буква\s+(?:[аa]|«[аa]»|"[аa]")|(?:[аa]|«[аa]»|"[аa]")\s+әрпі)[.!?]*$/iu;
+const letterAVariant = "letter-a";
+const letterATopic = "А әрпі";
+
 export function effectiveSkill(skill: Skill, topic: string): Skill {
   // Life skills are chosen explicitly by the teacher; their topics never turn into arithmetic.
   if (skill === "EMOTION" || skill === "ROUTINE") return skill;
+  if (letterA.test(topic.trim())) return "READ";
   if (topic.match(operator) || (skill === "ADD" && parseSum(topic, skill)))
     return "ADD";
   if (additionWords.test(topic) && topic.match(conjunction)) return "ADD";
@@ -142,10 +147,10 @@ export function refusalReason(skill: Skill, topic: string): Bi | undefined {
         "Сложение в пределах 10: " + sum[0] + " + " + sum[1] + " = " + (sum[0] + sum[1]) + " — слишком много.",
       );
   }
-  if (/букв|слог|әріп|буын/iu.test(topic))
+  if (!letterA.test(topic.trim()) && /букв|слог|әр[і]?п|буын/iu.test(topic))
     return pair(
-      "Әріптер мен буындар әзірге жоқ — «Оқу» сөздермен жұмыс істейді: «Отбасы», «Жемістер».",
-      "Буквы и слоги пока не поддерживаются — «Чтение» работает со словами: «Семья», «Фрукты».",
+      "Әріптерден әзірге «А әрпі» ғана бар. Буындарға арналған сабақ әзірге жоқ.",
+      "Из букв пока доступна тема «Буква А». Уроков по слогам пока нет.",
     );
   if (s === "COUNT") {
     const range = topic.match(/(?:до\s+|дейін\s+)(\d+)|(\d+)\s*(?:-?ға|-?ге|-?қа|-?ке)?\s*дейін/iu);
@@ -242,6 +247,45 @@ function sayOnce(m: Material, skill: Skill, p: AdaptationParams) {
         t.steps = t.steps.filter((s) => s.kk !== "Жауапты айт.");
   return m;
 }
+function letterAMaterial(p: AdaptationParams): Local {
+  const material = template("READ", p);
+  const examples = [
+    pair("А а", "А а"),
+    pair("алма", "арбуз"),
+    pair("ат", "аист"),
+    pair("ай", "автобус"),
+    pair("ағаш", "ананас"),
+  ];
+  const instructions = {
+    POINT: pair("Бірінші әріпті көрсет.", "Покажи первую букву."),
+    CHOOSE: pair("Бірінші әріпті таңда.", "Выбери первую букву."),
+    SAY: pair("Бірінші әріпті ата.", "Назови первую букву."),
+    WRITE: pair("Бірінші әріпті жаз.", "Запиши первую букву."),
+  };
+  material.tasks.forEach((task, i) => {
+    const example = examples[i];
+    const answer = pair(example.kk[0], example.ru[0]);
+    task.visual = example;
+    task.answer = answer;
+    if (task.options.length) {
+      const options = i === 0 ? [pair("О", "О"), pair("М", "М")] : [pair("о", "о"), pair("м", "м")];
+      options.splice((i + 1) % 3, 0, answer);
+      task.options = options;
+    }
+    task.steps = [
+      ...(p.stepsPerTask >= 2
+        ? [i === 0 ? pair("Әріптерге қара.", "Посмотри на буквы.") : pair("Сөзге қара.", "Посмотри на слово.")]
+        : []),
+      ...(p.stepsPerTask >= 4 ? [pair("Сол жақтан баста.", "Начни слева.")] : []),
+      instructions[task.format],
+      ...(p.stepsPerTask >= 3 ? [pair("Жауабыңды тексер.", "Проверь свой ответ.")] : []),
+    ];
+    task.hint = pair("Мына әріп: " + answer.kk + ".", "Вот буква: " + answer.ru + ".");
+  });
+  material.summary = pair("«А» әрпін таныдық.", "Узнавали букву «А».");
+  material.home = pair("«алма». «а» әрпін тап.", "«арбуз». Найди букву «а».");
+  return { material: validateMaterial(material, p), source: "demo", variant: letterAVariant };
+}
 export function localMaterial(v: Topic, p: AdaptationParams): Local {
   const skill = effectiveSkill(v.skill, v.topic);
   if (skill === "EMOTION" || skill === "ROUTINE") {
@@ -249,6 +293,7 @@ export function localMaterial(v: Topic, p: AdaptationParams): Local {
     const life = (skill === "EMOTION" ? emotionMaterial : routineMaterial)(v.topic, p, generic);
     return life ? { ...life, source: "demo" } : unknown();
   }
+  if (skill === "READ" && letterA.test(v.topic.trim())) return letterAMaterial(p);
   const parsed = recognize(v.topic);
   const sum = parseSum(v.topic, skill);
   const invalidSum =
@@ -508,6 +553,7 @@ export function additionPlan(a: number, b: number, n: number) {
   return out;
 }
 export function cardTopic(skill: Skill, variant: string) {
+  if (skill === "READ" && variant === letterAVariant) return letterATopic;
   if (skill === "EMOTION") {
     const keys = variant.replace(/^emotion-/, "");
     return keys === "base" ? skillNames.EMOTION.kk : emotionCardTopic(keys.split("-")) || skillNames.EMOTION.kk;
@@ -672,6 +718,14 @@ const ifHard: Record<Skill, Bi> = {
   ),
 };
 export function cardExtras(skill: Skill, variant = "base") {
+  if (skill === "READ" && variant === letterAVariant)
+    return {
+      icon: "А а",
+      ifHard: pair(
+        "Қиын болса, сөздің бірінші әрпін бірге көрсетіңіз.",
+        "Если трудно, вместе покажите первую букву слова.",
+      ),
+    };
   const item = variant.startsWith("item-")
     ? bank.find((c) => "item-" + c.id === variant)
     : undefined;
