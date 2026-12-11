@@ -369,6 +369,20 @@ export function journal(code: string): JournalEntry[] {
   return entries.sort((a, b) => b.sequence - a.sequence);
 }
 
+export interface RecentLesson extends JournalEntry {
+  code: string;
+}
+/** Saved lessons of the teacher's class, newest first («Соңғы сабақтар»). */
+export function recentLessons(limit = 8): RecentLesson[] {
+  const own = ownStudents();
+  const codes = (own.length ? own : allStudents()).map((p) => p.code);
+  return codes
+    .flatMap((code) => journal(code).map((e) => ({ ...e, code })))
+    .filter((e) => e.id && e.createdAt && e.marks.length)
+    .sort((a, b) => Date.parse(b.createdAt!) - Date.parse(a.createdAt!))
+    .slice(0, limit);
+}
+
 // ---------- 2.5: the class at a glance («Менің сыныбым») ----------
 
 export interface ClassSummary {

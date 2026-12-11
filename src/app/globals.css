@@ -775,3 +775,22 @@ button.groupcard[aria-pressed=true]{background:#dce9da;border-color:#305a45}
 .manualprep input{min-height:48px;width:8rem}
 #next-lesson{scroll-margin-top:5rem}
 #next-lesson:focus:not(:focus-visible){outline:none}
+
+/* «Соңғы сабақтар» and clearer progress on student cards */
+.recent{margin:0 0 1.2rem}
+.recent h2{margin:0 0 .4rem;font-size:1.15rem}
+.recent ol{list-style:none;margin:0;padding:0;display:grid}
+.recent li{display:flex;align-items:center;justify-content:space-between;gap:.8rem 1rem;flex-wrap:wrap;padding:.8rem 0;border-top:1px solid #eef2ef}
+.recent li:first-child{border-top:0}
+.recent-main{min-width:0;flex:1 1 22rem}
+.recent-main p{margin:.1rem 0}
+.recent-head{color:#1c4435}
+.recent-facts{display:flex;flex-wrap:wrap;gap:.3rem .9rem;color:#2c4a3d;font-size:.95rem}
+.lastlesson{margin:.2rem 0 .5rem;color:#2c4a3d}
+.trendtext{margin:.2rem 0}
+.trendtext b{font-size:1.1rem;color:#294a36}
+.trendwrap .small{margin:0 0 .2rem}
+.trend em{font-style:normal;font-weight:700;margin-left:.4rem;font-size:.95rem}
+.trend em.up{color:#2f6b45}
+.trend em.down{color:#8a4b1f}
+@media print{.recent .toolbar{display:none}}

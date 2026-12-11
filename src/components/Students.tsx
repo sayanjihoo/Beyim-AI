@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Plus, PencilLine, Trash2, Play, ShieldCheck, Sparkles, NotebookText, MessageCircle, UserRoundPlus, Download, Printer, MessageSquareHeart } from "lucide-react";
-import { Journal } from "./Journal";
-import { recordHome, classSummary, journal } from "../lib/client";
+import { Journal, day } from "./Journal";
+import { recordHome, classSummary, journal, recentLessons, type RecentLesson } from "../lib/client";
 import { backupDue, downloadBackup } from "../lib/students";
 import { roles, type Teacher } from "../lib/teacher";
 import { Button } from "./ui/button";
 import type { Profile } from "../lib/adaptation/types";
 import type { Lang } from "../lib/lesson/material";
-import { skillNames } from "../lib/lesson/material";
+import { skillNames, marksNames } from "../lib/lesson/material";
 import type { StudentStats } from "../lib/client";
 import {
   saveStudent,
@@ -212,17 +212,108 @@ export function StudentForm({
   );
 }
 
+/** Share of tasks done independently: one lesson is a number, two or more are bars with the change. */
 function Trend({ values, lang }: { values: number[]; lang: Lang }) {
   const t = T(lang);
   if (!values.length) return <p className="small">{t("Сабақ әлі жоқ", "Занятий пока нет")}</p>;
   const last = values.slice(-6);
+  const now = last.at(-1)!;
+  if (last.length < 2)
+    return (
+      <p className="trendtext">
+        {t("Өздігінен орындады", "Самостоятельно")}: <b>{now}%</b>
+        <span className="small"> · {t("өсу 2-сабақтан кейін көрінеді", "рост виден со 2-го занятия")}</span>
+      </p>
+    );
+  const delta = now - last[0];
   return (
-    <div className="trend" role="img" aria-label={t("Өздігінен орындалғаны, %: ", "Самостоятельно, %: ") + last.join(", ")}>
-      {last.map((v, i) => (
-        <span key={i} style={{ height: Math.max(6, v * 0.44) + "px" }} title={v + "%"} />
-      ))}
-      <b>{last.at(-1)}%</b>
+    <div className="trendwrap">
+      <p className="small">{t("Өздігінен орындағаны, соңғы сабақтар", "Самостоятельно, последние занятия")}</p>
+      <div className="trend" role="img" aria-label={t("Өздігінен орындалғаны, %: ", "Самостоятельно, %: ") + last.join(", ")}>
+        {last.map((v, i) => (
+          <span key={i} style={{ height: Math.max(6, v * 0.44) + "px" }} title={v + "%"} />
+        ))}
+        <b>{now}%</b>
+        {delta !== 0 && <em className={delta > 0 ? "up" : "down"}>{(delta > 0 ? "▲ +" : "▼ ") + delta}</em>}
+      </div>
     </div>
+  );
+}
+
+const aloneOf = (e: { marks: string[] }) => e.marks.filter((m) => m === "ALONE").length + " / " + e.marks.length;
+
+function homeText(e: RecentLesson, lang: Lang) {
+  const t = T(lang);
+  if (!e.home) return t("Үйден жауап күтілуде", "Ждём ответ из дома");
+  return e.home.outcome === "DONE" ? t("Үйде: ✅ шықты", "Дома: ✅ получилось") : t("Үйде: ⚠️ қиын болды", "Дома: ⚠️ было трудно");
+}
+
+/** «Соңғы сабақтар»: the class's past lessons in one list — date, topic, marks, home, what changes next. */
+function RecentLessons({
+  lang,
+  students,
+  onJournal,
+  onOpen,
+}: {
+  lang: Lang;
+  students: Profile[];
+  onJournal: (p: Profile) => void;
+  onOpen: (p: Profile) => void;
+}) {
+  const t = T(lang);
+  const items = recentLessons(8);
+  return (
+    <section className="recent panel" aria-labelledby="recent-title">
+      <h2 id="recent-title">{t("Соңғы сабақтар", "Последние занятия")}</h2>
+      {!items.length ? (
+        <p className="small">
+          {t(
+            "Әзірге сақталған сабақ жоқ. Оқушы карточкасында «Сабақ дайындау» басыңыз — сабақ осында көрінеді.",
+            "Сохранённых занятий пока нет. Нажмите «Готовить занятие» у ученика — занятие появится здесь.",
+          )}
+        </p>
+      ) : (
+        <ol>
+          {items.map((e) => {
+            const p = students.find((x) => x.code === e.code);
+            const next = e.decisions.filter((d) => !d.vetoed && !d.learned);
+            return (
+              <li key={e.id!}>
+                <div className="recent-main">
+                  <p className="recent-head">
+                    <b>{day(e.createdAt!)}</b> · {t("Оқушы", "Ученик")} {e.code} · {skillNames[e.skill][lang]}
+                  </p>
+                  {e.topic && <p className="small">{t("Тақырып", "Тема")}: {e.topic}</p>}
+                  <p className="recent-facts">
+                    <span>
+                      {marksNames.ALONE[lang]}: <b>{aloneOf(e)}</b>
+                    </span>
+                    <span>{homeText(e, lang)}</span>
+                    <span>
+                      {next.length
+                        ? t("Келесі сабаққа: ", "К следующему: ") + next.length + t(" өзгеріс", " изм.")
+                        : t("Келесі сабақ: өзгеріссіз", "Следующее: без изменений")}
+                    </span>
+                  </p>
+                </div>
+                {p && (
+                  <div className="toolbar">
+                    <Button onClick={() => onJournal(p)} aria-label={t("Журнал", "Журнал") + " " + e.code}>
+                      <NotebookText />
+                      {t("Журнал", "Журнал")}
+                    </Button>
+                    <Button onClick={() => onOpen(p)} aria-label={t("Келесі сабақты дайындау", "Готовить следующее") + " " + e.code}>
+                      <Play />
+                      {t("Келесі сабақты дайындау", "Готовить следующее")}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -295,6 +386,16 @@ export function Students({
           <li>{answers[s.answerFormat][lang === "kk" ? 0 : 1]}</li>
           {s.visualSupport && <li>{t("Суреттер", "Картинки")}</li>}
         </ul>
+        {(() => {
+          const lastLesson = journal(s.code).find((e) => e.createdAt && e.marks.length);
+          return lastLesson ? (
+            <p className="lastlesson small">
+              {t("Соңғы сабақ", "Последнее занятие")}: <b>{day(lastLesson.createdAt!)}</b>
+              {lastLesson.topic ? " · " + lastLesson.topic : " · " + skillNames[lastLesson.skill][lang]}
+              {" · " + marksNames.ALONE[lang] + " " + aloneOf(lastLesson)}
+            </p>
+          ) : null;
+        })()}
         <Trend values={st?.trend ?? []} lang={lang} />
         {confirm === s.code ? (
           <div className="confirm" role="group" aria-label={t("Өшіруді растау", "Подтверждение удаления")}>
@@ -375,6 +476,7 @@ export function Students({
       )}
       <BackupReminder lang={lang} />
       {own.length > 0 && <ClassBoard lang={lang} students={students} onOpen={onOpen} onReport={() => setReport(true)} />}
+      {own.length > 0 && <RecentLessons lang={lang} students={students} onJournal={setJournalOf} onOpen={onOpen} />}
       <HomeReply lang={lang} onSaved={onChanged} />
       <ul className="studentgrid">
         <li className="studentcard addcard">
@@ -430,7 +532,13 @@ function ClassBoard({
     [c.codes.length, t("оқушы", "учеников"), ""],
     [c.lessonsWeek, t("сабақ осы аптада", "занятий за неделю"), ""],
     [c.homeWeek, t("үйден жауап", "ответов из дома"), c.waitingHome ? t("күтуде: ", "ждём: ") + c.waitingHome : ""],
-    [c.growing.length, t("оқушы өсіп келеді", "учеников растут"), c.growing.slice(0, 3).join(", ")],
+    [
+      c.growing.length,
+      t("оқушы өсіп келеді", "учеников растут"),
+      c.growing.length
+        ? c.growing.slice(0, 3).join(", ")
+        : t("2-сабақтан кейін есептеледі", "считается со 2-го занятия"),
+    ],
   ];
   return (
     <section className="classboard" aria-label={t("Сынып бір қарағанда", "Класс одним взглядом")}>

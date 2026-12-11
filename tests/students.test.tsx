@@ -73,7 +73,12 @@ it("adds an own student, prepares a lesson for them and shows it on their card",
   fireEvent.click(screen.getByRole("button", { name: "Оқушылар" }));
   const after = (await screen.findByRole("heading", { name: "Оқушы D-01" })).closest("li")!;
   expect(within(after).getByText(/1 сабақ/)).toBeTruthy();
-  expect(within(after).getByRole("img").getAttribute("aria-label")).toMatch(/100$/);
+  // One lesson: the share is a number (bars appear from the second lesson), and the last lesson is listed.
+  expect(within(after).getByText("100%")).toBeTruthy();
+  expect(within(after).getByText(/Соңғы сабақ/)).toBeTruthy();
+  // The class page lists past lessons («Соңғы сабақтар»).
+  const recent = screen.getByRole("region", { name: "Соңғы сабақтар" });
+  expect(within(recent).getByText(/Оқушы D-01/)).toBeTruthy();
 });
 
 it("refuses a taken code and deletes a student only after confirmation", async () => {
