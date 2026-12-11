@@ -1,4 +1,5 @@
-// Vercel function: POST /api/ai-lesson — the model drafts a lesson for the teacher's topic.
+// Source of the Vercel function POST /api/ai-lesson (bundled to api/ai-lesson.mjs by
+// `npm run build:ai`, because Node ESM on Vercel cannot load extensionless TS imports).
 // The key lives only in Vercel environment variables (GEMINI_API_KEY, GEMINI_MODEL).
 import { draftLesson, aiConfig } from "../src/lib/lesson/ai-topic";
 
